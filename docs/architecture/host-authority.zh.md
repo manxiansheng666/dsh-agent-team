@@ -28,6 +28,7 @@
 - Task 提醒（`team/reminder-raised`，事件触发）与 Member 提醒（`member-reminders.ts`，定时器+事件驱动）写入私有 Inbox 标记；消费需匹配标记序号以防旧通知误消新触发，消费写入失败则撤销覆盖状态做有界重试。
 - Task 提醒和 Member 提醒分别合并各自的评估请求。评估失败后，后续触发可重新启动评估。
 - 投递副作用（提交监听、Client 失效、唤醒）在提交后的容错边界内执行；影响 ≥ 8 个身份的提交改入每 Member 有序队列延迟派发。唤醒失败清除通知覆盖以便下次提交重试（不二次写账本）；DM 失败返回显式“已落账未送达”错误。
+- Direct Team Inbox mention 另有 Host 尽力而为的回复中继：回合完成后，若只有一个无歧义的 direct Thread 或 Main 目标、没有直接 Human 输入、也未调用 `team_message`，Host 会把最终纯文本答案作为该 direct Message 的回复提交。中继状态仅存于进程内，不替代 persona 或通知中的回复通道指令；目标混杂或本回合已写入 Team 时跳过。
 
 ## 哪些操作会唤醒 Member，以及 Member 卡住时怎么选
 

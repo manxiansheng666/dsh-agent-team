@@ -17,11 +17,19 @@ describe('recovery notifications retain unread work within the whole-output budg
     if (first.kind !== 'committed') throw new Error('first post failed')
     adapter.enqueue(textResponse('Noted first check.'))
     await agent.whenIdle()
+    await waitFor(() => ctx.agentTeam.mainStreamHistory({ workspaceId, projectRef }).entries
+      .some(entry => entry.kind === 'message' && entry.message.sender === added.status.member.memberId
+        && entry.message.replyToMessageRef === first.message.messageRef) ? true : undefined)
+    await ctx.agentTeam.readMainStream({ requestId: requestId('human-read-after-relay'), workspaceId, projectRef })
     const original = agent.session.surface.nodes.slice(1)
     adapter.enqueue(textResponse('Noted second check.'))
-    await ctx.agentTeam.postMainMessage({ requestId: requestId('second'), workspaceId, projectRef, body: '@builder second full check' })
+    const second = await ctx.agentTeam.postMainMessage({ requestId: requestId('second'), workspaceId, projectRef, body: '@builder second full check' })
+    if (second.kind !== 'committed') throw new Error('second post failed')
     await waitFor(() => adapter.requests.length === 2 ? true : undefined)
     await agent.whenIdle()
+    await waitFor(() => ctx.agentTeam.mainStreamHistory({ workspaceId, projectRef }).entries
+      .some(entry => entry.kind === 'message' && entry.message.sender === added.status.member.memberId
+        && entry.message.replyToMessageRef === second.message.messageRef) ? true : undefined)
     const notice = agent.session.deriveMessages().filter(message => message.role === 'user'
       && message.source.kind === '@contexera/dsh-agent-team' && message.source['form'] === 'notice').at(-1)!
       .content.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n')

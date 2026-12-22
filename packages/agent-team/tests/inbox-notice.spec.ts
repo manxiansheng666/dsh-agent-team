@@ -59,6 +59,7 @@ describe('Inbox notice output', () => {
         'Project: project:pack',
         'Message ref: message:2',
         'Message: @builder review now',
+        'Reply after reading: team_message post with workspace workspace-1, projectRef project:pack, and replyToMessageRef message:2.',
       ].join('\n'),
       'Team reminder, private to you',
       [
@@ -73,6 +74,7 @@ describe('Inbox notice output', () => {
       'Use team_thread read with the relevant workspace and projectRef for missing Main stream context and to acknowledge updates. Complete facts shown here can support a post, but do not mark them read.',
     ].join('\n\n'))
     expect(notice.messages).toEqual([{ projectRef, messageRef: 'message:2', body: '@builder review now' }])
+    expect(notice.directMessages).toEqual([{ workspaceId, projectRef, messageRef: 'message:2', sender, sequence: 2 }])
     expect(notice.deliveredReminders).toEqual([{ reminderRef, sequence: 3 }])
   })
 

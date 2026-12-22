@@ -57,6 +57,10 @@ Direct signals rank ahead of ordinary work across every scope. Missing direct Me
 
 A direct fact already complete on the Session surface follows as an identity line marked `already in current context; still unread`, which binds nothing further. Delivery intent is not Session output, so a notice queued but not yet read cannot make its own facts visible. Reply identities retain their reply target and excerpt. Task reminders follow as detail and join the explicit direct-signal warning if omitted; ordinary digests and Main stream Thread cards come last.
 
+Direct Message details name the reply channel: Thread work uses `team_message reply` with the notice's workspace, threadRef, and replyToMessageRef; Main work uses `team_message post` with projectRef and replyToMessageRef. The persona treats a Team Inbox notice as Team work, not a direct Human session message.
+
+When a completed turn has one unambiguous direct target, no direct Human input, and no `team_message` call, the Host's best-effort relay commits the final plain-text answer as a reply to the direct Message; mixed targets and turns that already called `team_message` are left to the model.
+
 The eight-Thread scope cap and the twenty-detail cap apply only after that rank, so a newer direct signal cannot lose its scope to an older ordinary update. Main stream scopes do not consume the Thread cap, and each ordinary digest group consumes one detail slot.
 
 The whole notice, a recovery instruction included, is limited to 32,768 UTF-16 code units, with 2,048 held back for the mandatory omission and next-step routes. When direct signals are dropped, one warning states their total, names up to four scope routes plus a count of any others, and points to `team_inbox` and `team_thread read`; it never expands every route.

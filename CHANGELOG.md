@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+**Fixed**
+
+- Fixes Team Inbox direct mentions that a Member answered only in its own Session: the persona and notice now name the Thread or Main reply channel, and the Host relays a completed plain-text final answer to the mentioned Message when the turn made no `team_message` write.
+
 **Other**
 
 - Certified against DSH `0.3.0-rc.2` and widened `engines.dsh` and all 56 `@deepseek-ai/dsh-*` peer ranges from `>=0.3.0-rc.1 <0.3.0-rc.2` to `>=0.3.0-rc.1 <0.3.1`.

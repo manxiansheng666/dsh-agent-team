@@ -87,6 +87,7 @@ import { SqliteStorageBackend } from './vendor/storage-sqlite/index.ts'
 import { formatTeamTimestamp } from './time-format.ts'
 import { planInboxDelivery, type InboxDeliveryPlan, type InboxMemberReminder } from './inbox-delivery.ts'
 import { renderInboxNotice, type RenderedInboxNotice } from './inbox-notice.ts'
+import { memberTurnAnswer, relayableMemberAnswer, replyRelayTargetFor, type MemberTurnAnswer, type ReplyRelayTarget } from './member-reply-relay.ts'
 import { MemberIdleTracker } from './member-idle.ts'
 import type {
   AgentTeamAddMemberRequest,
@@ -556,6 +557,21 @@ interface MemberActivationOptions {
   readonly skipColdRecycle?: boolean
 }
 
+/** A direct Team Inbox mention whose turn may need a Host relay if the model answers only in its Session. */
+interface PendingReplyRelay {
+  readonly memberId: AgentTeamMemberId
+  readonly sessionId: SessionId
+  readonly target: ReplyRelayTarget
+}
+
+/** What one live Member turn has shown so far, reduced to the fallback decision. */
+interface MemberTurnRelayState {
+  readonly noticeIds: string[]
+  humanInput: boolean
+  teamMessageAttempted: boolean
+  answer?: MemberTurnAnswer | undefined
+}
+
 const ACTIVATION_SUCCESS_FAILURE_SLOTS = ['activation', 'compaction', 'preTurnCancellation', 'capabilityApply', 'modelApply'] as const
 
 export default class AgentTeam extends TypertRemoteService {
@@ -664,6 +680,7 @@ export default class AgentTeam extends TypertRemoteService {
 
   // Wake/notice delivery state is process-local, not durable; failed or interrupted delivery rederives from unread ledger facts.
   private readonly pendingTeamWakes = new Map<string, { readonly memberId: AgentTeamMemberId; readonly sessionId: SessionId }>()
+  private readonly pendingReplyRelays = new Map<string, PendingReplyRelay>()
   private readonly acceptanceBoundaries = new WeakSet<Agent>()
   private readonly expectedInboxDiscards = new Set<string>()
   private readonly inboxNoticeDeliveries = new Map<AgentTeamMemberId, InboxNoticeDelivery>()
@@ -4415,9 +4432,14 @@ export default class AgentTeam extends TypertRemoteService {
         if (current === undefined) throw new Error(`Member '${member.memberId}' is no longer in the Team ledger`)
         return { member: current, workerEnabled: this.workerEnabled(), grants: this.extraToolGrants() }
       })
+      let replyRelayTurn: MemberTurnRelayState | undefined
       agentCtx.on('session/event', (session, event) => {
-        if (session !== agent.session || event.type !== 'request/header') return
-        this.adoptMemberRouteFromRequest(member.memberId, agent, session.id, event)
+        if (session !== agent.session) return
+        if (event.type === 'request/header') {
+          this.adoptMemberRouteFromRequest(member.memberId, agent, session.id, event)
+          return
+        }
+        replyRelayTurn = this.observeMemberReplyTurn(agent, member.memberId, replyRelayTurn, event)
       })
       installMemberCompaction(
         agentCtx, agent, () => this.memberCompactionConfig(),
@@ -7310,6 +7332,12 @@ export default class AgentTeam extends TypertRemoteService {
     const earned = notice.deliveredReminders.length === memberReminders.length ? plan
       : this.inboxDeliveryPlan({ notifications, main: mainNotifications, memberReminders, deliveredReminders: notice.deliveredReminders, previous })
     const attempt = this.beginInboxDelivery(member.memberId, earned, notice.undelivered)
+    const replyTarget = replyRelayTargetFor(member.memberId, notice.directMessages)
+    if (replyTarget !== undefined) {
+      this.pendingReplyRelays.set(hint.id, { memberId: member.memberId, sessionId: agent.session.id, target: replyTarget })
+    } else if (notice.directMessages.length > 0) {
+      this.ctx.logger.debug(`agent-team: reply relay not armed for ${scope} cause ${causeText}: the notice has no single unambiguous direct target`)
+    }
     try {
       // Steer normally claims the nearest step boundary — which would
       // preempt carried input that a swap or crash recovery queued as
@@ -7319,12 +7347,124 @@ export default class AgentTeam extends TypertRemoteService {
       if (sequenced) agent.followup(hint)
       else agent.steer(hint)
     } catch (error) {
+      this.pendingReplyRelays.delete(hint.id)
       this.dropInboxCoverage(member.memberId)
       if (error instanceof AgentTeamInvariantError) throw error
       this.ctx.logger.warn(`agent-team: Team Inbox notice delivery failed for ${scope} cause ${causeText} attempt ${attempt} (${facts}): ${failureDetail(error)}; the operation is committed and stands, and the failed delivery stands as an attempt so the next fact touching this Member rederives and retries it`)
       return
     }
     this.ctx.logger.info(`agent-team: Team Inbox notice queued for ${scope} cause ${causeText} attempt ${attempt} delivery ${plan.trigger} lane '${sequenced ? 'follow-up turn' : 'next step'}' (${facts}): queued for the Member's next step, not yet read by the model`)
+  }
+
+  /**
+   * Fold one Member Session event into the per-turn fallback state. The Host
+   * only remembers what its own relay decision needs; the durable transcript
+   * remains in the Session.
+   */
+  private observeMemberReplyTurn(agent: Agent, memberId: AgentTeamMemberId,
+    state: MemberTurnRelayState | undefined, event: SessionEvent): MemberTurnRelayState | undefined {
+    switch (event.type) {
+      case 'turn/start':
+        return { noticeIds: [], humanInput: false, teamMessageAttempted: false }
+      case 'user/message': {
+        if (state === undefined) return state
+        const message = event.data
+        if (this.isInboxNotice(message)) {
+          if (this.pendingReplyRelays.has(message.id)) state.noticeIds.push(message.id)
+        } else if (message.source.kind === 'user') {
+          state.humanInput = true
+        }
+        return state
+      }
+      case 'tool/call':
+        if (state !== undefined && event.data.name === 'team_message') state.teamMessageAttempted = true
+        return state
+      case 'assistant/message':
+        if (state !== undefined) state.answer = memberTurnAnswer(event.data.message.content, event.data.interrupted === true)
+        return state
+      case 'turn/end': {
+        if (state === undefined) return undefined
+        const noticeIds = state.noticeIds.filter(noticeId => this.pendingReplyRelays.has(noticeId))
+        if (noticeIds.length > 0) {
+          void this.relayMemberTurnAnswer(agent, memberId, state, noticeIds, event.data.reason.kind)
+        }
+        return undefined
+      }
+      default:
+        return state
+    }
+  }
+
+  /**
+   * A model that answers a direct Team mention in its own Session has not
+   * replied to the Team. Relay that final answer once, after the turn is over,
+   * without replacing an explicit team_message write or a Human conversation.
+   * This is a best-effort Host safety net; the prompt and notice still own the
+   * intended channel.
+   */
+  private async relayMemberTurnAnswer(agent: Agent, memberId: AgentTeamMemberId, state: MemberTurnRelayState,
+    noticeIds: readonly string[], reasonKind: string): Promise<void> {
+    const scope = this.memberScope(memberId, agent.session.id)
+    const obligations = noticeIds.flatMap(noticeId => {
+      const obligation = this.pendingReplyRelays.get(noticeId)
+      if (obligation === undefined) return []
+      this.pendingReplyRelays.delete(noticeId)
+      return [{ noticeId, obligation }]
+    })
+    if (obligations.length === 0) return
+    if (reasonKind !== 'completed') {
+      this.ctx.logger.debug(`agent-team: reply relay skipped for ${scope}: turn ended as '${reasonKind}'`)
+      return
+    }
+    if (state.humanInput) {
+      this.ctx.logger.debug(`agent-team: reply relay skipped for ${scope}: the turn carried direct Human input`)
+      return
+    }
+    if (state.teamMessageAttempted) {
+      this.ctx.logger.debug(`agent-team: reply relay skipped for ${scope}: the turn already called team_message`)
+      return
+    }
+    if (obligations.length !== 1) {
+      this.ctx.logger.debug(`agent-team: reply relay skipped for ${scope}: the turn carried ${obligations.length} direct Team Inbox notices`)
+      return
+    }
+    const { noticeId, obligation } = obligations[0]!
+    if (obligation.memberId !== memberId || obligation.sessionId !== agent.session.id) {
+      this.ctx.logger.debug(`agent-team: reply relay skipped for ${scope}: notice '${noticeId}' belongs to another Member Session`)
+      return
+    }
+    const body = relayableMemberAnswer(state.answer)
+    if (body === undefined) {
+      this.ctx.logger.debug(`agent-team: reply relay skipped for ${scope}: the turn had no completed plain-text final answer`)
+      return
+    }
+    if (!this.accepting) return
+    const target = obligation.target
+    const requestId = `reply-relay:${agent.session.id}:${noticeId}` as AgentTeamRequestId
+    try {
+      if (target.threadRef !== undefined) {
+        const actor = this.memberCall(agent, target.workspaceId)
+        const read = this.requireLedger().previewThreadRead({ requestId: `reply-relay-read:${agent.session.id}:${noticeId}` as AgentTeamRequestId,
+          actor, workspaceId: target.workspaceId, threadRef: target.threadRef })
+        const result = await this.replyForAgent(agent, { requestId, workspaceId: target.workspaceId, threadRef: target.threadRef,
+          baseRevision: read.thread.revision, replyToMessageRef: target.messageRef, body })
+        if (result.kind !== 'committed') {
+          this.ctx.logger.warn(`agent-team: reply relay for ${scope} did not commit to Thread '${target.threadRef}': ${result.kind}; the direct mention remains unanswered by the relay`)
+          return
+        }
+        this.ctx.logger.info(`agent-team: reply relayed ${scope} final answer to Thread '${target.threadRef}' as Message '${result.message.messageRef}' (notice '${noticeId}', replyTo '${target.messageRef}') after a Team Inbox direct mention`)
+        return
+      }
+      const result = await this.postMainMessageForAgent(agent, { requestId, workspaceId: target.workspaceId, projectRef: target.projectRef,
+        replyToMessageRef: target.messageRef, body })
+      if (result.kind !== 'committed') {
+        this.ctx.logger.warn(`agent-team: reply relay for ${scope} did not commit to Main stream '${target.projectRef}': ${result.kind}; the direct mention remains unanswered by the relay`)
+        return
+      }
+      this.ctx.logger.info(`agent-team: reply relayed ${scope} final answer to Main stream '${target.projectRef}' as Message '${result.message.messageRef}' (notice '${noticeId}', replyTo '${target.messageRef}') after a Team Inbox direct mention`)
+    } catch (error) {
+      this.ctx.logger.warn(`agent-team: reply relay for ${scope} failed for notice '${noticeId}': ${failureDetail(error)}; the direct mention remains unanswered by the relay`)
+    }
   }
 
   /**
@@ -7368,6 +7508,7 @@ export default class AgentTeam extends TypertRemoteService {
   private removeExpectedTeamWake(agent: Agent, message: UserMessage): void {
     this.expectedInboxDiscards.add(message.id)
     this.pendingTeamWakes.delete(message.id)
+    this.pendingReplyRelays.delete(message.id)
     // The occurrences this message carried were never read, so nothing may
     // consume them: its successor rederives them from the durable unread.
     this.memberReminderWakes.delete(message.id)
@@ -7481,6 +7622,9 @@ export default class AgentTeam extends TypertRemoteService {
   /** Forget a Member's notice delivery entirely: a new generation starts over. */
   private clearMemberNotificationState(memberId: AgentTeamMemberId): void {
     this.inboxNoticeDeliveries.delete(memberId)
+    for (const [noticeId, relay] of this.pendingReplyRelays) {
+      if (relay.memberId === memberId) this.pendingReplyRelays.delete(noticeId)
+    }
   }
 
   /** Spend one delivery attempt and mark the facts it covers; the count rises first so a failed wake still reports the attempt it spent. */

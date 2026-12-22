@@ -57,6 +57,10 @@ Direct 信号在所有 scope 之间排在普通工作之前。尚未完整出现
 
 已经完整出现在 Session surface 上的 direct 事实随后只显示一行身份，标记 `already in current context; still unread`，不再增加绑定。投递意图不是 Session 输出，已排队但尚未读取的通知不能让自身的事实变成可见。回复的身份信息仍保留回复对象与引用摘要。Task reminder 作为详细内容排在其后，被省略时计入明确的 direct 信号警告；普通摘要与 Main stream Thread 卡片最后。
 
+Direct Message 详情会写明回复通道：Thread 工作使用 `team_message reply`，带上通知中的 workspace、threadRef 和 replyToMessageRef；Main stream 工作使用 `team_message post`，带上 projectRef 和 replyToMessageRef。persona 把 Team Inbox 通知视为 Team 工作，而不是直接 Human 会话消息。
+
+回合完成后，若只有一个无歧义的 direct 目标、没有直接 Human 输入、也未调用 `team_message`，Host 会尽力把最终纯文本答案作为该 direct Message 的回复提交；目标混杂或本回合已调用 `team_message` 时交给模型处理。
+
 八个 Thread scope 上限与二十条详细事实上限只在这个排序之后生效，所以较新的 direct 信号不会因较早的普通更新失去自己的 scope。Main stream scope 不占用 Thread 名额，每组普通摘要占用一个详细事实名额。
 
 整条通知连同 recovery 指令不超过 32,768 个 UTF-16 代码单元，其中预留 2,048 个给必有的省略说明与下一步入口。有 direct 信号被丢弃时，一条警告给出其总数、最多四个 scope 路由加上其余 scope 的数量，并指向 `team_inbox` 与 `team_thread read`；它不会展开全部路由。

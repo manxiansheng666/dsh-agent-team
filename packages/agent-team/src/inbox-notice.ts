@@ -20,6 +20,7 @@ import type {
   AgentTeamMainTimelineEntry,
   AgentTeamMemberId,
   AgentTeamMessage,
+  AgentTeamMessageRef,
   AgentTeamProject,
   AgentTeamProjectRef,
   AgentTeamSubscriptionActivity,
@@ -60,9 +61,21 @@ export interface RenderedInboxNotice {
   readonly text: string
   readonly messages: readonly RenderedTeamMessage[]
   readonly activities: readonly ActivityFact[]
+  /** Direct Message facts that actually rendered in this notice, oldest first. */
+  readonly directMessages: readonly RenderedDirectMessage[]
   readonly renderedThreads: ReadonlySet<AgentTeamThreadRef>
   readonly undelivered: readonly AgentTeamThreadRef[]
   readonly deliveredReminders: readonly InboxMemberReminder[]
+}
+
+/** One rendered direct Message, enough for the Host to address a reply after the turn. */
+export interface RenderedDirectMessage {
+  readonly workspaceId: WorkspaceId
+  readonly projectRef: AgentTeamProjectRef
+  readonly threadRef?: AgentTeamThreadRef | undefined
+  readonly messageRef: AgentTeamMessageRef
+  readonly sender: AgentTeamMemberId
+  readonly sequence: number
 }
 
 interface NoticeScope {
@@ -94,6 +107,7 @@ interface NoticeCandidate {
   readonly message?: RenderedTeamMessage
   readonly activity?: ActivityFact
   readonly reminder?: InboxMemberReminder
+  readonly directMessage?: RenderedDirectMessage
 }
 
 export function renderInboxNotice(input: InboxNoticeInput): RenderedInboxNotice {
@@ -134,6 +148,8 @@ function collectThreadCandidates(candidates: NoticeCandidate[], { deliveryPlan, 
       const complete = !onSurface && characterLength(fact.message.body) <= NOTIFICATION_BODY_MAX_CHARACTERS
       candidates.push({ scope, priority, sequence: fact.sequence, direct: true,
         text: () => threadMessageDetail(item, fact, lookup, onSurface),
+        directMessage: { workspaceId: item.workspaceId, projectRef: item.projectRef, threadRef: item.thread.threadRef,
+          messageRef: fact.message.messageRef, sender: fact.message.sender, sequence: fact.sequence },
         ...(complete ? { message: {
           threadRef: item.thread.threadRef, messageRef: fact.message.messageRef, body: fact.message.body,
         } } : {}) })
@@ -160,6 +176,8 @@ function collectMainCandidates(candidates: NoticeCandidate[], { lookup, readerId
       const onSurface = isMainEntryOnSurface(surface, entry, project.projectRef)
       candidates.push({ scope, priority: onSurface ? IDENTITY : MISSING_DIRECT, sequence: entry.sequence, direct: true,
         text: () => mainNotificationDetail(entry, project, lookup, onSurface),
+        directMessage: { workspaceId: project.workspaceId, projectRef: project.projectRef,
+          messageRef: entry.message.messageRef, sender: entry.message.sender, sequence: entry.sequence },
         ...(onSurface || characterLength(entry.message.body) > NOTIFICATION_BODY_MAX_CHARACTERS ? {} : { message: {
           projectRef: project.projectRef, messageRef: entry.message.messageRef, body: entry.message.body } }) })
     } else if (entry.kind === 'activity' && entry.direct) {
@@ -193,6 +211,7 @@ function assembleNotice(candidates: readonly NoticeCandidate[], threadRefs: read
   const sections: string[] = [TEAM_INBOX_NOTICE_SUMMARY]
   const messages: RenderedTeamMessage[] = []
   const activities: ActivityFact[] = []
+  const directMessages: RenderedDirectMessage[] = []
   let characterCount = sections[0]!.length
   let detailedFactCount = 0
   let omitted = threadRefs.length > MAX_THREAD_SCOPES
@@ -243,6 +262,7 @@ function assembleNotice(candidates: readonly NoticeCandidate[], threadRefs: read
     if (candidate.reminder !== undefined) deliveredReminders.push(candidate.reminder)
     if (candidate.message !== undefined) messages.push(candidate.message)
     if (candidate.activity !== undefined) activities.push(candidate.activity)
+    if (candidate.directMessage !== undefined) directMessages.push(candidate.directMessage)
   }
   if (omittedDirectCount > 0) {
     const routes = [...omittedDirectRoutes]
@@ -253,7 +273,7 @@ function assembleNotice(candidates: readonly NoticeCandidate[], threadRefs: read
   if (threadRefs.length > 0) append('Use team_thread read with workspace and threadRef for missing context and to acknowledge unread updates. Complete Message facts shown here need not be fetched again just to reconsider a write; complete Activity facts shown here are equally sufficient. Use team_inbox to triage remaining Threads.', budget)
   if (hasMain) append('Use team_thread read with the relevant workspace and projectRef for missing Main stream context and to acknowledge updates. Complete facts shown here can support a post, but do not mark them read.', budget)
   const undelivered = threadRefs.filter(threadRef => !renderedThreads.has(threadRef))
-  return { text: sections.join('\n\n'), messages, activities, renderedThreads, undelivered, deliveredReminders }
+  return { text: sections.join('\n\n'), messages, activities, directMessages, renderedThreads, undelivered, deliveredReminders }
 }
 
 const roleText = { follower: 'follower of this Thread', member: 'mentioned here, not following' } as const
@@ -291,17 +311,18 @@ function threadMessageDetail(item: InboxThreadUnread['item'], fact: Extract<Thre
   lookup: InboxNoticeLookup, onSurface: boolean): string {
   const sender = lookup.printableSender(fact.message.sender)
   const repliesTo = lookup.repliesToLine(fact.message, item.workspaceId)
+  const reply = `Reply after reading: team_message reply with workspace ${item.workspaceId}, threadRef ${item.thread.threadRef}, and replyToMessageRef ${fact.message.messageRef} (baseRevision from the read).`
   if (onSurface) {
     return ['Direct Team mention — already in current context; still unread', `From: ${sender}`, `Project: ${item.projectRef}`,
       ...(item.task === undefined ? [] : [`Task: ${item.task.taskRef}`]), `Thread: ${item.thread.threadRef}`,
       `Message ref: ${fact.message.messageRef}`,
-      ...(repliesTo === undefined ? [] : [repliesTo])].join('\n')
+      ...(repliesTo === undefined ? [] : [repliesTo]), reply].join('\n')
   }
   return ['Direct Team mention', `Occurred at: ${formatTeamTimestamp(fact.occurredAt)}`, `From: ${sender}`, `Project: ${item.projectRef}`,
     ...(item.task === undefined ? [] : [`Task: ${item.task.taskRef}`]),
     `Thread: ${item.thread.threadRef}`, `Message ref: ${fact.message.messageRef}`,
     ...(repliesTo === undefined ? [] : [repliesTo]),
-    `Message: ${boundedNotificationBody(fact.message.body)}`].join('\n')
+    `Message: ${boundedNotificationBody(fact.message.body)}`, reply].join('\n')
 }
 
 function threadActivityDetail(item: InboxThreadUnread['item'], fact: Extract<ThreadFact, { kind: 'activity' }>, activity: ThreadActivityFact, lookup: InboxNoticeLookup,
@@ -413,14 +434,15 @@ function mainNotificationDetail(entry: AgentTeamMainTimelineEntry, project: Agen
   const repliesTo = entry.replyTo === undefined
     ? (message.replyToMessageRef === undefined ? undefined : `Replies to: ${message.replyToMessageRef}`)
     : `Replies to: @${entry.replyTo.sender} — "${entry.replyTo.excerpt}" [${message.replyToMessageRef}]`
+  const reply = `Reply after reading: team_message post with workspace ${project.workspaceId}, projectRef ${project.projectRef}, and replyToMessageRef ${message.messageRef}.`
   if (onSurface) {
     return ['Direct Main stream mention — already in current context; still unread', `From: ${lookup.printableSender(message.sender)}`,
       `Project: ${project.projectRef}`, `Message ref: ${message.messageRef}`,
-      ...(repliesTo === undefined ? [] : [repliesTo])].join('\n')
+      ...(repliesTo === undefined ? [] : [repliesTo]), reply].join('\n')
   }
   return ['Direct Main stream mention', `Occurred at: ${formatTeamTimestamp(entry.occurredAt)}`, `From: ${lookup.printableSender(message.sender)}`,
     `Project: ${project.projectRef}`, `Message ref: ${message.messageRef}`, ...(repliesTo === undefined ? [] : [repliesTo]),
-    `Message: ${boundedNotificationBody(message.body)}`].join('\n')
+    `Message: ${boundedNotificationBody(message.body)}`, reply].join('\n')
 }
 
 function subscriptionActivitySentence(activity: AgentTeamSubscriptionActivity, lookup: InboxNoticeLookup): string {
