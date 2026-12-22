@@ -1,0 +1,46 @@
+CHANGELOG.md
+  h_6325129ab49717 7-10
+cordis.patch.yml
+  h_6325129ab49717 38-39
+docs/architecture/host-authority.md
+  h_6325129ab49717 31
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 31
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 60-63
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 60-63
+packages/agent-team/src/inbox-notice.ts
+  h_6325129ab49717 23,64-65,71-80,110,151-152,179-180,214,265,276,314,319,325,437,441,445
+packages/agent-team/src/index.ts
+  h_6325129ab49717 90,560-574,683,4435,4437-4442,7335-7340,7350,7359-7469,7511,7625-7627
+packages/agent-team/src/member-reply-relay.ts
+  h_6325129ab49717 1-47
+packages/agent-team/tests/activity-notice-recovery.spec.ts
+  h_6325129ab49717 40-44,53
+packages/agent-team/tests/inbox-notice.spec.ts
+  h_6325129ab49717 62,77
+packages/agent-team/tests/member-reply-relay.spec.ts
+  h_6325129ab49717 1-110
+packages/agent-team/tests/notification-attribution.spec.ts
+  h_6325129ab49717 139-142,158,190-193
+packages/agent-team/tests/notification-context.spec.ts
+  h_6325129ab49717 35-39,44,48-50,84-87,89
+packages/agent-team/tests/notification-recovery-context.spec.ts
+  h_6325129ab49717 20-23,26-27,30-32
+packages/agent-team/tests/thread-read-context.spec.ts
+  h_6325129ab49717 31-38
+vitest.config.ts
+  h_6325129ab49717 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8413534c79a4efed216144aac127ed1eba096ffb",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
