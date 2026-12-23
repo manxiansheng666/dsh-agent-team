@@ -110,7 +110,7 @@ Member 状态上的 `diagnostic` 仅由运行时派生（不落盘），Host 重
 
 ### 隔离的 skill 目录
 
-- `member-skills.ts` 为每个 Team preset 挂载隔离技能注册表，仅注册 Team 路由器（Host 全局技能绝不渗入 Team，普通 Session 保持使用 Host 注册表）。
+- `member-skills.ts` 为每个 Team preset 挂载隔离技能注册表，由 Team 的按 Agent 路由器提供。Member 目录只来自 Team 自有根；manager 目录额外挂载显式的 Host 技能桥（`manager-host-skills.ts`），只桥接 `managerHostSkillProviders` 中列出的 Host provider，使 OpenViking 等 provider 对 manager 可见，同时不扩大 Member 目录。普通 Session 仍使用 Host 注册表。
 - Member 扫描顺序：只读 `packages/agent-team/core-skills/` 优先，其次可写 `$DSH_HOME/agent-team/members/<member-dir>/skills/`。manager 扫描顺序：只读 `packages/agent-team/manager-skills/` 优先，其次可写 `$DSH_HOME/agent-team/manager/skills/`。两套根互不交叉；`skills.allow` 在回合边界过滤可见性。
 
 ## Host 服务面（`ctx.agentTeam`）

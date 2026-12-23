@@ -110,7 +110,7 @@ The `maxEvents` size ceiling outranks cache warmth (recycling regardless of idle
 
 ### Isolated skill catalogs
 
-- `member-skills.ts` mounts an isolated skill registry per Team preset backed only by Team's per-Agent router (Host global skills never leak into Team; ordinary Sessions stay on Host's registry).
+- `member-skills.ts` mounts an isolated skill registry per Team preset backed by Team's per-Agent router. Member catalogs stay on Team-owned roots; the manager catalog additionally mounts an explicit Host skill bridge (`manager-host-skills.ts`) for Host providers named in `managerHostSkillProviders`, so providers such as OpenViking are visible to the manager without widening Member catalogs. Ordinary Sessions stay on the Host registry.
 - Member root order: read-only `packages/agent-team/core-skills/` first, then writable `$DSH_HOME/agent-team/members/<member-dir>/skills/`. Manager root order: read-only `packages/agent-team/manager-skills/` first, then writable `$DSH_HOME/agent-team/manager/skills/`. Roots never cross over; `skills.allow` filters visibility at turn boundaries.
 
 ## Host service surface (`ctx.agentTeam`)

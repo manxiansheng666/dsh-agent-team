@@ -16,6 +16,9 @@ import { SIDEBAR_ORDER_SETTINGS_SCHEMA, SIDEBAR_ORDER_VALUE_SCHEMA, type Sidebar
 import {
   EXTRA_TOOL_GRANTS_FIELD, EXTRA_TOOL_GRANTS_VALUE_SCHEMA, sanitizeExtraToolGrants,
 } from './member-tool-grants.ts'
+import {
+  MANAGER_TOOL_GRANTS_FIELD, MANAGER_TOOL_GRANTS_VALUE_SCHEMA, managerToolGrantsFrom,
+} from './manager-tool-grants.ts'
 
 /**
  * The webhook trigger's deployment facts: not the listener's host and port, which the
@@ -43,6 +46,8 @@ export interface Config {
   webhook: Volatile<WebhookConfig>
   sidebarOrder: Volatile<SidebarOrderConfig>
   extraToolGrants: Volatile<string[]>
+  managerToolGrants: Volatile<string[]>
+  managerHostSkillProviders: Volatile<string[]>
 }
 
 /**
@@ -107,6 +112,50 @@ export const WEBHOOK_SETTINGS_SCHEMA = WEBHOOK_VALUE.default({}).volatile()
 /** Exact extra tool names shared by every Team Member in this profile; empty until the Human opts in. */
 export const EXTRA_TOOL_GRANTS_SETTINGS_SCHEMA = EXTRA_TOOL_GRANTS_VALUE_SCHEMA.default([]).volatile()
 
+/** Manager-only exact tool names and trailing-`*` prefixes; empty until the operator opts in. */
+export const MANAGER_TOOL_GRANTS_SETTINGS_SCHEMA = MANAGER_TOOL_GRANTS_VALUE_SCHEMA.default([]).volatile()
+
+/** The row field holding the manager-only Host skill provider ids. */
+export const MANAGER_HOST_SKILL_PROVIDERS_FIELD = 'managerHostSkillProviders'
+
+/** Structural only: settings reconstructs and serializes this schema before the browser reads it. */
+export const MANAGER_HOST_SKILL_PROVIDERS_VALUE_SCHEMA = /* @__PURE__ */ z.array(/* @__PURE__ */ z.string().min(1))
+
+/** Host-global skill provider ids the manager may bridge; empty until the operator opts in. */
+export const MANAGER_HOST_SKILL_PROVIDERS_SETTINGS_SCHEMA = MANAGER_HOST_SKILL_PROVIDERS_VALUE_SCHEMA.default([]).volatile()
+
+/**
+ * Validate and copy one stored or submitted host skill provider list.
+ * Duplicates collapse in first-occurrence order and case is preserved.
+ * @param names - the candidate list.
+ * @returns one owned list of provider ids.
+ */
+export function sanitizeManagerHostSkillProviders(names: readonly string[]): readonly string[] {
+  if (!Array.isArray(names)) throw new TypeError('managerHostSkillProviders must be an array of non-empty strings')
+  const seen = new Set<string>()
+  for (const name of names) {
+    if (typeof name !== 'string' || name.length === 0) {
+      throw new TypeError('managerHostSkillProviders entries must be non-empty strings')
+    }
+    seen.add(name)
+  }
+  return Object.freeze([...seen])
+}
+
+/**
+ * Read an untrusted settings value without inventing an empty list.
+ * @param value - the settings layer value.
+ * @returns the sanitized list, or `undefined` when the value is not a usable list.
+ */
+export function managerHostSkillProvidersFrom(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  try {
+    return sanitizeManagerHostSkillProviders(value)
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * The Host row's whole schema: the profile fields verbatim, so {@link HUMAN_PROFILE_SETTINGS_SCHEMA} keeps owning their volatility and defaults.
  * A patch layer replaces the row's whole config, so the parts are declared together.
@@ -119,10 +168,12 @@ export const TEAM_HOST_ROW_SETTINGS_SCHEMA = z.object({
   webhook: WEBHOOK_SETTINGS_SCHEMA,
   sidebarOrder: SIDEBAR_ORDER_SETTINGS_SCHEMA,
   [EXTRA_TOOL_GRANTS_FIELD]: EXTRA_TOOL_GRANTS_SETTINGS_SCHEMA,
+  [MANAGER_TOOL_GRANTS_FIELD]: MANAGER_TOOL_GRANTS_SETTINGS_SCHEMA,
+  [MANAGER_HOST_SKILL_PROVIDERS_FIELD]: MANAGER_HOST_SKILL_PROVIDERS_SETTINGS_SCHEMA,
 })
 
 /** Every field the row stores, in the order a migration writes them. */
-export const HOST_ROW_FIELDS = ['name', 'avatarRef', 'wakeRecycle', 'memberCompaction', 'worker', 'webhook', 'sidebarOrder', EXTRA_TOOL_GRANTS_FIELD] as const
+export const HOST_ROW_FIELDS = ['name', 'avatarRef', 'wakeRecycle', 'memberCompaction', 'worker', 'webhook', 'sidebarOrder', EXTRA_TOOL_GRANTS_FIELD, MANAGER_TOOL_GRANTS_FIELD, MANAGER_HOST_SKILL_PROVIDERS_FIELD] as const
 
 export type HostRowField = typeof HOST_ROW_FIELDS[number]
 
@@ -136,6 +187,8 @@ interface HostRowValues {
   readonly webhook: WebhookConfig
   readonly sidebarOrder: SidebarOrderConfig
   readonly [EXTRA_TOOL_GRANTS_FIELD]: string[]
+  readonly [MANAGER_TOOL_GRANTS_FIELD]: string[]
+  readonly [MANAGER_HOST_SKILL_PROVIDERS_FIELD]: string[]
 }
 
 /** The values one migration writes into the current namespace; a field is present only when it must be written. */
@@ -188,6 +241,14 @@ const CARRY: { readonly [K in HostRowField]: Carry<HostRowValues[K]> } = {
     if (!Array.isArray(raw)) return undefined
     const grants = carriedGroup(EXTRA_TOOL_GRANTS_VALUE_SCHEMA)(raw)
     return grants === undefined ? undefined : [...sanitizeExtraToolGrants(grants)]
+  },
+  [MANAGER_TOOL_GRANTS_FIELD]: raw => {
+    const grants = managerToolGrantsFrom(raw)
+    return grants === undefined ? undefined : [...grants]
+  },
+  [MANAGER_HOST_SKILL_PROVIDERS_FIELD]: raw => {
+    const providers = managerHostSkillProvidersFrom(raw)
+    return providers === undefined ? undefined : [...providers]
   },
 }
 

@@ -42,7 +42,8 @@ import { ATTACHMENT_MAX_BYTES, attachmentPayloadPath, attachmentsRoot, copyPathA
 import { teamRegistrations } from './preset-tools.ts'
 import { reportEnvironment } from './environment-check.ts'
 import { HUMAN_PROFILE_DEFAULT_NAME, HUMAN_PROFILE_REPO_URL, HUMAN_PROFILE_VERSION, assertValidHumanName, normalizeHumanName, parseLegacyHumanProfile, parseRowHumanProfile, type LegacyHumanProfileFields } from './human-profile.ts'
-import { HOST_ROW_FIELDS, TEAM_HOST_ROW_SETTINGS_SCHEMA, planHostRowWrite, type Config, type HostRowWrite } from './host-row-settings.ts'
+import { HOST_ROW_FIELDS, MANAGER_HOST_SKILL_PROVIDERS_FIELD, TEAM_HOST_ROW_SETTINGS_SCHEMA, planHostRowWrite, sanitizeManagerHostSkillProviders, type Config, type HostRowWrite } from './host-row-settings.ts'
+import { MANAGER_TOOL_GRANTS_FIELD, sanitizeManagerToolGrants } from './manager-tool-grants.ts'
 import { HUMAN_AVATAR_NONE, HUMAN_PROFILE_SETTINGS_NAMESPACE, LEGACY_HUMAN_PROFILE_SETTINGS_NAMESPACE } from './human-settings.ts'
 import { readableSidebarOrders, sanitizeSidebarOrderRefs, sidebarOrderKeyProblem } from './sidebar-order.ts'
 import { humanAvatarsRoot, readHumanAvatar, removeHumanAvatar, writeHumanAvatar } from './human-avatar.ts'
@@ -332,8 +333,20 @@ import { admissionAttemptRequestId, admissionDeliveryRef, admissionKey, admissio
 export type * from './types.ts'
 export { AGENT_TEAM_HUMAN_HANDLE, AGENT_TEAM_HUMAN_MEMBER_ID, AGENT_TEAM_INITIALIZE_REQUEST_ID } from './ledger.ts'
 export { HUMAN_PROFILE_DEFAULT_NAME, HUMAN_PROFILE_REPO_URL, HUMAN_PROFILE_SETTINGS_SCHEMA, HUMAN_PROFILE_VERSION, assertValidHumanName, normalizeHumanName } from './human-profile.ts'
-export { DEFAULT_WEBHOOK_CONFIG, EXTRA_TOOL_GRANTS_SETTINGS_SCHEMA, HOST_ROW_FIELDS, MEMBER_COMPACTION_SETTINGS_SCHEMA, TEAM_HOST_ROW_SETTINGS_SCHEMA, WAKE_RECYCLE_SETTINGS_SCHEMA, WEBHOOK_SETTINGS_SCHEMA, planHostRowWrite, type Config, type HostRowField, type HostRowWrite, type WebhookConfig } from './host-row-settings.ts'
+export {
+  DEFAULT_WEBHOOK_CONFIG, EXTRA_TOOL_GRANTS_SETTINGS_SCHEMA, HOST_ROW_FIELDS,
+  MANAGER_HOST_SKILL_PROVIDERS_FIELD, MANAGER_HOST_SKILL_PROVIDERS_SETTINGS_SCHEMA,
+  MANAGER_HOST_SKILL_PROVIDERS_VALUE_SCHEMA, MANAGER_TOOL_GRANTS_SETTINGS_SCHEMA,
+  MEMBER_COMPACTION_SETTINGS_SCHEMA, TEAM_HOST_ROW_SETTINGS_SCHEMA, WAKE_RECYCLE_SETTINGS_SCHEMA,
+  WEBHOOK_SETTINGS_SCHEMA, managerHostSkillProvidersFrom, planHostRowWrite,
+  sanitizeManagerHostSkillProviders, type Config, type HostRowField, type HostRowWrite, type WebhookConfig,
+} from './host-row-settings.ts'
 export { EXTRA_TOOL_GRANTS_FIELD, extraToolGrantsFrom, sanitizeExtraToolGrants } from './member-tool-grants.ts'
+export {
+  MANAGER_TOOL_GRANTS_FIELD, MANAGER_TOOL_GRANTS_VALUE_SCHEMA, MANAGER_TOOL_NAMES,
+  isManagerToolGrantCandidate, isManagerToolGrantPattern, managerToolGrantsFrom,
+  matchesManagerToolGrant, sanitizeManagerToolGrants,
+} from './manager-tool-grants.ts'
 export { HUMAN_PROFILE_SETTINGS_NAMESPACE, LEGACY_HUMAN_PROFILE_SETTINGS_NAMESPACE } from './human-settings.ts'
 export { humanAvatarsRoot } from './human-avatar.ts'
 export { AGENT_TEAM_TOOL_NAMES } from './member-tool-policy.ts'
@@ -973,6 +986,26 @@ export default class AgentTeam extends TypertRemoteService {
     return sanitizeExtraToolGrants(this.config[EXTRA_TOOL_GRANTS_FIELD].get())
   }
 
+  /** The profile's manager-only tool grants, read at manager activation and on each grant refresh. */
+  private managerToolGrants(): readonly string[] {
+    try {
+      return sanitizeManagerToolGrants(this.config[MANAGER_TOOL_GRANTS_FIELD].get())
+    } catch (error) {
+      this.ctx.logger.warn(`agent-team: ignoring manager tool grants that could not be read: ${failureMessage(error)}`)
+      return []
+    }
+  }
+
+  /** The Host-global skill providers the manager may bridge, read when its Host surface is composed. */
+  private managerHostSkillProviders(): readonly string[] {
+    try {
+      return sanitizeManagerHostSkillProviders(this.config[MANAGER_HOST_SKILL_PROVIDERS_FIELD].get())
+    } catch (error) {
+      this.ctx.logger.warn(`agent-team: ignoring manager host skill providers that could not be read: ${failureMessage(error)}`)
+      return []
+    }
+  }
+
   /**
    * Follow the Worker switch on the live surfaces. The loader event fires for any
    * volatile row update, so the switch is compared before anything is applied;
@@ -1351,6 +1384,8 @@ export default class AgentTeam extends TypertRemoteService {
         managerPrivateRoot: dshHomePath('agent-team', 'manager'),
         managerBundledSkillsRoot: MANAGER_BUNDLED_SKILLS_DIRECTORY,
         defaultAgentOptions: () => ({ ...this.ctx.agentDefaultModel.currentSelection() }),
+        managerToolGrants: () => this.managerToolGrants(),
+        managerHostSkillProviders: () => this.managerHostSkillProviders(),
         initializeDefaultWorkspace: async signal => {
           const value = await this.ctx.get('workspaceController')?.initializeDefault(signal)
           return value === undefined

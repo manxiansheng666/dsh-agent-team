@@ -36,7 +36,9 @@
 
 ## Team manager preset
 
-- `team-manager`（`cordis.patch.yml`）为 [Team manager](../domain-model.zh.md#team-manager) Session 提供独立隔离的编码面，刻意排除 Member 上下文/时钟/记忆/压缩适配、Worker/换代策略与 `extraToolGrants`。
+- `team-manager`（`cordis.patch.yml`）为 [Team manager](../domain-model.zh.md#team-manager) Session 提供独立隔离的编码面，刻意排除 Member 上下文/时钟/记忆/压缩适配、Worker/换代策略与 Member 的 `extraToolGrants`。
+- 它显式接入 manager 专用的 `managerToolGrants` 列表、`managerHostSkillProviders` 允许名单与 Host 技能桥（`manager-host-skills.ts`）。
+- `managerToolGrants`（`manager-tool-grants.ts`）只向 manager 放行精确注册的 Host 工具名及末尾 `*` 前缀（例如 `mcp__openviking__*`）。它绝不复用 Member 的 `extraToolGrants`；Team 工具与其他保留名称仍然排除。授权在 manager 的 `agent/pre-step` 刷新，使后注册的 MCP 工具能在后续步骤进入。
 - 运行于 `danger-full-access`，persona 携带数据红线：`$DSH_HOME` 下仅读写 `agent-team/manager/`、维护的 `agent-team/workspaces/` 规则及已确认的 Member 私有资产，绝不直读 Host SQLite 文件，读取 Member Session 仅经官方只读 reader。
 
 ### 目录读取与管理写入
@@ -48,7 +50,7 @@
 ### 当前 manager 授权
 
 - 9 个工具全部校验当前 manager Agent 精确身份（绝不用 `ownsSession`，因旧代仍满足血缘）。写入双重鉴权：工具入口与账本串行 `authorize` 钩子（`recover` 在 Member 生命周期临界区内复检）。
-- `manager-tool-policy.ts` 仅放行 `team-manager` preset 定义，不提供目录切换；`addMember` 仅接受 `team-member`。Client 隐藏 preset 选择器仅为展示层（见 [Client 边界](client-and-remote.zh.md#client-插件与-slot-组合)）。
+- `manager-tool-policy.ts` 放行 `team-manager` preset 定义及 `managerToolGrants` 显式授权的工具，不提供目录切换；`addMember` 仅接受 `team-member`。Client 隐藏 preset 选择器仅为展示层（见 [Client 边界](client-and-remote.zh.md#client-插件与-slot-组合)）。
 
 ## Persona 与 core skills
 
@@ -56,4 +58,5 @@
 - 动态段落 `team:project-owner`（`project-owner-guidance.ts`，挂载于 `TEAM_POLICY`）仅在 Member 拥有 ≥ 1 个活跃 Project 时注入，并随 Host Worker 开关切换 Worker 段落，跨压缩保留。
 - **Member 核心技能（`packages/agent-team/core-skills/`）：** `team-domain-model`、`member-memory-manager`、`member-skill-manager`、`project-subscriptions`。
 - **Manager 技能（`packages/agent-team/manager-skills/`，与 Member 目录严格隔离）：** `team-management-guide`、`team-operations`、`team-event-loops`、`manager-domain-model`、`manager-memory`、`manager-session-evidence`（内置 `team_overview` `sessionEvidence` 指向的官方只读 Session reader）。
+- Manager 目录通过 `manager-host-skills.ts` 桥接 `managerHostSkillProviders` 中指定的 Host 技能 provider；同名时 manager 自带和私有技能优先。
 - `npm run check:core-skills` 对两套技能根强制校验 front matter、描述、7,850 字符预算与内部链接。

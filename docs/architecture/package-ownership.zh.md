@@ -36,10 +36,13 @@ agent-team       → neither tool nor Client implementation
 | `member-runtime.ts` | Member 的 Turn 等待、skill 挂载与已移除 Member 的清理。 |
 | `private-assets.ts` | Manager 与 Member 私有目录的准备，以及 Member 路径规范化、迁移和删除。 |
 | `member-tool-policy.ts` | Member 的工具限制、Turn 授权与能力警告。 |
+| `manager-tool-policy.ts` | Manager 的工具限制、授权匹配与后注册工具刷新。 |
+| `manager-tool-grants.ts` | Manager 专用的 Host 工具授权 schema 与前缀匹配。 |
 | `manager-session.ts` | manager 的代际生命周期与运行时资源。 |
 | `manager-session-store.ts` | 持久的 manager pointer 与保留的 Session lineage。 |
 | `private-memory.ts` | 共同的私有记忆索引读取与注入决策。 |
 | `member-skills.ts` | 两个 Team preset 的隔离 skill provider 路由与挂载生命周期。 |
+| `manager-host-skills.ts` | manager 目录的显式 Host 技能 provider 桥接。 |
 | `ledger.ts` | 持久提交、授权、重放校验与投影。 |
 | `spec.ts` | 已存 operation 的 schema 与 Team 存储 domain 定义。 |
 | `types.ts` | 公开类型入口，重新导出 `types/entities.ts`（id 与实体）、`types/operations.ts`（ledger 记录）和 Remote 类型目录入口 `types/requests-results.ts`。 |

@@ -23,6 +23,10 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import type { MemberSkillProviderMount } from './member-skills.ts'
+import {
+  mountManagerHostSkills,
+  type ManagerHostSkillsMount,
+} from './manager-host-skills.ts'
 import { initializeManagerPrivateAssets } from './private-assets.ts'
 import { mountMemberSkillProvider } from './member-skills.ts'
 import {
@@ -70,12 +74,17 @@ export interface ManagerSessionRuntimeDeps {
   readonly managerBundledSkillsRoot: string
   readonly defaultAgentOptions: () => AgentOptions
   readonly initializeDefaultWorkspace: (signal: AbortSignal) => Promise<ManagerWorkspaceValue | undefined>
+  /** Manager-only extra tool grants, read at activation and on each grant refresh; absent means none. */
+  readonly managerToolGrants?: (() => readonly string[]) | undefined
+  /** Host-global skill provider ids the manager may bridge; absent means none. */
+  readonly managerHostSkillProviders?: (() => readonly string[]) | undefined
 }
 
 interface ManagerGeneration {
   readonly handle: AgentHandle
   readonly policy: ManagerToolPolicy
   readonly skills: MemberSkillProviderMount | undefined
+  readonly hostSkills: ManagerHostSkillsMount | undefined
 }
 
 /** A pointer read that either yielded a value or already prepared the failure result. */
@@ -422,6 +431,7 @@ export class ManagerSessionRuntime {
           isCurrentAgent: subject => this.current?.handle.agent === subject,
           pointerSessionId: () => this.deps.store.read()?.sessionId,
           isArchived: sessionId => this.isArchived(sessionId),
+          managerToolGrants: this.deps.managerToolGrants,
         })
         installModelSelection(agentCtx)
       } catch (error) {
@@ -463,14 +473,30 @@ export class ManagerSessionRuntime {
       await handle.dispose()
       throw new ManagerSetupError('the manager tool policy was not installed')
     }
+    let skills: MemberSkillProviderMount | undefined
+    let hostSkills: ManagerHostSkillsMount | undefined
     try {
-      const skills = mountMemberSkillProvider(handle.agent.ctx, this.deps.ctx.agentPresets, {
+      skills = mountMemberSkillProvider(handle.agent.ctx, this.deps.ctx.agentPresets, {
         skillsDirectory: join(this.deps.managerPrivateRoot, 'skills'),
         bundledSkillsDirectory: this.deps.managerBundledSkillsRoot,
         initialSelection: undefined,
       })
-      return { handle, policy: installedPolicy, skills }
+      hostSkills = mountManagerHostSkills(handle.agent.ctx, this.deps.ctx.agentPresets, {
+        hostCtx: this.deps.ctx,
+        providers: this.deps.managerHostSkillProviders?.() ?? [],
+      })
+      return { handle, policy: installedPolicy, skills, hostSkills }
     } catch (error) {
+      try {
+        hostSkills?.dispose()
+      } catch {
+        // The bridge is optional; its failed cleanup must not hide the activation error.
+      }
+      try {
+        skills?.dispose()
+      } catch {
+        // Keep the original activation failure.
+      }
       try {
         await handle.dispose()
         installedPolicy.dispose()
@@ -569,13 +595,32 @@ export class ManagerSessionRuntime {
   }
 
   private async stopGeneration(generation: ManagerGeneration, warning: string): Promise<void> {
+    let failure: unknown
     try {
       // A handle that fails to stop still needs its guard to deny execution.
       await generation.handle.dispose()
-      generation.policy.dispose()
+    } catch (error) {
+      failure = error
+    }
+    if (failure === undefined) {
+      try {
+        generation.policy.dispose()
+      } catch (error) {
+        failure = error
+      }
+    }
+    try {
       generation.skills?.dispose()
     } catch (error) {
-      this.warn(`${warning}: ${failureMessage(error)}`)
+      if (failure === undefined) failure = error
+    }
+    try {
+      generation.hostSkills?.dispose()
+    } catch (error) {
+      if (failure === undefined) failure = error
+    }
+    if (failure !== undefined) {
+      this.warn(`${warning}: ${failureMessage(failure)}`)
     }
   }
 

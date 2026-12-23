@@ -35,7 +35,11 @@ interface ManagerFixture {
 }
 
 /** One manager Session whose two skill roots are directories the test controls, so precedence and discovery are provable. */
-async function managerFixture(options: { bundledRoot?: string; adapter?: LlmAdapter } = {}): Promise<ManagerFixture> {
+async function managerFixture(options: {
+  bundledRoot?: string
+  adapter?: LlmAdapter
+  hostSkillProviders?: readonly string[]
+} = {}): Promise<ManagerFixture> {
   const { ctx, root, workspaceId, checkout } = await realHarness(options.adapter)
   const bundledRoot = options.bundledRoot ?? join(root, 'bundled-manager-skills')
   const privateRoot = join(root, 'manager-private')
@@ -51,6 +55,7 @@ async function managerFixture(options: { bundledRoot?: string; adapter?: LlmAdap
     managerPrivateRoot: privateRoot,
     managerBundledSkillsRoot: bundledRoot,
     defaultAgentOptions: () => ({ provider: 'mock', model: 'mock' }),
+    managerHostSkillProviders: () => options.hostSkillProviders ?? [],
     initializeDefaultWorkspace: async () => ({ workspaceId, path: checkout }),
   })
   onTestFinished(async () => { await runtime.dispose() })
@@ -185,6 +190,25 @@ describe('Team manager skill discovery', () => {
     expect(memberCatalog).toEqual(['member-memory-manager', 'member-skill-manager', 'project-subscriptions', 'team-domain-model'])
     expect(memberCatalog).not.toContain('manager-only')
     expect(memberCatalog).not.toContain('shared-name')
+  })
+
+  it('bridges configured Host skill providers into only the manager catalog', async () => {
+    const fixture = await managerFixture({ hostSkillProviders: ['runtime'] })
+    const dispose = fixture.ctx.skills.register({
+      name: 'host-memory',
+      description: 'Configured Host skill provider fixture',
+      source: 'runtime',
+      content: 'Host memory guidance.',
+    })
+    onTestFinished(() => { dispose() })
+
+    expect(await catalogNames(fixture.ctx, fixture.agent)).toContain('host-memory')
+    expect((await skillRegistryFor(fixture.ctx, fixture.agent)
+      .get('host-memory', { scope: fixture.agent as never }))?.content).toBe('Host memory guidance.')
+
+    const ordinary = await fixture.ctx.agents.create({ sessionId: SessionId('ordinary-host-skill') })
+    onTestFinished(async () => { await ordinary.dispose() })
+    expect(await catalogNames(fixture.ctx, ordinary.agent)).toEqual(['host-memory'])
   })
 
   it('keeps the shipped catalog and skill tool callable across restart beside a separate Host preset registry', async () => {

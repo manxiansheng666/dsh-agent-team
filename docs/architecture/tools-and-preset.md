@@ -36,7 +36,9 @@ This page owns tool rosters, preset composition, and model-guidance placement. [
 
 ## Team manager preset
 
-- `team-manager` (`cordis.patch.yml`) composes a separate isolated coding surface for the [Team manager](../domain-model.md#team-manager) Session, deliberately omitting Member context/time/memory/compaction-adapter, Worker/rollover policy, and `extraToolGrants`.
+- `team-manager` (`cordis.patch.yml`) composes a separate isolated coding surface for the [Team manager](../domain-model.md#team-manager) Session, deliberately omitting Member context/time/memory/compaction-adapter, Worker/rollover policy, and Member `extraToolGrants`.
+- Its explicit Host integrations are the manager-only `managerToolGrants` list, the `managerHostSkillProviders` allowlist, and the Host skill bridge (`manager-host-skills.ts`).
+- `managerToolGrants` (`manager-tool-grants.ts`) admits exact registered Host tool names and trailing-`*` prefixes (for example `mcp__openviking__*`) only to the manager. It never reuses Member `extraToolGrants`; Team tools and other reserved names remain excluded. Grants are refreshed at the manager's `agent/pre-step` so late-registered MCP tools reach a later step.
 - Runs at `danger-full-access` with a persona data red line: under `$DSH_HOME`, read/write only `agent-team/manager/`, curated `agent-team/workspaces/` rules, and confirmed Member private assets—never Host SQLite files, and Member Sessions only via the canonical read-only reader.
 
 ### Directory reads and management writes
@@ -48,7 +50,7 @@ This page owns tool rosters, preset composition, and model-guidance placement. [
 ### Current-manager authorization
 
 - All nine handlers check exact current-manager Agent identity (never `ownsSession`, which matches retired lineage). Writes authorize twice: at the tool gate and inside the ledger's serialized `authorize` hook (`recover` re-checks inside the Member lifecycle critical section).
-- `manager-tool-policy.ts` restricts execution strictly to `team-manager` preset definitions without any directory switch; `addMember` accepts only `team-member`. Client hiding of preset controls is presentation only ([Client boundary](client-and-remote.md#client-plugin-and-slot-composition)).
+- `manager-tool-policy.ts` restricts execution to `team-manager` preset definitions plus tools explicitly admitted by `managerToolGrants`, without any directory switch; `addMember` accepts only `team-member`. Client hiding of preset controls is presentation only ([Client boundary](client-and-remote.md#client-plugin-and-slot-composition)).
 
 ## Persona and core skills
 
@@ -56,4 +58,5 @@ This page owns tool rosters, preset composition, and model-guidance placement. [
 - Dynamic `team:project-owner` (`project-owner-guidance.ts`, mounted at `TEAM_POLICY`) activates only while the Member owns ≥ 1 active Project and toggles its Worker paragraph with the Host Worker switch; survives compaction.
 - **Member core skills (`packages/agent-team/core-skills/`):** `team-domain-model`, `member-memory-manager`, `member-skill-manager`, `project-subscriptions`.
 - **Manager skills (`packages/agent-team/manager-skills/`, strictly isolated from Member catalog):** `team-management-guide`, `team-operations`, `team-event-loops`, `manager-domain-model`, `manager-memory`, `manager-session-evidence` (ships the canonical read-only Session reader referenced by `team_overview`'s `sessionEvidence`).
+- The manager catalog bridges Host skill providers named in `managerHostSkillProviders` through `manager-host-skills.ts`; manager bundled and private skills win same-name ties.
 - `npm run check:core-skills` gates front matter, descriptions, 7,850-char prompt budgets, and internal links across both roots.
