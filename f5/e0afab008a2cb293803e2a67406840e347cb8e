@@ -1,0 +1,44 @@
+CHANGELOG.md
+  h_6325129ab49717 10
+docs/architecture/host-authority.md
+  h_6325129ab49717 88
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 88
+docs/architecture/tools-and-preset.md
+  h_6325129ab49717 48,53
+docs/architecture/tools-and-preset.zh.md
+  h_6325129ab49717 48,53
+docs/team-collaboration/memory-and-context.md
+  h_6325129ab49717 82
+docs/team-collaboration/memory-and-context.zh.md
+  h_6325129ab49717 80
+docs/team-collaboration/tools.md
+  h_6325129ab49717 83
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 82
+packages/agent-team/src/index.ts
+  h_6325129ab49717 2047-2050,3849-3851,3856,3968-3985
+packages/agent-team/src/types/manager-requests.ts
+  h_6325129ab49717 374-375,377,382,386,390,394-395
+packages/agent-team/tests/manager-member-adjust.spec.ts
+  h_6325129ab49717 387-428,493-503
+packages/tool-agent-team/src/manager-output.ts
+  h_6325129ab49717 255,419-421,431-441
+packages/tool-agent-team/src/manager-tools.ts
+  h_6325129ab49717 412-413,417,419,421-422,430-432,434-435,448
+packages/tool-agent-team/tests/manager-tools-render.spec.ts
+  h_6325129ab49717 323-336
+packages/tool-agent-team/tests/optional-slot-matrix.spec.ts
+  h_6325129ab49717 236,247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5e0afab008a2cb293803e2a67406840e347cb8e",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
