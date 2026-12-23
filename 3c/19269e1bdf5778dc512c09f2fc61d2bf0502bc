@@ -1,0 +1,90 @@
+CHANGELOG.md
+  h_6325129ab49717 7-10,18-19
+cordis.patch.yml
+  h_6325129ab49717 60,66-67,74-76,84,104,111
+docs/architecture/host-authority.md
+  h_6325129ab49717 15,68
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 15,68
+docs/domain-model.md
+  h_6325129ab49717 67-69,91,115,123
+docs/domain-model.zh.md
+  h_6325129ab49717 67-69,91,113,121
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 13-18,20-21,23-27,45,56-58,104-105
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 13-18,20,23-27,45,56-58,104-105
+docs/team-collaboration/boundaries.md
+  h_6325129ab49717 18,20-22,37-39,51
+docs/team-collaboration/boundaries.zh.md
+  h_6325129ab49717 18,20-22,35-37,47
+docs/team-collaboration/tools.md
+  h_6325129ab49717 39-41,46-47,65-67
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 39-41,46-47,65-67
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 3,12-15,22,25-26,28,32-35,43-44,48,52-53,55,59-61,65-66,68,75,77,82,84-85,89
+packages/agent-team/src/ledger.ts
+  h_6325129ab49717 301-304,306,3686-3687,3724,3794,3800-3802,3911-3913,3927-3929,5632-5633,6125-6128,6130-6131,6365-6367,6370,6407,6426,6456-6458,7561-7564,7569-7594,8531-8537,8584-8587,8755-8807,8810-8814,8818-8822,9116-9127,9139-9148
+packages/agent-team/src/recovery-hints.ts
+  h_6325129ab49717 56-59
+packages/agent-team/tests/agent-team-attention.spec.ts
+  h_6325129ab49717 310-313,376-377,493,1167-1175,1179,1182-1187,1206-1210,1212,1243-1248,1250,1294-1298,1328-1331,1335-1336,1339,1345,1348,1351,1354,1357,1364,1368,1371,1435-1436,1465-1466,1588-1590,1609-1611,1652-1654,1656,1711-1715,1717,1725,2063,2102,2119,2122,2124-2125,2182,2184,2197
+packages/agent-team/tests/archived-reads.spec.ts
+  h_6325129ab49717 32
+packages/agent-team/tests/change-scopes.spec.ts
+  h_6325129ab49717 343,356,360,366
+packages/agent-team/tests/closed-thread-follow.spec.ts
+  h_6325129ab49717 56,62-64,66-74,77,95
+packages/agent-team/tests/member-acceptance.spec.ts
+  h_6325129ab49717 94,101-102,110-111,128
+packages/agent-team/tests/member-archival.spec.ts
+  h_6325129ab49717 24-26,104
+packages/agent-team/tests/member-lifecycle-core.spec.ts
+  h_6325129ab49717 339-341,1132,1136,1157,1170,1342,1344,1346,1348,1350,1355,1365,1379,1381-1383,1387,1390,1400,1533,1536,1539-1540,1632,1634-1636,1638,1646,1659,1661-1663,1665,1686,1688-1691,1704,1832,1834-1837,1863,1877,1879-1882,1901,1903-1906
+packages/agent-team/tests/member-time.spec.ts
+  h_6325129ab49717 72-73,210,243
+packages/agent-team/tests/notification-context.spec.ts
+  h_6325129ab49717 361,365
+packages/agent-team/tests/own-credential-superseded.spec.ts
+  h_6325129ab49717 33-34
+packages/agent-team/tests/projection-indexes.spec.ts
+  h_6325129ab49717 27-28,154-156
+packages/agent-team/tests/recovery-hints.spec.ts
+  h_6325129ab49717 17
+packages/agent-team/tests/release-snapshot.spec.ts
+  h_6325129ab49717 33-39
+packages/agent-team/tests/rules-v1-replay.spec.ts
+  h_6325129ab49717 74-90,92-96,100-101,138-144
+packages/agent-team/tests/rules-v11.spec.ts
+  h_6325129ab49717 1-392
+packages/agent-team/tests/surface-exemption.spec.ts
+  h_6325129ab49717 5,51-53,59,65-66,68-69,74,84,89,98,111,126,138,151,161,166
+packages/agent-team/tests/thread-read-context.spec.ts
+  h_6325129ab49717 19-22,141,145,149-152
+packages/agent-team/tests/thread-read-progress.spec.ts
+  h_6325129ab49717 220,223-225,230,232,234,253-254
+packages/agent-team/tests/thread-read-selection.spec.ts
+  h_6325129ab49717 26-29,38-40,124-126,169-171
+packages/tool-agent-team/src/member-output.ts
+  h_6325129ab49717 236-241,244-245,247-252,309-311,313-316,373-380,385,405
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 86,334,343,416-418,424,461
+packages/tool-agent-team/src/thread-output.ts
+  h_6325129ab49717 386-388
+packages/tool-agent-team/tests/team-addressing.spec.ts
+  h_6325129ab49717 74,76-91,93,95-103
+packages/tool-agent-team/tests/team-tools-render.spec.ts
+  h_6325129ab49717 233-234,236-237,239,248,265-270,594,688,722-724,727-728,735-738,917,920-931,933-934,937,942-951,957-961,977,979,982-986,1001-1002
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3c19269e1bdf5778dc512c09f2fc61d2bf0502bc",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
