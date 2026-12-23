@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 **Fixed**
 
-- Fixes Team Inbox direct mentions that a Member answered only in its own Session: the persona and notice now name the Thread or Main reply channel, and the Host relays a completed plain-text final answer to the mentioned Message when the turn made no `team_message` write.
+- Fixes Team Inbox direct mentions from the Human that a Member answered only in its own Session: the persona and notice now name the Thread or Main reply channel, and the Host relays a completed plain-text final answer to the mentioned Message when the turn made no `team_message` write. The relay only targets Human-authored direct Messages, so it cannot bounce between two Members.
 
 **Other**
 

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { memberTurnAnswer, relayableMemberAnswer, replyRelayTargetFor } from '../src/member-reply-relay.ts'
 import type { RenderedDirectMessage } from '../src/inbox-notice.ts'
+import { AGENT_TEAM_HUMAN_MEMBER_ID } from '../src/ledger.ts'
 import type { AgentTeamMemberId, AgentTeamMessageRef, AgentTeamProjectRef, AgentTeamThreadRef } from '../src/types.ts'
 import { ScriptedAdapter, realHarness, requestId, textResponse, toolCallResponse } from './helpers/member-harness.ts'
 
@@ -82,7 +83,7 @@ describe('Member reply relay', () => {
     h.ctx.agentTeam.validateLedger()
   })
 
-  it('picks one unambiguous direct target and rejects mixed targets', () => {
+  it('picks one unambiguous direct Human target and rejects Member-authored or mixed targets', () => {
     const workspaceId = 'workspace:relay' as WorkspaceId
     const projectRef = 'project:relay' as AgentTeamProjectRef
     const threadRef = 'thread:relay' as AgentTeamThreadRef
@@ -95,10 +96,15 @@ describe('Member reply relay', () => {
     })
     const reader = 'member:reader' as AgentTeamMemberId
     const peer = 'member:peer' as AgentTeamMemberId
-    expect(replyRelayTargetFor(reader, [message(1, peer), message(2, peer)])).toMatchObject({ messageRef: 'message:2' })
-    expect(replyRelayTargetFor(reader, [message(1, peer), message(2, peer, 'thread:other' as AgentTeamThreadRef)])).toBeUndefined()
+    expect(replyRelayTargetFor(reader, [message(1, AGENT_TEAM_HUMAN_MEMBER_ID), message(2, AGENT_TEAM_HUMAN_MEMBER_ID)]))
+      .toMatchObject({ messageRef: 'message:2' })
+    expect(replyRelayTargetFor(reader, [message(1, AGENT_TEAM_HUMAN_MEMBER_ID), message(2, AGENT_TEAM_HUMAN_MEMBER_ID,
+      'thread:other' as AgentTeamThreadRef)])).toBeUndefined()
+    expect(replyRelayTargetFor(reader, [message(1, peer)])).toBeUndefined()
+    expect(replyRelayTargetFor(reader, [message(1, AGENT_TEAM_HUMAN_MEMBER_ID), message(2, peer)])).toBeUndefined()
     expect(replyRelayTargetFor(reader, [message(1, reader)])).toBeUndefined()
-    expect(replyRelayTargetFor(reader, [message(1, peer), mainMessage(2, peer)])).toBeUndefined()
+    expect(replyRelayTargetFor(reader, [message(1, AGENT_TEAM_HUMAN_MEMBER_ID), mainMessage(2, AGENT_TEAM_HUMAN_MEMBER_ID)]))
+      .toBeUndefined()
   })
 
   it('relays only a completed plain final answer', () => {

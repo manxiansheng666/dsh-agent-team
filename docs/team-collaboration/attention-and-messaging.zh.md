@@ -59,7 +59,7 @@ Direct 信号在所有 scope 之间排在普通工作之前。尚未完整出现
 
 Direct Message 详情会写明回复通道：Thread 工作使用 `team_message reply`，带上通知中的 workspace、threadRef 和 replyToMessageRef；Main stream 工作使用 `team_message post`，带上 projectRef 和 replyToMessageRef。persona 把 Team Inbox 通知视为 Team 工作，而不是直接 Human 会话消息。
 
-回合完成后，若只有一个无歧义的 direct 目标、没有直接 Human 输入、也未调用 `team_message`，Host 会尽力把最终纯文本答案作为该 direct Message 的回复提交；目标混杂或本回合已调用 `team_message` 时交给模型处理。
+回合完成后，若只有一个无歧义的 Human 发起的 direct 目标、没有直接 Human 输入、也未调用 `team_message`，Host 会尽力把最终纯文本答案作为该 direct Message 的回复提交。Member 发起的 mention、目标混杂或本回合已调用 `team_message` 时交给模型处理，Host 中继不会在两个 Member 之间来回弹跳。
 
 八个 Thread scope 上限与二十条详细事实上限只在这个排序之后生效，所以较新的 direct 信号不会因较早的普通更新失去自己的 scope。Main stream scope 不占用 Thread 名额，每组普通摘要占用一个详细事实名额。
 

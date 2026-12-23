@@ -28,7 +28,8 @@ Team is one collaboration domain per DSH home. Its append-only SQLite ledger (`l
 - Task reminders (`team/reminder-raised`, event-evaluated) and Member reminders (`member-reminders.ts`, timer + event driven) write private Inbox markers; consumption names the marker sequence so stale notices cannot consume newer occurrences, and failed consumption writes drop coverage for bounded retry.
 - Task and Member reminder evaluations coalesce requests independently. After an evaluation fails, a later trigger can start it again.
 - Delivery effects (commit listeners, Client invalidation, wakes) run post-commit in error-logged boundaries; commits touching ≥ 8 identities defer wakes into ordered per-Member queues. Failed wakes clear notice coverage so the next commit retries without another append; DMs return explicit recorded-but-not-delivered errors.
-- Direct Team Inbox mentions get a best-effort Host reply relay: after a completed turn with one unambiguous direct Thread or Main target, no direct Human input, and no `team_message` call, the Host commits the final plain-text answer as a reply to the direct Message. The relay is process-local, never replaces the persona or notice reply-channel instruction, and skips mixed targets or turns that already wrote to the Team.
+- Human-authored direct Team Inbox mentions get a best-effort Host reply relay: after a completed turn with one unambiguous direct Thread or Main target, no direct Human input, and no `team_message` call, the Host commits the final plain-text answer as a reply to the direct Message. The relay is process-local, never replaces the persona or notice reply-channel instruction, and skips mixed targets or turns that already wrote to the Team.
+- The Host relay targets Human-authored direct Messages only. A Member-authored mention stays with the model, so a reply reaching its author cannot bounce between two Members.
 
 ## Which operations wake a Member, and how recovery is chosen
 

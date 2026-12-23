@@ -59,7 +59,7 @@ A direct fact already complete on the Session surface follows as an identity lin
 
 Direct Message details name the reply channel: Thread work uses `team_message reply` with the notice's workspace, threadRef, and replyToMessageRef; Main work uses `team_message post` with projectRef and replyToMessageRef. The persona treats a Team Inbox notice as Team work, not a direct Human session message.
 
-When a completed turn has one unambiguous direct target, no direct Human input, and no `team_message` call, the Host's best-effort relay commits the final plain-text answer as a reply to the direct Message; mixed targets and turns that already called `team_message` are left to the model.
+When a completed turn has one unambiguous Human-authored direct target, no direct Human input, and no `team_message` call, the Host's best-effort relay commits the final plain-text answer as a reply to the direct Message. Member-authored mentions, mixed targets, and turns that already called `team_message` are left to the model; the Host relay cannot bounce between two Members.
 
 The eight-Thread scope cap and the twenty-detail cap apply only after that rank, so a newer direct signal cannot lose its scope to an older ordinary update. Main stream scopes do not consume the Thread cap, and each ordinary digest group consumes one detail slot.
 
