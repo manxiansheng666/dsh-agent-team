@@ -17,6 +17,8 @@ export type ReplyAddress = Omit<AgentTeamReplyRequest, SubmissionFields>
 export type ProjectSendMode = 'main' | 'discussion' | 'task'
 /** The composer's quote banner, independent of whether the target is still in the loaded timeline. */
 export interface ReplyTarget {
+  /** The Message being answered; it stays addressable even when the parent is outside the loaded page. */
+  readonly messageRef: AgentTeamMessageRef
   /** Absent when the parent could not be resolved and cannot name an author. */
   readonly memberId?: AgentTeamMemberId
   readonly senderName: string

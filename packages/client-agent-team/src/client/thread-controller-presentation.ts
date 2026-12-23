@@ -91,8 +91,8 @@ export function useThreadPresentation({
     const target = cachedResolvedMessageRef(replyTarget)
     // The member id lets the author join the composer's "will notify" row; an unresolved parent cannot name one, and the Host still delivers.
     return target === undefined
-      ? { senderName: t('memberUnknown'), excerpt: '' }
-      : { memberId: target.sender, senderName: options.memberName(target.sender), excerpt: target.excerpt }
+      ? { messageRef: replyTarget, senderName: t('memberUnknown'), excerpt: '' }
+      : { messageRef: replyTarget, memberId: target.sender, senderName: options.memberName(target.sender), excerpt: target.excerpt }
   }, [replyTarget, messageRefVersion, options.memberName, t])
 
   // The hint must go away the moment the reader is back within the follow margin, even when no render follows the position change.

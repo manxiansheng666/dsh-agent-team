@@ -9,6 +9,10 @@ All notable changes to this project are documented in this file. The format foll
 - Adds configurable Team manager access to Host-installed tools and skills. `managerToolGrants` admits exact registered tool names or trailing-`*` prefixes, and `managerHostSkillProviders` bridges named Host skill providers into the manager's isolated catalog. Both default to empty, so Member and manager isolation stays unchanged until configured.
 - Adds a `member_state` `recycle` action so the Team manager can start a fresh Member generation in a named Workspace. It obeys the wake-recycling master switch, the same idle-turn/queued-input/job guards as the operator action, and returns `recycled` or `kept` with the reason instead of a manager receipt.
 
+**Improved**
+
+- Quoting a Message now moves focus to the composer and leaves the caret at the end of the draft, so the reply can be typed immediately.
+
 **Fixed**
 
 - Fixes Team Inbox direct mentions from the Human that a Member answered only in its own Session: the persona and notice now name the Thread or Main reply channel, and the Host relays a completed plain-text final answer to the mentioned Message when the turn made no `team_message` write. The relay only targets Human-authored direct Messages, so it cannot bounce between two Members.

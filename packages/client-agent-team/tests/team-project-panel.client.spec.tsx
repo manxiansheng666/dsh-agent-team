@@ -113,7 +113,10 @@ describe('Team Project discussion panel', () => {
     expect(row.querySelector('[data-copy-message]')).toBeTruthy()
     const quote = row.querySelector('[data-quote-message]')
     expect(quote).toBeTruthy()
-    fireEvent.click(quote!)
+    const quoteButton = quote as HTMLElement
+    quoteButton.focus()
+    expect(document.activeElement).toBe(quoteButton)
+    fireEvent.click(quoteButton)
     // The quote fills the composer the panel already owns, so the reply the
     // reader writes lands under the Message they picked.
     const banner = await waitFor(() => {
@@ -122,7 +125,9 @@ describe('Team Project discussion panel', () => {
       return found!
     })
     expect(banner.textContent).toContain('引用')
-    fireEvent.change(within(panel).getByRole('textbox', { name: '消息内容' }), { target: { value: '面板里的引用回复' } })
+    const input = within(panel).getByRole('textbox', { name: '消息内容' }) as HTMLTextAreaElement
+    await waitFor(() => { expect(document.activeElement).toBe(input) })
+    fireEvent.change(input, { target: { value: '面板里的引用回复' } })
     fireEvent.click(within(panel).getByRole('button', { name: '发送' }))
     await waitFor(() => expect(b.reply).toHaveBeenCalledWith(expect.objectContaining({
       threadRef: 'thread:1',

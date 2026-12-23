@@ -96,6 +96,17 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
     inputRef.current?.focus({ preventScroll: true })
   }, [notice, pending])
 
+  // Quoting a Message starts a reply: put the caret at the end of the draft so
+  // the Human can type immediately instead of clicking the composer first.
+  useEffect(() => {
+    if (replyTo === undefined || pending) return
+    const input = inputRef.current
+    if (input === null) return
+    input.focus({ preventScroll: true })
+    const end = input.value.length
+    input.setSelectionRange(end, end)
+  }, [replyTo?.messageRef, pending])
+
   const { fileInputRef, dropHover, onPickerChange, onPaste, dropHandlers } = useComposerFiles(pending, pendingFiles, onFilesChange)
   const canSubmit = !pending && draft.trim() !== ''
 

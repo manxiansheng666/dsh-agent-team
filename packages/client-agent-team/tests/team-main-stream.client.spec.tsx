@@ -258,6 +258,21 @@ describe('Team Main stream', () => {
     expect((b.view.getByRole('textbox', { name: '消息内容' }) as HTMLTextAreaElement).value).toBe('')
   })
 
+  it('moves the caret to the composer after quoting a message', async () => {
+    const b = await openProject()
+    await b.view.findByText('配色要不要跟设置页统一？')
+    const input = b.view.getByRole('textbox', { name: '消息内容' }) as HTMLTextAreaElement
+    typeDraft(b, '已有草稿')
+    const quote = b.view.getAllByRole('button', { name: '引用这条消息' })[0]!
+    quote.focus()
+    expect(document.activeElement).toBe(quote)
+    fireEvent.click(quote)
+    await waitFor(() => { expect(document.activeElement).toBe(input) })
+    expect(input.selectionStart).toBe(input.value.length)
+    expect(input.selectionEnd).toBe(input.value.length)
+    await b.runtime.dispose()
+  })
+
   it('shows the Host quote context with one @ prefix on the sender', async () => {
     const b = await openProject({ mainStreamEntries: [{
       kind: 'message', sequence: 2, occurredAt: agentMessage.occurredAt, mentions: [],
