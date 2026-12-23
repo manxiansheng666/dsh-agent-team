@@ -233,7 +233,7 @@ const CASES: readonly MatrixCase[] = [
   // call. A blank `description` names no standing, a blank `model` or
   // `capabilities` names no replacement, `clearCapabilities: false` is the same
   // as leaving it out, and a blank `workspaceId` names no participation — while
-  // `recover` alone requires one, which is why it carries a real id.
+  // `recover` and `recycle` require one, which is why they carry a real id.
   // `model` is the one slot with no neutral fill: its own members are required,
   // so `{}` is not schema-valid and any schema-valid value is a real route
   // change. The row therefore names a route in its baseline, exactly as the
@@ -244,6 +244,7 @@ const CASES: readonly MatrixCase[] = [
   { tool: 'member_state', action: 'resume', baseline: { action: 'resume', memberRef: MEMBER }, hostMethod: 'managerSetMemberStateForAgent' },
   { tool: 'member_state', action: 'archive', baseline: { action: 'archive', memberRef: MEMBER }, hostMethod: 'managerSetMemberStateForAgent' },
   { tool: 'member_state', action: 'recover', baseline: { action: 'recover', memberRef: MEMBER, workspaceId: WORKSPACE }, hostMethod: 'managerSetMemberStateForAgent' },
+  { tool: 'member_state', action: 'recycle', baseline: { action: 'recycle', memberRef: MEMBER, workspaceId: WORKSPACE }, hostMethod: 'managerSetMemberStateForAgent' },
   { tool: 'member_workspace', action: 'join', baseline: { action: 'join', workspaceId: WORKSPACE, memberRef: MEMBER }, hostMethod: 'managerChangeMemberWorkspaceForAgent' },
   { tool: 'member_workspace', action: 'leave', baseline: { action: 'leave', workspaceId: WORKSPACE, memberRef: MEMBER }, hostMethod: 'managerChangeMemberWorkspaceForAgent' },
 ]

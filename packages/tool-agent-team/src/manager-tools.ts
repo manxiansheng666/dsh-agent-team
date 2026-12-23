@@ -409,16 +409,17 @@ export const memberUpdate = defineTool({
 /**
  * Move one Member through its lifecycle as the manager. The three durable
  * actions ride the Host's own ledger operations; `recover` is the runtime
- * nudge with no ledger record, which is why it alone names a Workspace.
+ * nudge with no ledger record and `recycle` starts a generation swap. Both
+ * name a Workspace.
  */
 export const memberState = defineTool({
   name: 'member_state',
-  description: "Change one Agent Member's lifecycle as the Team manager. `suspend` and `resume` are the Host's existing durable operations (a suspended Member keeps its Session and private data, and resume activates it again); `archive` hides the Member everywhere, releases its active Claims, clears its Attention, and keeps its private memory and Session log on disk — this version has no permanent-removal tool, and archived is the end state it offers. `recover` is a runtime-only repair with no ledger record: it finishes an interrupted generation swap or suspend cleanup, rebuilds a Member whose preset composition was orphaned by a reload, or restarts one whose activation failed; it needs the Workspace id whose participation the Host verifies, and it refuses a Member that is not enabled when a restart is the only path. A refusal names its reason and writes nothing; a committed write answers its receipt and the Member's standing after it. Only the live Team manager Session holds this tool.",
+  description: "Change one Agent Member's lifecycle as the Team manager. `suspend` and `resume` are the Host's existing durable operations (a suspended Member keeps its Session and private data, and resume activates it again); `archive` hides the Member everywhere, releases its active Claims, clears its Attention, and keeps its private memory and Session log on disk — this version has no permanent-removal tool, and archived is the end state it offers. `recover` is a runtime-only repair with no ledger record: it finishes an interrupted generation swap or suspend cleanup, rebuilds a Member whose preset composition was orphaned by a reload, or restarts one whose activation failed; it needs the Workspace id whose participation the Host verifies, and it refuses a Member that is not enabled when a restart is the only path. `recycle` starts a fresh generation for one enabled Member in the named Workspace at an idle boundary, obeying the Team wake-recycling master switch and the same runtime guards as the operator action (a running turn, queued input, and jobs that would not survive are refused rather than interrupted); it returns `recycled` or `kept` with the reason, not a receipt, and is not replay-deduplicated, so after an uncertain outcome re-read the Member instead of retrying by requestId. A refusal names its reason and writes nothing; a committed write answers its receipt and the Member's standing after it. Only the live Team manager Session holds this tool.",
   parameters: {
-    action: { type: 'string', required: true, enum: ['suspend', 'resume', 'archive', 'recover'], description: "The lifecycle change to make. 'recover' is runtime-only and takes workspaceId; the other three are ledger writes that take only memberRef." },
+    action: { type: 'string', required: true, enum: ['suspend', 'resume', 'archive', 'recover', 'recycle'], description: "The lifecycle change to make. 'recover' and 'recycle' take workspaceId and write no manager receipt; the other three are ledger writes that take only memberRef." },
     memberRef: { type: 'string', required: true, description: "Full branded Member ref exactly as team_overview returned it, including the 'member:' prefix." },
-    workspaceId: { type: 'string', description: "recover only: the Workspace id the Member must participate in, exactly as team_overview listed it. Refused on the other actions, which address the Member alone." },
-    requestId: { type: 'string', description: 'Your own idempotency key for a durable action, with the same replay rule as member_create. Ignored by recover, which writes no ledger record.' },
+    workspaceId: { type: 'string', description: "recover and recycle only: the Workspace id the Member must participate in, exactly as team_overview listed it. Refused on the other actions, which address the Member alone." },
+    requestId: { type: 'string', description: 'Your own idempotency key for a durable action, with the same replay rule as member_create. Ignored by recover, and only traced (not replay-deduplicated) by recycle.' },
   },
   output: memberStateOutput,
   async execute(rawArgs, exec) {
@@ -426,12 +427,12 @@ export const memberState = defineTool({
     if (agent === undefined) throw new Error('member_state requires an Agent session')
     const host = service(agent)
     const args = blankToAbsent(rawArgs, ['workspaceId', 'requestId'])
-    const action = args.action as 'suspend' | 'resume' | 'archive' | 'recover'
-    if (action === 'recover' && args.workspaceId === undefined) {
-      throw new Error('member_state recover needs workspaceId: the Host verifies the Member participates in that Workspace before it repairs the runtime.')
+    const action = args.action as 'suspend' | 'resume' | 'archive' | 'recover' | 'recycle'
+    if ((action === 'recover' || action === 'recycle') && args.workspaceId === undefined) {
+      throw new Error(`member_state ${action} needs workspaceId: the Host verifies the Member participates in that Workspace before it ${action === 'recover' ? 'repairs the runtime' : 'starts a generation swap'}.`)
     }
-    if (action !== 'recover' && args.workspaceId !== undefined) {
-      throw new Error("member_state takes workspaceId only with recover; suspend, resume and archive address the Member alone.")
+    if (action !== 'recover' && action !== 'recycle' && args.workspaceId !== undefined) {
+      throw new Error("member_state takes workspaceId only with recover or recycle; suspend, resume and archive address the Member alone.")
     }
     const result = await host.managerSetMemberStateForAgent(agent, {
       requestId: (args.requestId as AgentTeamRequestId | undefined) ?? requestId(agent.id, exec.callId),
@@ -444,6 +445,7 @@ export const memberState = defineTool({
       ...(result.receipt === undefined ? {} : { receipt: { operationId: result.receipt.operationId, requestId: result.receipt.requestId, sequence: result.receipt.sequence, occurredAt: result.receipt.occurredAt } }),
       memberRef: result.memberRef,
       status: managerStatusView(result.status),
+      ...(result.reason === undefined ? {} : { reason: result.reason }),
       ...(result.releasedClaims === undefined ? {} : { releasedClaims: result.releasedClaims }),
       ...(result.removedAttention === undefined ? {} : { removedAttention: result.removedAttention }),
     }

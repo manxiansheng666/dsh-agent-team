@@ -85,7 +85,7 @@ Owned by `team-context-management.ts`, `wake-recycle.ts`, `context-projection.ts
 
 Crash recovery is strictly log-derived (never process memory). Unreadable retired logs fail open for three bounded classes — corrupt logs (repaired tail), a missing artifact (deleted or moved away), or `SessionFormatUnsupportedError` — while IO/unknown errors fail closed.
 
-The `maxEvents` size ceiling outranks cache warmth (recycling regardless of idle gap because resident memory grows with the log itself), and `recycleMember` commits the same transition on operator demand under the master switch and runtime guards.
+The `maxEvents` size ceiling outranks cache warmth (recycling regardless of idle gap because resident memory grows with the log itself), and `recycleMember` commits the same transition on operator demand under the master switch and runtime guards. The Team manager reaches the same transition through `member_state` `recycle`, naming the Workspace whose participation the Host verifies.
 
 ## Private memory, archival, and identity effects
 

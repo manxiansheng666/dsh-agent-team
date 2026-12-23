@@ -384,6 +384,48 @@ describe('Team manager Member adjustment', () => {
       .rejects.toThrow(/archived/)
   })
 
+  it('recycles one Member in its Workspace through member_state', async () => {
+    const { ctx, workspaceId } = await realHarness()
+    provideModelCatalog(ctx)
+    const manager = await openManager(ctx)
+    const memberRef = await createMember(ctx, manager, workspaceId, 'recycle')
+    const before = memberOf(ctx, workspaceId, memberRef)!
+
+    const recycled = await runTool(ctx, manager, 'member_state', 'recycle-now', {
+      action: 'recycle', memberRef, workspaceId, requestId: 'recycle-now-1',
+    })
+    expect(recycled.isError).toBe(false)
+    if (recycled.isError) return
+    const value = recycled.value as { outcome: string; receipt?: unknown; status: { availability: string } }
+    expect(value.outcome).toBe('recycled')
+    expect(value.receipt).toBeUndefined()
+    expect(value.status.availability).toBe('active')
+    const after = memberOf(ctx, workspaceId, memberRef)!
+    expect(after.member.sessionId).not.toBe(before.member.sessionId)
+    expect(renderText(teamTools().get('member_state')!, {}, recycled.value)).toContain('Member recycled')
+  })
+
+  it('keeps the generation on manager recycle when wake recycling is disabled', async () => {
+    const { ctx, workspaceId } = await realHarness(undefined, 'jsonl', undefined, false, undefined, 'memory', {
+      wakeRecycle: { enabled: false },
+    })
+    provideModelCatalog(ctx)
+    const manager = await openManager(ctx)
+    const memberRef = await createMember(ctx, manager, workspaceId, 'recycle-disabled')
+    const before = memberOf(ctx, workspaceId, memberRef)!
+
+    const kept = await runTool(ctx, manager, 'member_state', 'recycle-disabled', {
+      action: 'recycle', memberRef, workspaceId, requestId: 'recycle-disabled-1',
+    })
+    expect(kept.isError).toBe(false)
+    if (kept.isError) return
+    const value = kept.value as { outcome: string; reason?: string }
+    expect(value.outcome).toBe('kept')
+    expect(value.reason).toContain('disabled')
+    expect(memberOf(ctx, workspaceId, memberRef)!.member.sessionId).toBe(before.member.sessionId)
+    expect(renderText(teamTools().get('member_state')!, {}, kept.value)).toContain('Generation kept')
+  })
+
   it('recovers a Member whose activation failed, including after a model repair', async () => {
     const { ctx, workspaceId } = await realHarness()
     provideModelCatalog(ctx)
@@ -448,7 +490,17 @@ describe('Team manager Member adjustment', () => {
       action: 'suspend', memberRef, workspaceId,
     })
     expect(scoped.isError).toBe(true)
-    if (scoped.isError) expect(scoped.error.message).toContain('only with recover')
+    if (scoped.isError) expect(scoped.error.message).toContain('only with recover or recycle')
+
+    const recycleMissing = await runTool(ctx, manager, 'member_state', 'recycle-missing', { action: 'recycle', memberRef })
+    expect(recycleMissing.isError).toBe(true)
+    if (recycleMissing.isError) expect(recycleMissing.error.message).toContain('needs workspaceId')
+
+    const recycleForeign = await runTool(ctx, manager, 'member_state', 'recycle-foreign', {
+      action: 'recycle', memberRef, workspaceId: second,
+    })
+    expect(recycleForeign.isError).toBe(true)
+    if (recycleForeign.isError) expect(recycleForeign.error.message).toContain('unknown Member')
   })
 
   it('joins and leaves another Workspace without moving the Session', async () => {

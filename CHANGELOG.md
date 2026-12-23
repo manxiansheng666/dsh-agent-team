@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 **Added**
 
 - Adds configurable Team manager access to Host-installed tools and skills. `managerToolGrants` admits exact registered tool names or trailing-`*` prefixes, and `managerHostSkillProviders` bridges named Host skill providers into the manager's isolated catalog. Both default to empty, so Member and manager isolation stays unchanged until configured.
+- Adds a `member_state` `recycle` action so the Team manager can start a fresh Member generation in a named Workspace. It obeys the wake-recycling master switch, the same idle-turn/queued-input/job guards as the operator action, and returns `recycled` or `kept` with the reason instead of a manager receipt.
 
 **Fixed**
 

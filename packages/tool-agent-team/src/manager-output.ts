@@ -252,6 +252,7 @@ const MEMBER_STATE_SCHEMA = { type: 'object', additionalProperties: false, prope
   receipt: { ...MANAGER_RECEIPT_SCHEMA },
   memberRef: { type: 'string', required: true },
   status: { ...MANAGER_MEMBER_STATUS_SCHEMA, required: true },
+  reason: { type: 'string' },
   releasedClaims: { type: 'number' }, removedAttention: { type: 'number' },
 } } as const
 
@@ -415,7 +416,9 @@ export const memberStateOutput = { schema: MEMBER_STATE_SCHEMA,
     const head = value.action === 'suspend' ? `Member suspended — ${value.memberRef}`
       : value.action === 'resume' ? `Member resumed — ${value.memberRef}`
       : value.action === 'archive' ? `Member archived — ${value.memberRef}`
-      : `Member recovery — ${value.memberRef}`
+      : value.action === 'recover' ? `Member recovery — ${value.memberRef}`
+      : value.outcome === 'recycled' ? `Member recycled — ${value.memberRef}`
+      : `Generation kept — ${value.memberRef}`
     const lines = [head]
     if (value.action === 'recover') {
       lines.push('Runtime-only: no ledger record was written.')
@@ -423,6 +426,17 @@ export const memberStateOutput = { schema: MEMBER_STATE_SCHEMA,
       lines.push(diagnostic === undefined
         ? `Availability ${value.status.availability} · presence ${value.status.presence}`
         : `Still not live: ${diagnostic.class} — ${diagnostic.detail}`)
+      return [{ type: 'text', text: lines.join('\n') }]
+    }
+    if (value.action === 'recycle') {
+      lines.push(value.outcome === 'kept'
+        ? `The current generation stayed: ${value.reason ?? 'the Host did not name a reason'}.`
+        : 'A new generation is active; private memory and Team state stay.')
+      const diagnostic = value.status.diagnostic
+      lines.push(diagnostic === undefined
+        ? `Availability ${value.status.availability} · presence ${value.status.presence}`
+        : `Still not live: ${diagnostic.class} — ${diagnostic.detail}`)
+      lines.push('No manager receipt was returned; re-read the Member before retrying.')
       return [{ type: 'text', text: lines.join('\n') }]
     }
     lines.push(`Receipt ${value.receipt!.operationId} (sequence ${value.receipt!.sequence}) · availability ${value.status.availability} · presence ${value.status.presence}`)

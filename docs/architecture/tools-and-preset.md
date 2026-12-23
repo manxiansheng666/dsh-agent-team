@@ -45,11 +45,12 @@ This page owns tool rosters, preset composition, and model-guidance placement. [
 
 - **Reads:** `team_overview` (bounded directory + `sessionEvidence` locator on `memberRef`, no message bodies or credentials) and `team_models` (reads Session controller catalog directly; excludes `team-manager` from `memberPresets`).
 - **Writes:** `member_create`, `member_update` (partial merge inside ledger lock; reports `applied`/`deferred:*`/`failed:*` beside receipt), `member_state` (`suspend`/`resume`/`archive`/`recover`), `member_workspace` (`join`/`leave` non-default Workspace), `project_create`, `project_owner` (`add`/`update`/`remove` responsibility), `project_update` (partial edit or `archive` with post-commit cleanup warnings).
+- `member_state` `recycle` also names a Workspace and starts a generation swap under the wake-recycling switch and runtime guards, returning `recycled` or `kept`.
 - Every write rides the Host's serialized ledger path with `requestId` idempotency (changed params under a reused id reject as collision). The isolated registry default remains `team-member`.
 
 ### Current-manager authorization
 
-- All nine handlers check exact current-manager Agent identity (never `ownsSession`, which matches retired lineage). Writes authorize twice: at the tool gate and inside the ledger's serialized `authorize` hook (`recover` re-checks inside the Member lifecycle critical section).
+- All nine handlers check exact current-manager Agent identity (never `ownsSession`, which matches retired lineage). Writes authorize twice: at the tool gate and inside the ledger's serialized `authorize` hook (`recover` re-checks inside the Member lifecycle critical section); `recycle` starts the operator remote's generation swap under its master switch and runtime guards.
 - `manager-tool-policy.ts` restricts execution to `team-manager` preset definitions plus tools explicitly admitted by `managerToolGrants`, without any directory switch; `addMember` accepts only `team-member`. Client hiding of preset controls is presentation only ([Client boundary](client-and-remote.md#client-plugin-and-slot-composition)).
 
 ## Persona and core skills

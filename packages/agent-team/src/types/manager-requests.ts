@@ -371,26 +371,28 @@ export interface AgentTeamManagerMemberUpdateResult extends AgentTeamManagerWrit
   readonly effect: AgentTeamManagerMemberEffect
 }
 
-/** The lifecycle actions the manager surface holds; `recover` is a runtime operation with no ledger record. */
-export type AgentTeamManagerMemberStateAction = 'suspend' | 'resume' | 'archive' | 'recover'
+/** The lifecycle actions the manager surface holds; `recover` is a runtime operation with no ledger record, and `recycle` starts a generation swap at an idle boundary. */
+export type AgentTeamManagerMemberStateAction = 'suspend' | 'resume' | 'archive' | 'recover' | 'recycle'
 
-/** What the manager asks of one Member's lifecycle. `recover` names the Workspace whose participation the Host verifies. */
+/** What the manager asks of one Member's lifecycle. `recover` and `recycle` name the Workspace whose participation the Host verifies. */
 export interface AgentTeamManagerMemberStateRequest {
   readonly requestId: AgentTeamRequestId
   readonly memberRef: AgentTeamMemberId
   readonly action: AgentTeamManagerMemberStateAction
-  /** `recover` only: the Workspace the Member must participate in. */
+  /** `recover` and `recycle` only: the Workspace the Member must participate in. */
   readonly workspaceId?: WorkspaceId
 }
 
-/** The standing after a lifecycle action; `recover` wrote no ledger record, so it carries no receipt. */
+/** The standing after a lifecycle action; `recover` and `recycle` return no manager receipt. */
 export interface AgentTeamManagerMemberStateResult {
   readonly requestId: AgentTeamRequestId
   readonly action: AgentTeamManagerMemberStateAction
-  readonly outcome: 'committed' | 'runtime-only'
+  readonly outcome: 'committed' | 'runtime-only' | 'recycled' | 'kept'
   readonly receipt?: AgentTeamOperationReceipt
   readonly memberRef: AgentTeamMemberId
   readonly status: AgentTeamAgentMemberStatus
+  /** `recycle` only: why the current generation was kept. */
+  readonly reason?: string
   /** Archival only: how many active Claims it released and how many Attention rows it cleared. */
   readonly releasedClaims?: number
   readonly removedAttention?: number

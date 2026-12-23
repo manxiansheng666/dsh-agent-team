@@ -77,7 +77,7 @@ step 路由从 `agent/pre-step.modelSelection` 捕获，只在该 step 及其重
 
 `wakeRecycle` 是 volatile Host-row 组，包含 `enabled`、`idleMs`、`minContextTokens` 与 `maxEvents`，可在 Team 设置页编辑；`enabled: false` 禁止新换代。即使达到阈值，待处理普通输入与自有 job 防护仍可能推迟换代。
 
-超过 `maxEvents` 条本代持久事件后 idle 门槛被豁免：常驻内存随日志本身增长（tool-history projection 为每个 request header 保留一份 schema），而不是随压缩后的上下文增长，一直不空闲的 Member 否则会无限膨胀。`recycleMember` 按操作者要求立即换代，但仍受总开关、idle turn 边界、待处理输入与自有 job 防护约束。
+超过 `maxEvents` 条本代持久事件后 idle 门槛被豁免：常驻内存随日志本身增长（tool-history projection 为每个 request header 保留一份 schema），而不是随压缩后的上下文增长，一直不空闲的 Member 否则会无限膨胀。`recycleMember` 按操作者要求立即换代；`member_state` 的 `recycle` 让 Team manager 在指定 Workspace 触发同一换代，二者仍受总开关、idle turn 边界、待处理输入与自有 job 防护约束。
 
 换代提交 `team/member-session-recycled`，归档而非删除旧 Session，并激活新绑定。后继不是 Harness subagent：血统来自 Team transition，不是 Session 的 `parentSession` header。提交顺序、崩溃续完与有界输入重放由 [Host authority](../architecture/host-authority.zh.md#换代与输入重放)维护。
 

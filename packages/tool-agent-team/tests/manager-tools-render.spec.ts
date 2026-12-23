@@ -320,6 +320,20 @@ describe('member_state renders the lifecycle fact and its consequences', () => {
     expect(text).toContain('Still not live: preset-composition — the preset composition is orphaned')
     expect(text).not.toContain('Receipt')
   })
+
+  it('reports a generation swap and a kept generation with the Host reason', () => {
+    const recycled = render('member_state', { requestId: 'request:1', action: 'recycle', outcome: 'recycled',
+      memberRef: MEMBER, status: { availability: 'active', presence: 'available', capabilityState: 'applied' } })
+    expect(recycled).toContain(`Member recycled — ${MEMBER}`)
+    expect(recycled).toContain('A new generation is active')
+    expect(recycled).toContain('No manager receipt was returned')
+    expect(recycled).not.toContain('Receipt operation')
+    const kept = render('member_state', { requestId: 'request:2', action: 'recycle', outcome: 'kept',
+      memberRef: MEMBER, reason: 'the Member is mid-turn; the swap can only run at an idle boundary',
+      status: { availability: 'active', presence: 'available', capabilityState: 'applied' } })
+    expect(kept).toContain(`Generation kept — ${MEMBER}`)
+    expect(kept).toContain('The current generation stayed: the Member is mid-turn')
+  })
 })
 
 describe('member_workspace renders participation as a relation, not a Session move', () => {

@@ -45,11 +45,12 @@
 
 - **读取：** `team_overview`（有界目录，按 `memberRef` 附加 `sessionEvidence` 定位器，不含消息正文或凭据）与 `team_models`（直读 Session 控制器目录；`memberPresets` 排除 `team-manager`）。
 - **写入：** `member_create`、`member_update`（账本锁内局部合并；回执附 `applied`/`deferred:*`/`failed:*`）、`member_state`（`suspend`/`resume`/`archive`/`recover`）、`member_workspace`（非默认 Workspace 的 `join`/`leave`）、`project_create`、`project_owner`（`add`/`update`/`remove` 职责）、`project_update`（局部编辑或带清理告警的 `archive`）。
+- `member_state` 的 `recycle` 需指定 Workspace，在换代总开关与运行时防护下启动换代，返回 `recycled` 或 `kept`。
 - 所有写入走 Host 串行账本路径并支持 `requestId` 幂等（同 id 改参按冲突拒绝）。隔离注册表默认仍为 `team-member`。
 
 ### 当前 manager 授权
 
-- 9 个工具全部校验当前 manager Agent 精确身份（绝不用 `ownsSession`，因旧代仍满足血缘）。写入双重鉴权：工具入口与账本串行 `authorize` 钩子（`recover` 在 Member 生命周期临界区内复检）。
+- 9 个工具全部校验当前 manager Agent 精确身份（绝不用 `ownsSession`，因旧代仍满足血缘）。写入双重鉴权：工具入口与账本串行 `authorize` 钩子（`recover` 在 Member 生命周期临界区内复检）；`recycle` 在总开关与运行时防护下触发与操作者动作相同的换代。
 - `manager-tool-policy.ts` 放行 `team-manager` preset 定义及 `managerToolGrants` 显式授权的工具，不提供目录切换；`addMember` 仅接受 `team-member`。Client 隐藏 preset 选择器仅为展示层（见 [Client 边界](client-and-remote.zh.md#client-插件与-slot-组合)）。
 
 ## Persona 与 core skills

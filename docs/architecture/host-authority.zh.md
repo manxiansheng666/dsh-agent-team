@@ -85,7 +85,7 @@ Member 状态上的 `diagnostic` 仅由运行时派生（不落盘），Host 重
 
 崩溃恢复完全基于落盘日志（不依赖进程内存）。不可读旧日志对三类有界错误放行告警：日志损坏（尾部修复）、artifact 缺失（被删除或移走）或 `SessionFormatUnsupportedError`，IO/未知错误一律 fail-closed。
 
-本代持久事件超过 `maxEvents` 上限时无论缓存是否还热都换代（常驻内存随日志本身增长），`recycleMember` 按操作者要求在总开关与同套运行时防护下提交同一 transition。
+本代持久事件超过 `maxEvents` 上限时无论缓存是否还热都换代（常驻内存随日志本身增长），`recycleMember` 按操作者在总开关与同套运行时防护下提交同一 transition；Team manager 通过 `member_state` 的 `recycle` 在指定 Workspace 触发同一 transition，Host 会校验该 Member 在 Workspace 中的参与关系。
 
 ## 私有记忆、归档与身份效应
 

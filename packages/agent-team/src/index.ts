@@ -2044,6 +2044,10 @@ export default class AgentTeam extends TypertRemoteService {
    */
   @Remote('recycleMember')
   async recycleMember(request: AgentTeamRecycleMemberRequest): Promise<AgentTeamRecycleMemberResult> {
+    return this.recycleMemberInternal(request)
+  }
+
+  private async recycleMemberInternal(request: AgentTeamRecycleMemberRequest): Promise<AgentTeamRecycleMemberResult> {
     this.requireAccepting()
     const member = this.requireLedger().getMember(request.memberId)
     if (member === undefined || !this.requireLedger().participatesIn(request.memberId, request.workspaceId)) throw new Error(`unknown Member '${request.memberId}' in workspace '${request.workspaceId}'`)
@@ -3842,11 +3846,14 @@ export default class AgentTeam extends TypertRemoteService {
    * `archive` are the ledger's own operations, re-authorized inside its
    * serialized section; `recover` writes no ledger record, so it re-checks the
    * manager inside the lifecycle section it actually runs in and names the
-   * Workspace whose participation the Host verifies.
+   * Workspace whose participation the Host verifies. `recycle` starts the same
+   * generation swap as the operator remote under the wake-recycling switch and
+   * runtime guards, and also names the Workspace.
    */
   async managerSetMemberStateForAgent(agent: Agent, request: AgentTeamManagerMemberStateRequest): Promise<AgentTeamManagerMemberStateResult> {
     const write = this.authorizeManagerWrite(agent, request.requestId)
     if (request.action === 'recover') return this.recoverManagerMember(request, write)
+    if (request.action === 'recycle') return this.recycleManagerMember(request)
     const written = await write.commit(async authorize => {
       if (request.action === 'suspend') {
         const result = await this.suspendMemberInternal({ requestId: request.requestId, memberId: request.memberRef }, { authorize })
@@ -3955,6 +3962,24 @@ export default class AgentTeam extends TypertRemoteService {
       outcome: 'runtime-only' as const,
       memberRef: request.memberRef,
       status: recovered.status,
+    })
+  }
+
+  private async recycleManagerMember(request: AgentTeamManagerMemberStateRequest): Promise<AgentTeamManagerMemberStateResult> {
+    if (request.workspaceId === undefined) throw new Error('member_state recycle needs the Workspace id the Member participates in')
+    const result = await this.recycleMemberInternal({
+      requestId: request.requestId,
+      workspaceId: request.workspaceId,
+      memberId: request.memberRef,
+    })
+    const member = this.requireLedger().requireMember(request.memberRef)
+    return Object.freeze({
+      requestId: request.requestId,
+      action: 'recycle',
+      outcome: result.outcome,
+      memberRef: request.memberRef,
+      status: this.memberStatus(member),
+      ...(result.reason === undefined ? {} : { reason: result.reason }),
     })
   }
 

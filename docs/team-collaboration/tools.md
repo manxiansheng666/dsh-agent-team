@@ -80,4 +80,5 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 ## Team manager surface
 
 - Mounted exclusively on `team-manager` (never declared to Members): `team_overview`, `team_models`, `member_create`, `project_create`, `project_owner`, `project_update`, `member_update`, `member_state`, `member_workspace`.
+- `member_state` also accepts `recycle` with `workspaceId`: it starts a generation swap for an enabled Member at an idle boundary, subject to the Team wake-recycling master switch and the same runtime guards as the operator action, and returns `recycled` or `kept` with the reason.
 - Parameters, exact current-manager authorization, and committed-retry rules live in [Team manager preset](../architecture/tools-and-preset.md#team-manager-preset); never infer optional-field semantics from Member tools.

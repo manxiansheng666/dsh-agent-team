@@ -79,4 +79,5 @@
 ## Team manager 工具面
 
 - 仅挂载于 `team-manager`（绝不向 Member 声明）：`team_overview`、`team_models`、`member_create`、`project_create`、`project_owner`、`project_update`、`member_update`、`member_state`、`member_workspace`。
+- `member_state` 另接受 `recycle` 与 `workspaceId`：在空闲边界为已启用 Member 启动换代，受 Team 换代总开关与操作者动作相同的运行时防护约束，返回 `recycled` 或 `kept` 及原因。
 - 参数、当前 manager 精确鉴权与已提交重试规则见 [Team manager preset](../architecture/tools-and-preset.zh.md#team-manager-preset)；切勿按 Member 工具类推其可选字段语义。
