@@ -1,0 +1,24 @@
+CHANGELOG.md
+  h_6325129ab49717 12-15
+packages/client-agent-team/src/client/TeamComposer.tsx
+  h_6325129ab49717 99-109
+packages/client-agent-team/src/client/composer-sends.ts
+  h_6325129ab49717 20-21
+packages/client-agent-team/src/client/thread-controller-presentation.ts
+  h_6325129ab49717 94-95
+packages/client-agent-team/tests/team-main-stream.client.spec.tsx
+  h_6325129ab49717 261-275
+packages/client-agent-team/tests/team-project-panel.client.spec.tsx
+  h_6325129ab49717 116-119,128-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3738dfb245d0fd9f18251b307ed0d04ef2cdc28",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
