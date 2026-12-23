@@ -24,8 +24,8 @@ const beta = WorkspaceId('workspace:beta')
 const requestId = (value: string): AgentTeamRequestId => value as AgentTeamRequestId
 const human = agentTeamHumanActor()
 
-async function openLedger(): Promise<{ readonly ledger: AgentTeamLedger; readonly table: KvTable<AgentTeamOperationId, AgentTeamOperation> }> {
-  const { ledger, table } = await openTestLedger()
+async function openLedger(rulesVersion?: number): Promise<{ readonly ledger: AgentTeamLedger; readonly table: KvTable<AgentTeamOperationId, AgentTeamOperation> }> {
+  const { ledger, table } = await openTestLedger(rulesVersion === undefined ? undefined : { ledgerOptions: { rulesVersion } })
   return { ledger, table }
 }
 
@@ -151,7 +151,9 @@ describe('view pagination boundaries', () => {
 
 describe('large-ledger projection equivalence (issue #21)', () => {
   it('keeps inbox, view, taskNumbers and observations identical on a 100+ fact ledger and across replay', async () => {
-    const { ledger, table } = await openLedger()
+    // This multi-follower fixture predates version 11's accountable-only Task
+    // Attention; keep it exercising the durable legacy projection shape.
+    const { ledger, table } = await openLedger(10)
     await ledger.initialize()
 
     const projectA = (await ledger.createProject({ requestId: requestId('project-a'), workspaceId: alpha, name: 'alpha-one', description: 'Alpha one', memberIds: [], actor: human })).value.project

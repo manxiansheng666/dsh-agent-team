@@ -21,7 +21,9 @@ describe('AgentTeam Member archival ledger', () => {
     expect(archived.member.state).toBe('archived')
     expect(archived.member.sessionId).toBe(member.sessionId)
     expect(archived.releasedClaims).toEqual([expect.objectContaining({ claimRef: expect.any(String), owner: member.memberId, state: 'released' })])
-    expect(archived.removedAttention).toEqual([expect.objectContaining({ memberId: member.memberId, threadRef: started.thread.threadRef })])
+    // A Claim is execution, not responsibility: under rules version 11 it no
+    // longer creates Attention, so there is no Task row here to clear.
+    expect(archived.removedAttention).toEqual([])
 
     // Hidden from the view members projection; the released claim drops the
     // Task back to todo; the archived Member's attention and markers are gone.
@@ -99,8 +101,7 @@ describe('AgentTeam Member archival ledger', () => {
     await ledger.changeAttention({ requestId: requestId('taskless-archive-follow'), workspaceId: alpha,
       threadRef: plain.thread.threadRef, action: 'follow', actor })
     const archived = (await ledger.archiveMember({ requestId: requestId('taskless-archive'), memberId: member.memberId, actor: agentTeamHumanActor() })).value
-    expect(archived.removedAttention.map(entry => entry.threadRef).sort())
-      .toEqual([plain.thread.threadRef, started.task.threadRef].sort())
+    expect(archived.removedAttention.map(entry => entry.threadRef)).toEqual([plain.thread.threadRef])
     // The commit and the replay validator agree: cold replay validates clean.
     ledger.validate()
     const records = [...test.facility.get('agent_team')!.table('operations').entries()] as Array<[string, unknown]>

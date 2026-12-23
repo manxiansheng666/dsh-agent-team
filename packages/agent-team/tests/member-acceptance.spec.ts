@@ -91,16 +91,15 @@ describe('Agent Team Member lifecycle: context, acceptance, and activation (tick
       }
     })
 
-    it('leaves a follower that owns no accepted work alone', async () => {
+    it('leaves a non-accountable reader that owns no accepted work alone', async () => {
       const adapter = new ScriptedAdapter()
       const { ctx, workspaceId, pressureState } = await realHarness(adapter)
       const project = await ctx.agentTeam.createProject({ requestId: requestId('bystander-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
       const builder = await ctx.agentTeam.addMember({ requestId: requestId('bystander-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
       const watcher = await ctx.agentTeam.addMember({ requestId: requestId('bystander-watcher'), workspaceId, handle: 'watcher', description: 'Watches the work', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
       pressureState.usageTokens = 0
-      // Both are recipients and both end up following the Thread (the builder by
-      // claiming, the watcher explicitly): the difference under test is that only
-      // the builder ever claimed work on it.
+      // The watcher is a Project participant but not the Task's accountable, so
+      // ordinary updates (including acceptance) do not reach it.
       const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('bystander-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate the release' })
       if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
       const builderAgent = ctx.agents.get(builder.status.member.sessionId)!
@@ -108,10 +107,9 @@ describe('Agent Team Member lifecycle: context, acceptance, and activation (tick
       await waitForIdle(ctx, builderAgent)
       await waitForIdle(ctx, watcherAgent)
       const builderRead = await ctx.agentTeam.readThreadForAgent(builderAgent, { requestId: requestId('bystander-builder-read'), workspaceId, taskRef: started.task!.taskRef })
-      // The watcher follows the Thread but stays behind the accept, so the
-      // accept reaches it as ordinary unread rather than as a mention.
+      // The watcher reads the Thread but is not its accountable, so the accept
+      // never becomes its ordinary unread.
       await ctx.agentTeam.readThreadForAgent(watcherAgent, { requestId: requestId('bystander-watcher-read'), workspaceId, taskRef: started.task!.taskRef })
-      await ctx.agentTeam.changeAttentionForAgent(watcherAgent, { requestId: requestId('bystander-watcher-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
       const claim = await ctx.agentTeam.changeClaimForAgent(builderAgent, { requestId: requestId('bystander-claim'), workspaceId, taskRef: started.task!.taskRef, action: 'claim', baseRevision: builderRead.thread.revision, direction: 'own the fix' })
       if (claim.kind !== 'committed') throw new Error(`expected committed claim, received ${claim.kind}`)
       await waitForIdle(ctx, builderAgent)
@@ -127,7 +125,7 @@ describe('Agent Team Member lifecycle: context, acceptance, and activation (tick
       // Over the budget, so only the ownership check can keep the watcher out.
       pressureState.usageTokens = ACCEPTANCE_COMPACT_TOKENS * 2
       const watcherRead = await ctx.agentTeam.readThreadForAgent(watcherAgent, { requestId: requestId('bystander-watcher-accept-read'), workspaceId, taskRef: started.task!.taskRef })
-      expect(watcherRead.facts.some(entry => entry.unread && entry.fact.kind === 'activity' && entry.fact.activity.kind === 'accept')).toBe(true)
+      expect(watcherRead.facts.some(entry => entry.unread && entry.fact.kind === 'activity' && entry.fact.activity.kind === 'accept')).toBe(false)
       expect([...watcherAgent.inbox.nextStep, ...watcherAgent.inbox.nextTurn].some(message => isAcceptanceNotice(message))).toBe(false)
       expect(acceptanceReminders(watcherAgent)).toHaveLength(0)
     })

@@ -298,9 +298,12 @@ export const TASK_BOARD_FINISHED_PER_PROJECT = 5
  * followers alone, and a responsibility's end retires only the follow that responsibility established. Every
  * membership-derived rule stays in force for the segments that ran under it. Version 10 lets a Task start or a
  * promotion name the accountable a transfer could reach: an Agent owner no longer starts as accountable and transfers
- * in a second write, and a promotion that names one records it instead of the promoter.
+ * in a second write, and a promotion that names one records it instead of the promoter. Version 11 gives a Task Thread one
+ * follower, its accountable: creating, promoting, transferring, closing, reopening and explicitly following a Task Thread
+ * all keep Attention on the accountable alone, a Claim never establishes Attention and releases a non-accountable owner's
+ * Attention when it ends, and adopting version 11 prunes non-accountable Attention rows from Task Threads.
  */
-export const AGENT_TEAM_RULES_VERSION = 10
+export const AGENT_TEAM_RULES_VERSION = 11
 
 /**
  * The bounded, single-line reason a finished run gives its Thread. It is derived
@@ -3680,9 +3683,8 @@ export class AgentTeamLedger {
         activityRef: this.ref('activity'), kind: activityKind, taskRef: task.taskRef,
         threadRef: task.threadRef, actor: actor.memberId, claimRef: claim.claimRef, sequence,
       })
-      const ownAttention = request.action === 'claim' && actor.kind === 'member' && !this.isFollowing(thread.threadRef, actor.memberId)
-        ? [this.startAttention(actor.memberId, thread.threadRef, sequence, 'claim')] : []
-      const inbox = this.inboxDelta(ownAttention, [], [], [], this.responsibilityActivityRecipientsFrom(this.state, nextTask, actor.memberId)
+      const claimAttention = this.claimAttentionChangeFrom(this.state, task, claim, request.action, sequence)
+      const inbox = this.inboxDelta(claimAttention.set, claimAttention.removed, [], [], this.responsibilityActivityRecipientsFrom(this.state, nextTask, actor.memberId)
         .map(memberId => Object.freeze({ memberId, threadRef: thread.threadRef, activityRef: activity.activityRef, sequence })))
       const operation: AgentTeamClaimChangedOperation = Object.freeze({
         ...this.operationBase(request, sequence), kind,
@@ -3719,8 +3721,7 @@ export class AgentTeamLedger {
       const nextThread: AgentTeamThread = Object.freeze({ ...thread, revision: sequence })
       const activity: AgentTeamTaskActivity = Object.freeze({ activityRef: this.ref('activity'), kind: 'transfer', taskRef: task.taskRef,
         threadRef: thread.threadRef, actor: actor.memberId, from: task.accountable, to: target, sequence })
-      const attention = target === actor.memberId || this.isFollowing(thread.threadRef, target) ? []
-        : [this.followAttention(target, thread.threadRef, 'accountable')]
+      const attention = this.transferAccountableAttentionFrom(this.state, thread.threadRef, target, actor.memberId)
       const ended = this.accountableFollowEndsFrom(this.state, task.accountable, task.taskRef, thread.threadRef)
       const inbox = this.inboxDelta(attention, ended, [], [], [{ memberId: target, threadRef: thread.threadRef, activityRef: activity.activityRef, sequence }])
       const operation: AgentTeamTaskAccountableChangedOperation = Object.freeze({ ...this.operationBase(request, sequence), kind: 'team/task-accountable-changed',
@@ -3790,13 +3791,15 @@ export class AgentTeamLedger {
       const status = this.deriveResolvedTaskStatus({ taskRef: task.taskRef, resolution }, claims)
       const nextTask: AgentTeamTask = Object.freeze({ ...task, resolution, status })
       const nextThread: AgentTeamThread = Object.freeze({ ...thread, revision: sequence })
+      const reopenAccountable = this.state.rulesVersion >= 11 ? this.taskAccountableOf(task) : task.accountable
       const activity: AgentTeamTaskActivity = Object.freeze({ activityRef: this.ref('activity'), kind: request.action,
         taskRef: task.taskRef, threadRef: task.threadRef, actor: request.actor.memberId, sequence,
         ...(releasedClaims.length === 0 ? {} : { releasedClaimRefs: Object.freeze(releasedClaims.map(claim => claim.claimRef)) }),
         ...(completedClaims.length === 0 ? {} : { completedClaimRefs: Object.freeze(completedClaims.map(claim => claim.claimRef)) }),
         ...(request.action === 'accept' ? { acceptedClaimRefs: Object.freeze(acceptedClaims.map(claim => claim.claimRef)) } : {}),
-        ...(request.action === 'reopen' && task.accountable !== request.actor.memberId && !this.isFollowing(thread.threadRef, task.accountable)
-          ? { refollowedMembers: Object.freeze([task.accountable]) } : request.action === 'reopen' ? { refollowedMembers: Object.freeze([]) } : {}) })
+        ...(request.action === 'reopen' && !this.isFollowing(thread.threadRef, reopenAccountable)
+          && (this.state.rulesVersion >= 11 || task.accountable !== request.actor.memberId)
+          ? { refollowedMembers: Object.freeze([reopenAccountable]) } : request.action === 'reopen' ? { refollowedMembers: Object.freeze([]) } : {}) })
       const inbox = request.action === 'close'
         ? this.closeThreadInbox(activity, thread.threadRef)
         : request.action === 'reopen'
@@ -3905,6 +3908,9 @@ export class AgentTeamLedger {
       const { task, thread } = this.threadContextForActor(actor, request.workspaceId, request)
       const current = this.attentionFor(actor.memberId, thread.threadRef)
       if (request.action === 'follow') {
+        if (this.state.rulesVersion >= 11 && task !== undefined && actor.memberId !== this.taskAccountableOf(task)) {
+          throw new Error(`Only the Task's accountable follows its Thread — Task '${task.taskRef}' is accountable to '${this.taskAccountableOf(task)}' (accountable_follow_required) — ${recoveryFor('accountable_follow_required').sentence({ taskRef: task.taskRef })}`)
+        }
         // A closed Thread takes one write besides its resolution: the follow that returns somebody to it. Closing
         // ended every Attention row, so without this the follower set could never offer a target again.
         if (task?.resolution === 'closed' && this.state.rulesVersion < 4) throw new Error(`Task '${task.taskRef}' is closed; reopen it before following`)
@@ -3918,7 +3924,9 @@ export class AgentTeamLedger {
         return this.commitOperation(operation, () => this.attentionResult(operation))
       }
       if (current === undefined) throw new Error(`Member is already unfollowed from Thread '${thread.threadRef}'`)
-      if (task !== undefined && this.hasActiveClaim(actor.memberId, task.taskRef)) throw new Error(`Member cannot unfollow Thread '${thread.threadRef}' while owning an active Claim on Task '${task.taskRef}'; finish the work or release the Claim first`)
+      if (task !== undefined && this.state.rulesVersion < 11 && this.hasActiveClaim(actor.memberId, task.taskRef)) {
+        throw new Error(`Member cannot unfollow Thread '${thread.threadRef}' while owning an active Claim on Task '${task.taskRef}'; finish the work or release the Claim first`)
+      }
       const operation: AgentTeamThreadAttentionChangedOperation = Object.freeze({
         ...this.operationBase(request, this.nextSequence()), kind: 'team/thread-attention-changed',
         data: Object.freeze({ workspaceId: request.workspaceId, action: 'unfollow', memberId: actor.memberId,
@@ -5621,6 +5629,8 @@ export class AgentTeamLedger {
       cursor.instants.set(operation.sequence, operation.occurredAt)
       if (operation.kind === 'team/message-sent' || operation.kind === 'team/thread-replied') {
         cursor.occurrences.set(operation.data.message.messageRef, operation.data.message.occurredAt ?? operation.occurredAt)
+      } else if (operation.kind === 'team/thread-started') {
+        cursor.occurrences.set(operation.data.anchor.messageRef, operation.data.anchor.occurredAt ?? operation.occurredAt)
       }
     }
   }
@@ -6112,8 +6122,13 @@ export class AgentTeamLedger {
         || (task === undefined ? currentTask !== undefined : currentTask === undefined || !this.sameTask(currentTask, task) || thread.taskRef !== task.taskRef)
         || (actor !== undefined && !this.participatesInProjectWorkspaceFrom(projection, projectRef, actor.memberId))) throw new Error('invalid Attention operation')
       const current = this.attentionForFrom(projection, operation.data.memberId, thread.threadRef)
+      if (operation.data.action === 'follow' && projection.rulesVersion >= 11 && task !== undefined
+        && operation.data.memberId !== this.taskAccountableOf(task)) {
+        throw new Error('invalid Attention transition: only the Task accountable follows its Thread')
+      }
       if ((operation.data.action === 'follow' && ((projection.rulesVersion < 4 && task?.resolution === 'closed') || current !== undefined))
-        || (operation.data.action === 'unfollow' && (current === undefined || (task !== undefined && this.hasActiveClaimFrom(projection, operation.data.memberId, task.taskRef))))) {
+        || (operation.data.action === 'unfollow' && (current === undefined
+          || (projection.rulesVersion < 11 && task !== undefined && this.hasActiveClaimFrom(projection, operation.data.memberId, task.taskRef))))) {
         throw new Error('invalid Attention transition')
       }
       const expected = operation.data.action === 'follow'
@@ -6347,12 +6362,12 @@ export class AgentTeamLedger {
       if (task.status !== expectedStatus) throw new Error('invalid Claim Task status')
       this.addRef(refs, activity.activityRef)
       if (creates) this.addRef(refs, claim.claimRef)
-      const expectedInbox = creates && !this.isFollowingFrom(projection, thread.threadRef, actorMemberId())
-        ? this.inboxDelta([this.startAttention(actorMemberId(), thread.threadRef, operation.sequence, 'claim')])
-        : this.inboxDelta()
+      const claimAttention = this.claimAttentionChangeFrom(projection, task, claim,
+        creates ? 'claim' : operation.kind === 'team/claim-done' ? 'done' : 'release', operation.sequence)
+      const expectedInbox = this.inboxDelta(claimAttention.set, claimAttention.removed)
       const projectedTask = { ...task, status: expectedStatus }
       const withResponsibility = projection.rulesVersion >= 2
-        ? this.inboxDelta(expectedInbox.attention.set, [], [], [], this.responsibilityActivityRecipientsFrom(projection, projectedTask, actorMemberId())
+        ? this.inboxDelta(expectedInbox.attention.set, expectedInbox.attention.removed, [], [], this.responsibilityActivityRecipientsFrom(projection, projectedTask, actorMemberId())
           .map(memberId => Object.freeze({ memberId, threadRef: thread.threadRef, activityRef: activity.activityRef, sequence: operation.sequence })))
         : expectedInbox
       // The unreleased 06/07 dev builds recorded claim transitions without
@@ -6389,8 +6404,7 @@ export class AgentTeamLedger {
         throw new Error('invalid Task accountable transfer')
       }
       this.addRef(refs, activity.activityRef)
-      const attention = task.accountable === actorMemberId() || this.isFollowingFrom(projection, thread.threadRef, task.accountable) ? []
-        : [this.followAttentionFrom(projection, task.accountable, thread.threadRef, 'accountable')]
+      const attention = this.transferAccountableAttentionFrom(projection, thread.threadRef, task.accountable, actorMemberId())
       const ended = this.accountableFollowEndsFrom(projection, priorTask.accountable, task.taskRef, thread.threadRef)
       const expected = this.inboxDelta(attention, ended, [], [], [{ memberId: task.accountable, threadRef: thread.threadRef, activityRef: activity.activityRef, sequence: operation.sequence }])
       if (!isDeepStrictEqual(operation.data.inbox, expected)) throw new Error('invalid Task transfer inbox')
@@ -6409,6 +6423,7 @@ export class AgentTeamLedger {
         || task.threadRef !== thread.threadRef || !this.sameThread(thread, { ...priorThread, revision: operation.sequence })
         || activity.sequence !== operation.sequence || activity.actor !== actorMemberId()
         || activity.taskRef !== task.taskRef || activity.threadRef !== thread.threadRef) throw new Error('invalid Task operation')
+      const refollowAccountable = projection.rulesVersion >= 11 ? this.taskAccountableOf(priorTask) : priorTask.accountable
       if (activity.kind === 'reopen' && !this.accountableIsValidFrom(projection, priorTask)) throw new Error('invalid Task accountable on reopen')
       if (projection.rulesVersion >= 2 && operation.actor.kind === 'member') {
         if (activity.kind === 'accept' && !this.canVerifyTaskFrom(projection, task, actor)) throw new Error('invalid Agent acceptance authority')
@@ -6438,7 +6453,9 @@ export class AgentTeamLedger {
         || (activity.kind === 'accept' && activity.acceptedClaimRefs !== undefined
           && !this.sameList(activity.acceptedClaimRefs, expectedAcceptedClaimRefs))
         || (activity.refollowedMembers !== undefined && !this.sameList(activity.refollowedMembers,
-          priorTask.accountable !== actor && !this.isFollowingFrom(projection, thread.threadRef, priorTask.accountable) ? [priorTask.accountable] : []))) {
+          projection.rulesVersion >= 11
+            ? (this.isFollowingFrom(projection, thread.threadRef, refollowAccountable) ? [] : [refollowAccountable])
+            : (priorTask.accountable !== actor && !this.isFollowingFrom(projection, thread.threadRef, priorTask.accountable) ? [priorTask.accountable] : [])))) {
         throw new Error('invalid Task state transition')
       }
       const priorClaims = [...(projection.claimsByTask.get(task.taskRef) ?? [])].sort((left, right) => left.claimRef.localeCompare(right.claimRef))
@@ -7541,8 +7558,38 @@ export class AgentTeamLedger {
   ): void {
     if (operation.kind === 'team/rules-version-adopted') {
       target.rulesVersion = operation.data.version
+      // Version 11 makes a Task Thread accountable-only. Replay derives the same
+      // pruned rows from the projection the adopt record sits on, so the migration
+      // needs no payload of its own and cannot drift from a cold replay.
+      if (operation.data.version >= 11) this.pruneNonAccountableTaskAttention(target, operation)
       return
     }
+  }
+
+  /**
+   * End every Task Thread Attention row its accountable does not hold. The rows
+   * are derived from the projection at the adoption record, sorted so the
+   * migration's observation log replays in one order, and moved through the
+   * ordinary Inbox machinery so the live indexes (`attention`,
+   * `attentionByThread`, `attentionThreadsByMember`) and per-Thread observation
+   * log cannot disagree with a later unfollow.
+   */
+  private pruneNonAccountableTaskAttention(target: Projection, operation: AgentTeamOperation): void {
+    const accountableByThread = new Map<AgentTeamThreadRef, AgentTeamMemberId>()
+    for (const task of target.tasks.values()) accountableByThread.set(task.threadRef, this.taskAccountableOf(task))
+    const removed = [...target.attention.values()]
+      .filter(attention => {
+        const accountable = accountableByThread.get(attention.threadRef)
+        return accountable !== undefined && attention.memberId !== accountable
+      })
+      .map(attention => Object.freeze({ memberId: attention.memberId, threadRef: attention.threadRef }))
+      .sort((left, right) => left.threadRef === right.threadRef
+        ? left.memberId.localeCompare(right.memberId)
+        : left.threadRef.localeCompare(right.threadRef))
+    if (removed.length === 0) return
+    const delta = this.inboxDelta([], removed)
+    this.recordAttentionObservations(target, operation, delta)
+    this.applyInboxDelta(target, delta)
   }
 
   private applyThreadOperation(
@@ -8481,6 +8528,13 @@ export class AgentTeamLedger {
     const recipients = new Set([...projection.attention.values()]
       .filter(attention => attention.threadRef === threadRef && attention.memberId !== activity.actor)
       .map(attention => attention.memberId))
+    if (projection.rulesVersion >= 11) {
+      // Close releases active Claims; their owners no longer follow the Task
+      // automatically, so deliver the release as a direct Activity.
+      for (const claim of projection.claims.values()) {
+        if (claim.threadRef === threadRef && claim.state === 'active' && claim.owner !== activity.actor) recipients.add(claim.owner)
+      }
+    }
     const removed = activity.kind === 'close' ? [...projection.attention.values()].filter(attention => attention.threadRef === threadRef)
       .map(attention => Object.freeze({ memberId: attention.memberId, threadRef: attention.threadRef })) : []
     const activityMarkers = [...recipients].map(memberId => Object.freeze({ memberId, threadRef,
@@ -8527,7 +8581,10 @@ export class AgentTeamLedger {
     // close cleared their follow, so the marker is their direct wake.
     if (projection.rulesVersion >= 2) {
       const task = [...projection.tasks.values()].find(candidate => candidate.threadRef === threadRef)
-      if (task !== undefined && task.accountable !== activity.actor) recipients.add(task.accountable)
+      if (task !== undefined) {
+        const accountable = projection.rulesVersion >= 11 ? this.taskAccountableOf(task) : task.accountable
+        if (accountable !== activity.actor) recipients.add(accountable)
+      }
     }
     const markers = [...recipients].map(memberId => Object.freeze({ memberId, threadRef,
       activityRef: activity.activityRef, sequence: activity.sequence }))
@@ -8695,15 +8752,74 @@ export class AgentTeamLedger {
     return this.isFollowingMainFrom(this.state, projectRef, memberId)
   }
 
+  /** Records written before accountability carry no accountable; they belong to the Human. */
+  private taskAccountableOf(task: Pick<AgentTeamTask, 'accountable'>): AgentTeamMemberId {
+    return task.accountable ?? AGENT_TEAM_HUMAN_MEMBER_ID
+  }
+
+  /**
+   * Every Attention row a Task Thread carries for anyone other than its current
+   * accountable, sorted so write and replay derive the same list.
+   */
+  private nonAccountableAttentionKeysOnThread(projection: Projection, threadRef: AgentTeamThreadRef,
+    accountable: AgentTeamMemberId): readonly AgentTeamThreadAttentionKey[] {
+    return [...projection.attention.values()]
+      .filter(attention => attention.threadRef === threadRef && attention.memberId !== accountable)
+      .map(attention => Object.freeze({ memberId: attention.memberId, threadRef: attention.threadRef }))
+      .sort((left, right) => left.memberId.localeCompare(right.memberId))
+  }
+
+  /**
+   * Attention a Claim change moves. Version 11 makes a Claim pure execution:
+   * creating one establishes no Attention, every Claim change ends a
+   * non-accountable owner's existing row (including a legacy `claim` row), and
+   * the accountable keeps their own row while holding a Claim.
+   * Earlier segments kept the claim-established `claim` follow until the Task
+   * itself ended.
+   */
+  private claimAttentionChangeFrom(projection: Projection, task: AgentTeamTask, claim: AgentTeamClaim,
+    action: 'claim' | 'done' | 'release', sequence: number): { readonly set: readonly AgentTeamThreadAttention[]; readonly removed: readonly AgentTeamThreadAttentionKey[] } {
+    if (projection.rulesVersion >= 11) {
+      if (claim.owner === this.taskAccountableOf(task) || !this.isFollowingFrom(projection, task.threadRef, claim.owner)) {
+        return { set: [], removed: [] }
+      }
+      return { set: [], removed: [Object.freeze({ memberId: claim.owner, threadRef: task.threadRef })] }
+    }
+    if (action === 'claim' && !this.isFollowingFrom(projection, task.threadRef, claim.owner)) {
+      return { set: [this.startAttention(claim.owner, task.threadRef, sequence, 'claim')], removed: [] }
+    }
+    return { set: [], removed: [] }
+  }
+
+  /**
+   * The new accountable's Attention row a transfer establishes. Version 11
+   * follows the new accountable even when the transferring Human names itself;
+   * earlier segments left a self-transfer's existing Attention alone.
+   */
+  private transferAccountableAttentionFrom(projection: Projection, threadRef: AgentTeamThreadRef,
+    accountable: AgentTeamMemberId, actorMemberId: AgentTeamMemberId): readonly AgentTeamThreadAttention[] {
+    if (this.isFollowingFrom(projection, threadRef, accountable)) return []
+    if (projection.rulesVersion >= 11 || accountable !== actorMemberId) {
+      return [this.followAttentionFrom(projection, accountable, threadRef, 'accountable')]
+    }
+    return []
+  }
+
   /**
    * Whether a transfer away retires the previous accountable's own Thread
-   * follow. Version 9 ends only the follow the responsibility itself
-   * established — an `accountable` row — so a `self` follow, and any row held
-   * while the Member still owns an active Claim on the Task, stays. The
-   * Human's Attention is never a stored row, and earlier segments end nothing.
+   * follow. Version 11 ends every row the prior accountable held, whatever its
+   * source, Claim or identity; version 9 to 10 ended only the follow the
+   * responsibility itself established — an `accountable` row — so a `self`
+   * follow, and any row held while the Member still owns an active Claim on the
+   * Task, stayed. Earlier segments end nothing.
    */
   private accountableFollowEndsFrom(projection: Projection, priorAccountable: AgentTeamMemberId, taskRef: AgentTeamTaskRef,
     threadRef: AgentTeamThreadRef): readonly AgentTeamThreadAttentionKey[] {
+    if (projection.rulesVersion >= 11) {
+      const prior = priorAccountable ?? AGENT_TEAM_HUMAN_MEMBER_ID
+      return this.isFollowingFrom(projection, threadRef, prior)
+        ? [Object.freeze({ memberId: prior, threadRef })] : []
+    }
     if (projection.rulesVersion < 9 || priorAccountable === AGENT_TEAM_HUMAN_MEMBER_ID) return []
     const stored = projection.attention.get(this.attentionKey(priorAccountable, threadRef))
     if (stored?.source !== 'accountable' || this.hasActiveClaimFrom(projection, priorAccountable, taskRef)) return []
@@ -8997,6 +9113,18 @@ export class AgentTeamLedger {
 
   private responsibilityInboxDeltaFrom(projection: Projection, task: AgentTeamTask, activity: AgentTeamTaskActivity,
     actor: AgentTeamMemberId, follow: boolean = false): AgentTeamInboxDelta {
+    if (projection.rulesVersion >= 11) {
+      // A promoted Task keeps one follower: the accountable. Every discussion
+      // follower that is not the accountable ends; an accountable who was the
+      // author keeps the row they already held.
+      const accountable = this.taskAccountableOf(task)
+      const removed = this.nonAccountableAttentionKeysOnThread(projection, task.threadRef, accountable)
+      const attention = this.isFollowingFrom(projection, task.threadRef, accountable)
+        ? [] : [this.startAttention(accountable, task.threadRef, activity.sequence, 'accountable')]
+      const markers = this.responsibilityActivityRecipientsFrom(projection, task, actor)
+        .map(memberId => Object.freeze({ memberId, threadRef: task.threadRef, activityRef: activity.activityRef, sequence: activity.sequence }))
+      return this.inboxDelta(attention, removed, [], [], markers)
+    }
     const recipients = new Set(this.responsibilityActivityRecipientsFrom(projection, task, actor))
     for (const attention of projection.attention.values()) {
       if (attention.threadRef === task.threadRef && attention.memberId !== actor) recipients.add(attention.memberId)
@@ -9008,6 +9136,16 @@ export class AgentTeamLedger {
 
   private inboxDeltaForTaskResponsibility(projection: Projection, task: AgentTeamTask, activity: AgentTeamTaskActivity,
     anchor: AgentTeamMessage, mentions: readonly AgentTeamMemberId[] = []): AgentTeamInboxDelta {
+    if (projection.rulesVersion >= 11) {
+      // Only the accountable follows a new Task Thread; the author follows only
+      // when they are that accountable, and then as the accountable.
+      const accountable = this.taskAccountableOf(task)
+      const attention = [this.startAttention(accountable, task.threadRef, activity.sequence, 'accountable')]
+      const markers = mentions.map(memberId => Object.freeze({ memberId, threadRef: task.threadRef, messageRef: anchor.messageRef, sequence: activity.sequence }))
+      const responsible = accountable === anchor.sender ? []
+        : [Object.freeze({ memberId: accountable, threadRef: task.threadRef, activityRef: activity.activityRef, sequence: activity.sequence })]
+      return this.inboxDelta(attention, [], markers, [], responsible)
+    }
     const attention = [this.startAttention(anchor.sender, task.threadRef, activity.sequence, 'thread-author')]
     if (task.accountable !== anchor.sender && !this.isFollowingFrom(projection, task.threadRef, task.accountable)) attention.push(this.startAttention(task.accountable, task.threadRef, activity.sequence, 'accountable'))
     const markers = mentions.map(memberId => Object.freeze({ memberId, threadRef: task.threadRef, messageRef: anchor.messageRef, sequence: activity.sequence }))

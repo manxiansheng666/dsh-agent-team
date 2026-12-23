@@ -13,7 +13,6 @@ describe('AgentTeam archived read surfaces', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('reads-start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef)
-    await ledger.changeAttention({ requestId: requestId('reads-follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor })
     await ledger.readThread({ requestId: requestId('reads-read'), workspaceId: alpha, taskRef: started.task.taskRef, actor: agentTeamHumanActor() })
     // Pre-archival everything resolves and reads.
     expect(ledger.resolveTaskRefs(alpha, [started.task.taskRef])).toHaveLength(1)
@@ -30,7 +29,7 @@ describe('AgentTeam archived read surfaces', () => {
     expect(() => ledger.threadHistory(actor, { workspaceId: alpha, taskRef: started.task.taskRef })).toThrow(/archived and no longer accepts Team work/)
     expect(() => ledger.threadObservations(agentTeamHumanActor(), { workspaceId: alpha, threadRef: started.thread.threadRef })).toThrow(/archived and no longer accepts Team work/)
     expect(() => ledger.view({ workspaceId: alpha, threadRef: started.thread.threadRef })).toThrow(/archived and no longer accepts Team work/)
-    await expect(ledger.changeAttention({ requestId: requestId('reads-unfollow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'unfollow', actor })).rejects.toThrow(/archived and no longer accepts Team work/)
+    await expect(ledger.changeAttention({ requestId: requestId('reads-unfollow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'unfollow', actor: agentTeamHumanActor() })).rejects.toThrow(/archived and no longer accepts Team work/)
     expect(() => ledger.listClaims(actor, { workspaceId: alpha, taskRef: started.task.taskRef })).toThrow(/archived and no longer accepts Team work/)
 
     // The durable layer stays whole: replay validates every pre-archival

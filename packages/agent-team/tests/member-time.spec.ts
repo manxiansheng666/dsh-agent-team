@@ -64,13 +64,13 @@ async function seededThread(): Promise<{ readonly test: TeamHarness; readonly le
   const taskRef = started.task.taskRef
   const ledger = replayLedgerAtConstruction(test)
   const { actor } = await addLedgerMember(ledger, project.project.projectRef)
-  await ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef, action: 'follow', actor })
   committed((await ledger.changeClaim({ requestId: requestId('claim'), workspaceId: alpha, taskRef,
     action: 'claim', direction: 'fold the clock baseline', baseRevision: started.thread.revision, actor })).value)
   // The Human must drain the claim activity before replying; the drained
   // read also supplies the fresh baseRevision the reply needs.
   const humanRead = (await ledger.readThread({ requestId: requestId('human-read'), workspaceId: alpha, taskRef, actor: agentTeamHumanActor() })).value
-  committed((await ledger.reply({ requestId: requestId('reply'), workspaceId: alpha, taskRef, body: 'First reply', baseRevision: humanRead.readThroughSequence, actor: agentTeamHumanActor() })).value)
+  committed((await ledger.reply({ requestId: requestId('reply'), workspaceId: alpha, taskRef,
+    body: `First reply @${actor.handle}`, baseRevision: humanRead.readThroughSequence, actor: agentTeamHumanActor() })).value)
   return { test, ledger, actor, taskRef, humanRead }
 }
 
@@ -207,7 +207,7 @@ describe('discovery projections hang off the same per-fact source', () => {
     const drained = (await ledger.readThread({ requestId: requestId('owner-read'), workspaceId: alpha, taskRef, actor })).value
     const claim = ledger.listClaims(actor, { workspaceId: alpha, taskRef }).claims[0]!
     committed((await ledger.changeClaim({ requestId: requestId('owner-release'), workspaceId: alpha, taskRef,
-      action: 'release', claimRef: claim.claimRef, baseRevision: drained.readThroughSequence, actor })).value)
+      action: 'release', claimRef: claim.claimRef, baseRevision: drained.thread.revision, actor })).value)
     const humanItem = ledger.inbox(agentTeamHumanActor(), { workspaceId: alpha }).items
       .find(item => item.task?.taskRef === taskRef)!
     expect(humanItem.task?.status).toBe('todo')
@@ -240,7 +240,7 @@ describe('discovery projections hang off the same per-fact source', () => {
     const ownClaim = ledger.listClaims(actor, { workspaceId: alpha, taskRef }).claims
       .find(claim => claim.owner === actor.memberId)!
     committed((await ledger.changeClaim({ requestId: requestId('owner-release-pair'), workspaceId: alpha, taskRef,
-      action: 'release', claimRef: ownClaim.claimRef, baseRevision: drained.readThroughSequence, actor })).value)
+      action: 'release', claimRef: ownClaim.claimRef, baseRevision: drained.thread.revision, actor })).value)
     expect(ownerRow().liveClaimOwners).toEqual([{ memberId: second.memberId, name: second.handle }])
   })
 

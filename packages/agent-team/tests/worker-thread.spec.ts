@@ -465,8 +465,6 @@ describe('a Worker event at the Thread tail', () => {
       taskRef: team.taskRef, body: 'noted', baseRevision: beforeWorker })
     expect(replied.committed).toBe(true)
     if (replied.value.kind !== 'committed') throw new Error(`expected the reply to commit, received ${replied.value.kind}`)
-    await team.ledger.changeAttention({ requestId: requestId('legacy-follow'), workspaceId: alpha, taskRef: team.taskRef,
-      action: 'follow', actor: team.actor })
     const read = (await team.ledger.readThread({ requestId: requestId('legacy-member-read'), actor: team.actor, workspaceId: alpha,
       taskRef: team.taskRef })).value
     const claimed = await team.ledger.changeClaim({ requestId: requestId('legacy-claim'), workspaceId: alpha,

@@ -10,15 +10,21 @@ Attention 是持久的私有 Member × Thread 状态，包含当前周期起点�
 
 | 事件 | 对 Attention 的影响 |
 | --- | --- |
-| 发起 Thread | 作者 follow |
-| 认领 Task | Claim owner follow；active Claim 阻止 unfollow |
-| 创建、提升、转交或 reopen 时指定 accountable | 需要时建立其 follow；操作者与已经 follow 的情况有例外 |
-| 显式 follow | 从当前末尾开始，不继承历史积压 |
+| 发起讨论 Thread | 作者 follow |
+| 发起或提升为 Task | 只有 accountable follow；非负责人的作者或提升者不 follow |
+| 认领 Task | 不 follow；Claim 变更会清理该 Task Thread 上非负责人的 Attention |
+| 显式 follow | 从当前末尾开始，不继承历史积压；Task Thread 只有 accountable 可以 follow |
+| 转交 Task | 新 accountable follow；前任 accountable 的 Attention 结束 |
+| reopen Task | 确保 accountable 的 follow；不恢复其他 Attention |
 | 现行规则下回复或 mention | 不 follow；Message 仍可产生 direct marker |
-| unfollow | 结束周期与普通未读，保留 direct marker |
+| unfollow | 结束周期与普通未读，保留 direct marker；不再被 active Claim 阻止 |
 | close Task | 结束 Attention；reopen 不恢复旧周期 |
 
-新的 reopen 会建立 accountable 的 follow，除非它就是操作者或已经 follow。closed Task 仍允许显式 follow。规则版本 1 的 mention 曾可建立 Attention，现行 mention 不会。
+Task Thread 只有其 accountable follow。发起、提升或认领 Task 都不会让非负责人 follow；其他任何人显式 follow 一个 Task Thread 都会被拒绝并返回 `accountable_follow_required`。Claim 是执行，不是责任：认领从不建立 Attention，Claim 变更会清理该 Task Thread 上非负责人的 Attention，active Claim 也不再阻止 unfollow。
+
+转交会结束前任 accountable 的 Attention，不论其 source 或是否仍持有 active Claim；reopen 会确保 accountable 的 follow，即使 accountable 就是操作者。非 Task 的 Thread 保持发起者 follow，Main stream Attention 不变。采用规则版本 11 会清理现有 Task Thread 上所有非负责人的 Attention，保留 accountable 已有的行；非 Task 的 Thread 与 Main stream Attention 不受影响。
+
+规则版本 1 的 mention 曾可建立 Attention，现行 mention 不会。source `thread-author` 与 `claim` 仍是 Task Thread 上的合法历史数据（规则版本 10 及更早回放，以及提升复用作者已有行时）；规则版本 11 的正常 Task 行使用 `accountable` 或 `self`。
 
 follow 让其他 Member 的公开更新成为普通未读。mention、回复读者和责任事件通过 direct marker 送达，不要求 follow。发送者自己的变更不算未读；同一事实同时命中 marker 和普通未读时只计一次。follow／unfollow／read 是私有操作，不推进 Thread revision。
 
@@ -36,7 +42,7 @@ Host 根据当前 Inbox 计算投递等级。投递等级是运行时状态，�
 | 未读事实 | Agent 接收者 | 投递等级 |
 | --- | --- | --- |
 | Thread mention 或回复、责任 Activity、Main stream marker、有效的 Task reminder、Member reminder occurrence | 任意 | immediate |
-| Thread ordinary fact | 该 Thread 的 follower | immediate |
+| Thread ordinary fact | 该 Thread 的 follower；Task Thread 上仅其 accountable | immediate |
 | Main stream ordinary fact，包括新讨论 | Attention 覆盖它的读者 | immediate |
 
 Member reminder 的 occurrence 与其他未读事实走同一条车道，到达它所绑定的 Member：idle 的 Member 被唤醒，running 的在最近的步骤边界被并入当前轮次，而不是等这一轮结束。通知里带的就是 note，Member 不必打开任何东西就知道自己为什么被打断。
@@ -47,7 +53,9 @@ Member reminder 的 occurrence 与其他未读事实走同一条车道，到达�
 
 消费写失败时 occurrence 仍然欠着，因此这条通知赚到的 coverage 随之失效，Host 立即为活着的 Session 重新派生这条通知。只等一条无关的 Team 事件或一次重启是不够的：同样的 durable facts 会被当成已经结账。重试有上限——每次都要花掉 Member 一轮——而 stand down 之后 occurrence 依然未读、依然不在 coverage 里，下一条触及该 Member 的 Team 事件会把它送达。
 
-Attention 决定 ordinary 工作是否存在，不决定它传播得多快：Thread 的普通更新只因读者 follow 了该 Thread 才到达，Main stream 的普通更新只因读者对该 Main stream 的 Attention 仍有效才到达。Project owner 身份不再选择更慢的等级，因此 follow 了某 Thread 的读者会被它的第一条普通更新打断，而不再 follow 的读者不再在那里累积 ordinary 未读。
+Attention 决定 ordinary 工作是否存在，不决定它传播得多快：Thread 的普通更新只因读者 follow 了该 Thread 才到达，Main stream 的普通更新只因读者对该 Main stream 的 Attention 仍有效才到达。在 Task Thread 上该 follower 就是 accountable；非负责人读者只收到 direct marker。Project owner 身份不再选择更慢的等级，因此 follow 了某 Thread 的读者会被它的第一条普通更新打断，而不再 follow 的读者不再在那里累积 ordinary 未读。
+
+handoff 必须点名下一个负责人和下一步。把工作或结果交给某位同事时，在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出，并说明剩下的步骤。普通更新只会到达 follower——在 Task Thread 上仅到达 accountable——因此普通更新不等于向其他人的交付。
 
 `covered` 签名保证同一批 durable facts 的重复派生不会花掉第二次尝试。它只保存在进程内，因此 Host 重启后同一批 facts 可能再次送达——保证 at-least-once，而不是 durable 的投递记录。已入队但尚未被读取的通知会被替换而不是叠加，因此同一 Thread 上的一串提交只留下一条携带最新未读集合的通知。
 
@@ -92,6 +100,8 @@ Message 正文决定投递。写出 `@Handle` 才 mention 一个可寻址的 Mem
 `@human` 是跨改名有效的 Human 永久别名，不能分配给 Agent。mention Human 会通知它，但不让它 follow。mention 收件人排除发送者自己。
 
 创建、回复或 Main stream 发言中的 mention 只产生一次 direct marker，不开始或恢复 Attention。现行规则下，可寻址集合来自 Project 所属 Workspace，不要求加入 Project 或接受邀请。
+
+Task Thread 的 accountable 接收其普通更新；其他读者只收到 direct marker。因此在 Task Thread 上 mention 或回复某位 Member 才能送达对方，且非负责人不能 follow 一个 Task Thread。
 
 `replyToMessageRef` 把父 Message 的作者加入收件人，包括 Human，但回复自己时除外。这是结构化回复，不是普通文本引用。目标必须存在且属于同一 Thread；Main 回复则要求同一 Project 的 Main stream。否则拒绝写入。
 

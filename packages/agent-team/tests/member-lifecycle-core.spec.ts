@@ -336,7 +336,9 @@ describe('Agent Team Member lifecycle', () => {
     expect(result.member.state).toBe('archived')
     expect(result.member.sessionId).toBe(builder.sessionId)
     expect(result.releasedClaims).toEqual([expect.objectContaining({ owner: memberId, state: 'released' })])
-    expect(result.removedAttention).toEqual([expect.objectContaining({ memberId, threadRef: task.threadRef })])
+    // A Claim is execution, not responsibility: under rules version 11 it does
+    // not establish Attention, so archiving this Claim owner clears no Thread row.
+    expect(result.removedAttention).toEqual([])
 
     // Runtime effects: the live session is disposed and its Session archived
     // from grouping surfaces; private memory stays on disk.
@@ -1127,12 +1129,11 @@ describe('Agent Team Member lifecycle', () => {
       expect.objectContaining({ body: '@builder Builder, please investigate', unread: true, direct: true }),
     ]))
 
-    // A mention delivers a notice; the Member follows the Thread by choosing to.
-    expect(await call('team_attention', { action: 'follow', taskRef: started.task!.taskRef })).toMatchObject({ kind: 'follow', following: true })
+    // A mention delivers a notice; it does not make a non-accountable Member follow.
     const update = await ctx.agentTeam.reply({ requestId: requestId('protocol-update'), workspaceId, taskRef: started.task!.taskRef, body: 'New evidence', baseRevision: invitation.thread.revision })
     if (update.kind !== 'committed') throw new Error(`expected committed update, received ${update.kind}`)
     expect(await call('team_message', { action: 'reply', taskRef: started.task!.taskRef, body: 'Premature reply', baseRevision: invitation.thread.revision }))
-      .toMatchObject({ kind: 'unread_required', revision: update.thread.revision, unreadCount: 1 })
+      .toMatchObject({ kind: 'stale_revision', expectedRevision: invitation.thread.revision, revision: update.thread.revision })
     await call('team_thread', { action: 'read', taskRef: started.task!.taskRef })
     expect(await call('team_message', { action: 'reply', taskRef: started.task!.taskRef, body: 'Stale reply', baseRevision: invitation.thread.revision }))
       .toMatchObject({ kind: 'stale_revision', expectedRevision: invitation.thread.revision, revision: update.thread.revision })
@@ -1146,7 +1147,6 @@ describe('Agent Team Member lifecycle', () => {
     expect(dropped.undeliveredMentions).toBeUndefined()
     expect(ctx.agentTeam.inboxForAgent(reviewerAgent, { workspaceId }).items.map(item => item.thread.threadRef).sort()).toEqual([enrolledThreadRef, started.thread.threadRef].sort())
 
-    expect(await call('team_attention', { action: 'unfollow', taskRef: started.task!.taskRef })).toMatchObject({ following: false })
     const claim = await call('team_task', { action: 'claim', taskRef: started.task!.taskRef, direction: 'implementation', baseRevision: dropped.revision })
     // A committed Claim mutation returns the authoritative affected Claim;
     // the structured claims archive and Task status stay real (compat) —
@@ -1154,7 +1154,7 @@ describe('Agent Team Member lifecycle', () => {
     expect(claim).toMatchObject({ kind: 'committed', action: 'claim', threadRef: started.thread.threadRef, status: 'in_progress',
       claim: expect.objectContaining({ owner: builder.status.member.memberId, direction: 'implementation', state: 'active' }),
       claims: [expect.objectContaining({ owner: builder.status.member.memberId, direction: 'implementation', state: 'active' })] })
-    expect(await call('team_attention', { action: 'status', taskRef: started.task!.taskRef })).toMatchObject({ following: true })
+    expect(await call('team_attention', { action: 'status', taskRef: started.task!.taskRef })).toMatchObject({ following: false })
     expect(await call('team_task', { action: 'list', taskRef: started.task!.taskRef })).toMatchObject({ kind: 'listed', claims: [expect.objectContaining({ direction: 'implementation' })] })
     const done = await call('team_task', { action: 'done', taskRef: started.task!.taskRef, claimRef: claim.claim.claimRef, baseRevision: claim.revision })
     expect(done).toMatchObject({ kind: 'committed', action: 'done', status: 'in_review', claim: expect.objectContaining({ state: 'done' }),
@@ -1167,7 +1167,7 @@ describe('Agent Team Member lifecycle', () => {
     const humanReadAfterClaims = await ctx.agentTeam.readThread({ requestId: requestId('protocol-human-read-after-claims'), workspaceId,
       taskRef: started.task!.taskRef })
     const unreadAfterClaims = await ctx.agentTeam.reply({ requestId: requestId('protocol-history-unread'), workspaceId,
-      taskRef: started.task!.taskRef, body: 'Unread during history', baseRevision: humanReadAfterClaims.thread.revision })
+      taskRef: started.task!.taskRef, body: '@builder Unread during history', baseRevision: humanReadAfterClaims.thread.revision })
     if (unreadAfterClaims.kind !== 'committed') throw new Error(`expected committed history update, received ${unreadAfterClaims.kind}`)
     const history = await call('team_thread', { action: 'history', taskRef: started.task!.taskRef, limit: 2 })
     expect(history).toMatchObject({ kind: 'history', anchor: { body: 'Investigate the pull protocol' }, claims: expect.arrayContaining([expect.objectContaining({ direction: 'implementation' })]) })
@@ -1339,19 +1339,20 @@ describe('Agent Team Member lifecycle', () => {
     const project = await ctx.agentTeam.createProject({ requestId: requestId('loop-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('loop-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
-    const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('loop-start'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate the rejection flow' })
+    const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('loop-start'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate the rejection flow' })
     if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
+    const threadRef = started.thread.threadRef
     await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('loop-follow'), workspaceId,
-      taskRef: started.task!.taskRef, action: 'follow' })
+      threadRef, action: 'follow' })
     const firstRead = await ctx.agentTeam.readThreadForAgent(agent, { requestId: requestId('loop-read'), workspaceId,
-      taskRef: started.task!.taskRef })
+      threadRef })
     const update = await ctx.agentTeam.reply({ requestId: requestId('loop-update'), workspaceId,
-      taskRef: started.task!.taskRef, body: 'Newer context arrived', baseRevision: firstRead.thread.revision })
+      threadRef, body: 'Newer context arrived', baseRevision: firstRead.thread.revision })
     if (update.kind !== 'committed') throw new Error(`expected committed update, received ${update.kind}`)
 
     adapter.enqueue(toolCallResponse('model-team-view', 'team_view', {}))
     adapter.enqueue(toolCallResponse('model-team-rejected', 'team_message', { action: 'reply',
-      taskRef: started.task!.taskRef, body: 'Premature reply', baseRevision: update.thread.revision }))
+      threadRef, body: 'Premature reply', baseRevision: update.thread.revision }))
     adapter.enqueue(textResponse('I will read the Thread before replying.'))
 
     // The committed Human update leaves durable unread work, so its pending
@@ -1361,7 +1362,7 @@ describe('Agent Team Member lifecycle', () => {
 
     expect(adapter.requests).toHaveLength(3)
     const afterRejection = JSON.stringify(adapter.requests[2]!.messages)
-    expect(afterRejection).toContain(started.task!.taskRef)
+    expect(afterRejection).toContain(threadRef)
     expect(afterRejection).toContain('unread_required')
     const results = agent.session.ownEvents().filter(event => event.type === 'tool/result')
     expect(results).toHaveLength(2)
@@ -1375,17 +1376,18 @@ describe('Agent Team Member lifecycle', () => {
     const project = await ctx.agentTeam.createProject({ requestId: requestId('safe-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('safe-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
-    const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('safe-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate safe delivery' })
+    const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('safe-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate safe delivery' })
     if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('safe-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
-    let revision = (await ctx.agentTeam.readThread({ requestId: requestId('safe-human-read'), workspaceId, taskRef: started.task!.taskRef })).thread.revision
+    const threadRef = started.thread.threadRef
+    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('safe-follow'), workspaceId, threadRef, action: 'follow' })
+    let revision = (await ctx.agentTeam.readThread({ requestId: requestId('safe-human-read'), workspaceId, threadRef })).thread.revision
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Start ordinary checkout work.' }], source: { kind: 'user' } }))
     await adapter.started.promise
 
-    const first = await ctx.agentTeam.reply({ requestId: requestId('safe-update-1'), workspaceId, taskRef: started.task!.taskRef, body: 'First hidden update', baseRevision: revision })
+    const first = await ctx.agentTeam.reply({ requestId: requestId('safe-update-1'), workspaceId, threadRef, body: 'First hidden update', baseRevision: revision })
     if (first.kind !== 'committed') throw new Error(`expected committed reply, received ${first.kind}`)
     revision = first.thread.revision
-    const second = await ctx.agentTeam.reply({ requestId: requestId('safe-update-2'), workspaceId, taskRef: started.task!.taskRef, body: 'Second hidden update', baseRevision: revision })
+    const second = await ctx.agentTeam.reply({ requestId: requestId('safe-update-2'), workspaceId, threadRef, body: 'Second hidden update', baseRevision: revision })
     if (second.kind !== 'committed') throw new Error(`expected committed reply, received ${second.kind}`)
     expect(adapter.requests).toHaveLength(1)
     adapter.enqueue(textResponse('I will triage Team Inbox next.'))
@@ -1395,7 +1397,7 @@ describe('Agent Team Member lifecycle', () => {
     expect(adapter.requests).toHaveLength(2)
     const safeBoundaryRequest = JSON.stringify(adapter.requests[1]!.messages)
     expect(safeBoundaryRequest).toContain('Team Inbox has unread work')
-    expect(safeBoundaryRequest).toContain(started.task!.taskRef)
+    expect(safeBoundaryRequest).toContain(threadRef)
     expect(safeBoundaryRequest).toContain('2 unread updates')
     expect(safeBoundaryRequest).toContain('First hidden update')
     expect(safeBoundaryRequest).toContain('Second hidden update')
@@ -1528,13 +1530,14 @@ describe('Agent Team Member lifecycle', () => {
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('replies-to-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
     // The anchor mentions nobody, so the only wake below is the reply's.
-    const anchor = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('replies-to-anchor'), workspaceId,
+    const anchor = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('replies-to-anchor'), workspaceId,
       projectRef: project.project.projectRef, body: 'Please investigate the anchored path' })
     if (anchor.kind !== 'committed') throw new Error('expected committed anchor')
+    const threadRef = anchor.thread.threadRef
     // Following first: a Human reply naming a Member who is not yet following
     // goes through the one-use confirmation, which is a different test's subject.
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('replies-to-follow'), workspaceId, taskRef: anchor.task!.taskRef, action: 'follow' })
-    const answer = await ctx.agentTeam.reply({ requestId: requestId('replies-to-reply'), workspaceId, taskRef: anchor.task!.taskRef,
+    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('replies-to-follow'), workspaceId, threadRef, action: 'follow' })
+    const answer = await ctx.agentTeam.reply({ requestId: requestId('replies-to-reply'), workspaceId, threadRef,
       baseRevision: anchor.thread.revision, body: '@builder Answering the anchored path',
       replyToMessageRef: anchor.message.messageRef })
     if (answer.kind !== 'committed') throw new Error('expected committed reply')
@@ -1595,8 +1598,6 @@ describe('Agent Team Member lifecycle', () => {
     const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('task-update-start'), workspaceId,
       projectRef: project.project.projectRef, body: 'Prepare a close notification test' })
     if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('task-update-follow'), workspaceId,
-      taskRef: started.task!.taskRef, action: 'follow' })
     const initialRead = await ctx.agentTeam.readThreadForAgent(agent, { requestId: requestId('task-update-agent-read'), workspaceId,
       taskRef: started.task!.taskRef })
     const claim = await ctx.agentTeam.changeClaimForAgent(agent, { requestId: requestId('task-update-claim'), workspaceId,
@@ -1628,12 +1629,13 @@ describe('Agent Team Member lifecycle', () => {
     const project = await ctx.agentTeam.createProject({ requestId: requestId('wake-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('wake-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
-    const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('wake-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate the wake path' })
+    const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('wake-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate the wake path' })
     if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('wake-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
-    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('wake-human-read'), workspaceId, taskRef: started.task!.taskRef })
+    const threadRef = started.thread.threadRef
+    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('wake-follow'), workspaceId, threadRef, action: 'follow' })
+    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('wake-human-read'), workspaceId, threadRef })
     adapter.enqueue(textResponse('I will inspect Team Inbox.'))
-    const first = await ctx.agentTeam.reply({ requestId: requestId('wake-reply-1'), workspaceId, taskRef: started.task!.taskRef, body: 'Please inspect the durable wake.', baseRevision: humanRead.thread.revision })
+    const first = await ctx.agentTeam.reply({ requestId: requestId('wake-reply-1'), workspaceId, threadRef, body: 'Please inspect the durable wake.', baseRevision: humanRead.thread.revision })
     if (first.kind !== 'committed') throw new Error(`expected committed reply, received ${first.kind}`)
     await agent.whenIdle()
     expect(adapter.requests).toHaveLength(1)
@@ -1641,7 +1643,7 @@ describe('Agent Team Member lifecycle', () => {
     expect(JSON.stringify(adapter.requests[0]!.messages)).toContain('Please inspect the durable wake.')
 
     adapter.enqueue(textResponse('I will triage both updates.'))
-    const second = await ctx.agentTeam.reply({ requestId: requestId('wake-reply-2'), workspaceId, taskRef: started.task!.taskRef, body: 'A second update should coalesce.', baseRevision: first.thread.revision })
+    const second = await ctx.agentTeam.reply({ requestId: requestId('wake-reply-2'), workspaceId, threadRef, body: 'A second update should coalesce.', baseRevision: first.thread.revision })
     if (second.kind !== 'committed') throw new Error(`expected committed reply, received ${second.kind}`)
     await agent.whenIdle()
     expect(adapter.requests).toHaveLength(2)
@@ -1654,12 +1656,13 @@ describe('Agent Team Member lifecycle', () => {
     const project = await ctx.agentTeam.createProject({ requestId: requestId('resume-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('resume-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
-    const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('resume-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate resume recovery' })
+    const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('resume-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate resume recovery' })
     if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('resume-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
-    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('resume-human-read'), workspaceId, taskRef: started.task!.taskRef })
+    const threadRef = started.thread.threadRef
+    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('resume-follow'), workspaceId, threadRef, action: 'follow' })
+    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('resume-human-read'), workspaceId, threadRef })
     await ctx.agentTeam.suspendMember({ requestId: requestId('resume-suspend'), memberId: builder.status.member.memberId })
-    const update = await ctx.agentTeam.reply({ requestId: requestId('resume-update'), workspaceId, taskRef: started.task!.taskRef, body: 'Unread while suspended', baseRevision: humanRead.thread.revision })
+    const update = await ctx.agentTeam.reply({ requestId: requestId('resume-update'), workspaceId, threadRef, body: 'Unread while suspended', baseRevision: humanRead.thread.revision })
     if (update.kind !== 'committed') throw new Error(`expected committed reply, received ${update.kind}`)
 
     adapter.enqueue(textResponse('I will inspect recovered Inbox work.'))
@@ -1680,11 +1683,12 @@ describe('Agent Team Member lifecycle', () => {
       const project = await ctx.agentTeam.createProject({ requestId: requestId('automatic-recovery-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
       const builder = await ctx.agentTeam.addMember({ requestId: requestId('automatic-recovery-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
       const agent = ctx.agents.get(builder.status.member.sessionId)!
-      const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('automatic-recovery-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate automatic recovery' })
+      const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('automatic-recovery-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate automatic recovery' })
       if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-      await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('automatic-recovery-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
-      const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('automatic-recovery-read'), workspaceId, taskRef: started.task!.taskRef })
-      const update = await ctx.agentTeam.reply({ requestId: requestId('automatic-recovery-update'), workspaceId, taskRef: started.task!.taskRef, body: 'Unread through automatic recovery', baseRevision: humanRead.thread.revision })
+      const threadRef = started.thread.threadRef
+      await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('automatic-recovery-follow'), workspaceId, threadRef, action: 'follow' })
+      const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('automatic-recovery-read'), workspaceId, threadRef })
+      const update = await ctx.agentTeam.reply({ requestId: requestId('automatic-recovery-update'), workspaceId, threadRef, body: 'Unread through automatic recovery', baseRevision: humanRead.thread.revision })
       if (update.kind !== 'committed') throw new Error(`expected committed update, received ${update.kind}`)
       await agent.whenIdle()
       ctx.emit('agent/error', { agent, turn: 2, step: 1, error: new Error('fetch failed') })
@@ -1697,7 +1701,7 @@ describe('Agent Team Member lifecycle', () => {
       expect(request).toContain('temporary service error')
       expect(request).toContain('Please continue the work you were doing before the error.')
       expect(request).toContain('Team Inbox has unread work')
-      expect(request).toContain(started.task!.taskRef)
+      expect(request).toContain(threadRef)
       expect(request).toContain('Unread through automatic recovery')
       expect(request).not.toMatch(/operator asked|attempt|stop|handoff/i)
     } finally {
@@ -1825,11 +1829,12 @@ describe('Agent Team Member lifecycle', () => {
       const project = await ctx.agentTeam.createProject({ requestId: requestId('manual-recovery-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
       const builder = await ctx.agentTeam.addMember({ requestId: requestId('manual-recovery-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
       const agent = ctx.agents.get(builder.status.member.sessionId)!
-      const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('manual-recovery-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate manual recovery' })
+      const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('manual-recovery-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate manual recovery' })
       if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-      await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('manual-recovery-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
-      const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('manual-recovery-read'), workspaceId, taskRef: started.task!.taskRef })
-      const update = await ctx.agentTeam.reply({ requestId: requestId('manual-recovery-update'), workspaceId, taskRef: started.task!.taskRef, body: 'Unread through manual recovery', baseRevision: humanRead.thread.revision })
+      const threadRef = started.thread.threadRef
+      await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('manual-recovery-follow'), workspaceId, threadRef, action: 'follow' })
+      const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('manual-recovery-read'), workspaceId, threadRef })
+      const update = await ctx.agentTeam.reply({ requestId: requestId('manual-recovery-update'), workspaceId, threadRef, body: 'Unread through manual recovery', baseRevision: humanRead.thread.revision })
       if (update.kind !== 'committed') throw new Error(`expected committed update, received ${update.kind}`)
       await agent.whenIdle()
 
@@ -1855,7 +1860,7 @@ describe('Agent Team Member lifecycle', () => {
       expect(request).not.toContain('temporary service error')
       expect(request).toContain('Please continue the work you were doing before the error.')
       expect(request).toContain('Team Inbox has unread work')
-      expect(request).toContain(started.task!.taskRef)
+      expect(request).toContain(threadRef)
       expect(request).toContain('Unread through manual recovery')
       expect(request).not.toMatch(/automatic recovery|attempt|stop|handoff/i)
     } finally {
@@ -1869,11 +1874,12 @@ describe('Agent Team Member lifecycle', () => {
     const project = await ctx.agentTeam.createProject({ requestId: requestId('error-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('error-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
-    const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('error-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate error recovery' })
+    const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('error-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate error recovery' })
     if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('error-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
-    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('error-human-read'), workspaceId, taskRef: started.task!.taskRef })
-    const update = await ctx.agentTeam.reply({ requestId: requestId('error-update'), workspaceId, taskRef: started.task!.taskRef, body: 'Unread through runtime error', baseRevision: humanRead.thread.revision })
+    const threadRef = started.thread.threadRef
+    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('error-follow'), workspaceId, threadRef, action: 'follow' })
+    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('error-human-read'), workspaceId, threadRef })
+    const update = await ctx.agentTeam.reply({ requestId: requestId('error-update'), workspaceId, threadRef, body: 'Unread through runtime error', baseRevision: humanRead.thread.revision })
     if (update.kind !== 'committed') throw new Error(`expected committed reply, received ${update.kind}`)
     await agent.whenIdle()
     expect(ctx.agentTeam.members().find(status => status.member.memberId === builder.status.member.memberId)?.presence).toBe('error')
@@ -1892,11 +1898,12 @@ describe('Agent Team Member lifecycle', () => {
     const project = await ctx.agentTeam.createProject({ requestId: requestId('remount-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('remount-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
-    const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('remount-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate remount recovery' })
+    const started = await ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('remount-task'), workspaceId, projectRef: project.project.projectRef, body: 'Investigate remount recovery' })
     if (started.kind !== 'committed') throw new Error(`expected committed start, received ${started.kind}`)
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('remount-follow'), workspaceId, taskRef: started.task!.taskRef, action: 'follow' })
-    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('remount-human-read'), workspaceId, taskRef: started.task!.taskRef })
-    const update = await ctx.agentTeam.reply({ requestId: requestId('remount-update'), workspaceId, taskRef: started.task!.taskRef, body: 'Unread across Host remount', baseRevision: humanRead.thread.revision })
+    const threadRef = started.thread.threadRef
+    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('remount-follow'), workspaceId, threadRef, action: 'follow' })
+    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('remount-human-read'), workspaceId, threadRef })
+    const update = await ctx.agentTeam.reply({ requestId: requestId('remount-update'), workspaceId, threadRef, body: 'Unread across Host remount', baseRevision: humanRead.thread.revision })
     if (update.kind !== 'committed') throw new Error(`expected committed reply, received ${update.kind}`)
     await agent.whenIdle()
     expect(ctx.agentTeam.inboxForAgent(agent, { workspaceId }).totalUnreadCount).toBe(1)

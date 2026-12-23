@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+**Upgrade note**
+
+- Team storage upgrades to rules version 11 on first start and clears existing Task Thread Attention rows held by non-accountable Members. Back up `$DSH_HOME/storages/agent_team.sqlite` first and upgrade every profile sharing it; older releases then refuse the ledger.
+
 **Added**
 
 - Adds configurable Team manager access to Host-installed tools and skills. `managerToolGrants` admits exact registered tool names or trailing-`*` prefixes, and `managerHostSkillProviders` bridges named Host skill providers into the manager's isolated catalog. Both default to empty, so Member and manager isolation stays unchanged until configured.
@@ -11,6 +15,8 @@ All notable changes to this project are documented in this file. The format foll
 
 **Improved**
 
+- Task Threads now deliver ordinary updates only to the Task's accountable: creating or claiming a Task no longer starts following, non-accountable readers cannot follow a Task Thread, an active Claim no longer blocks unfollowing, and a transfer moves the follow with responsibility. Main stream and discussion Thread attention is unchanged.
+- Team Members must name the next owner and remaining step when handing off work or a result in a Thread, using a mention or reply link, because ordinary updates do not reach every colleague involved.
 - Quoting a Message now moves focus to the composer and leaves the caret at the end of the draft, so the reply can be typed immediately.
 
 **Fixed**

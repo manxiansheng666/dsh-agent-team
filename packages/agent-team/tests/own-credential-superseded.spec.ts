@@ -30,8 +30,8 @@ async function followedThread(ledger: AgentTeamLedger, workspaceId: TeamWorkspac
   const started = (await ledger.startThread({ requestId: 'start' as AgentTeamRequestId, workspaceId,
     projectRef: project.projectRef, body: 'Thread anchor', kind: 'task', actor: agentTeamHumanActor() })).value
   if (started.kind !== 'committed' || started.task === undefined) throw new Error('setup failed')
-  await ledger.changeAttention({ requestId: 'follow' as AgentTeamRequestId, workspaceId,
-    taskRef: started.task.taskRef, action: 'follow', actor })
+  // Task Threads follow only their accountable under rules version 11; this
+  // suite needs the writer to be able to write, not to receive ordinary updates.
   return started.task.taskRef
 }
 
@@ -115,8 +115,6 @@ describe("a write whose credential was superseded by the writer's own previous w
     const newer = (await ledger.startThread({ requestId: 'newer' as AgentTeamRequestId, workspaceId: test.workspaceId,
       projectRef: project.projectRef, body: 'A newer Thread', kind: 'task', actor: agentTeamHumanActor() }))
     if (newer.value.kind !== 'committed' || newer.value.task === undefined) throw new Error('setup failed')
-    await ledger.changeAttention({ requestId: 'follow' as AgentTeamRequestId, workspaceId: test.workspaceId,
-      taskRef: newer.value.task.taskRef, action: 'follow', actor })
     const read = await ledger.readThread({ requestId: 'read' as AgentTeamRequestId, workspaceId: test.workspaceId, actor, taskRef: newer.value.task.taskRef })
     expect(read.value.thread.revision).toBeGreaterThan(olderToken)
 

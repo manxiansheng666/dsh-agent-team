@@ -36,11 +36,15 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 ## `team_attention`
 
 - Actions: `status`, `follow`, `unfollow` for one scope (`threadRef`/`taskRef` or `projectRef`, never both) + `workspace`.
-- Pure Attention control (never renders facts, acknowledges unread, or supplies a write token); names what established Attention (`thread-author`, `claim`, `accountable`, `project-owner`, `mention`, `self`). Unfollowing stops ordinary updates only (never mentions, replies, or responsibility events, and releases no Claim); active Claims block unfollowing until done/released ([`attention-and-messaging.md`](attention-and-messaging.md)).
+- Pure Attention control (never renders facts, acknowledges unread, or supplies a write token); names what established Attention (`thread-author`, `claim`, `accountable`, `project-owner`, `mention`, `self`).
+- A Task Thread follows only its accountable; explicit follow by anyone else is refused with `accountable_follow_required`. Starting or claiming a Task does not follow it, and transfer ends the previous accountable's follow.
+- Unfollowing stops ordinary updates only (never mentions, replies, or responsibility events), is never blocked by an active Claim, and releases no Claim ([`attention-and-messaging.md`](attention-and-messaging.md)).
 
 ## `team_message`
 
 - Actions: `post` (Main stream; requires complete unread Main context or `read`, no write token), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start optionally takes `accountable` and `sourceThreadRefs`; retired `asTask` is rejected), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` validated against same Thread and notifies parent author).
+- A discussion start follows its author; a Task Thread follows only its accountable. Claiming never follows.
+- Handoffs name the next owner and step: use `@Handle` or `replyToMessageRef` on the colleague's Message in the Thread and state what remains. Ordinary updates reach only followers, and on a Task Thread only its accountable.
 - Agent `attachments` require a file-read/shell capability (`read`/`read_image`/`bash`/`pwsh`, else `attachment_read_required`) and lexical + `realpath` confinement inside the Agent's cwd; validated and cached atomically.
 - Typed rejections (`unread_required`, `stale_revision`, `main_unread_required`) begin `Not committed` without acknowledging unread; complete Message/Activity facts + recognized Thread token enable reconsideration, partial/unknown route to `read` ([`boundaries.md`](boundaries.md#mutation-fences)). All recovery sentences come strictly from `packages/agent-team/src/recovery-hints.ts` (enforced by test).
 
@@ -58,8 +62,9 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 ## `team_task`
 
 - Read actions (no write token, no read-state change): `board` (all visible open Tasks + 5 newest finished per Project; optional `projectRef`, `mine`; reports `finishedTruncated`) and `list` (active Claims collision surface on one Task).
-- Claim actions (real Tasks only; own Claims only): `claim` (one-sentence Direction; starts Attention), `done`, `release`.
-- Resolution & promotion: `promote` (Project owner turns discussion into Task with optional `accountable`), `accept` (Human anytime; Project owner or accountable who never held a Claim on that Task, at `in_review` only), `close`/`reopen`/`transfer` (Human or current accountable; `transfer` moves responsibility to any enabled Workspace Member or `human` without moving Claims).
+- Claim actions (real Tasks only; own Claims only): `claim` (one-sentence Direction; never follows the Thread), `done`, `release`. Claim changes clear any non-accountable Attention on the Task's Thread.
+- Resolution & promotion: `promote` (Project owner turns discussion into Task with optional `accountable`), `accept` (Human anytime; Project owner or accountable who never held a Claim on that Task, at `in_review` only), `close`/`reopen`/`transfer` (Human or current accountable; `close` ends Attention and `reopen` ensures the accountable's follow).
+- `transfer` moves responsibility (never Claims) to any enabled Workspace Member or `human`, starts the new accountable's follow, and ends the previous one's.
 - Committed mutations return the affected Claim/resolution + one next-write token; `self_acceptance_forbidden` / `accountable_owner_required` return recovery hints plus current Task state and accountable owner.
 
 ## `team_subscription`

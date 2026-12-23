@@ -30,8 +30,13 @@ describe('AgentTeam release snapshot assembly', () => {
       revision = claimed.thread.revision
     }
     await makeOwner(ledger, project.project.projectRef, first.member.memberId)
-    // Claiming already starts Attention for the claimant, so both Members follow the Thread without a
-    // separate follow: the cleanup each entry carries therefore has two rows to compare.
+    // Claims no longer establish Attention. Give both Members a taskless
+    // discussion Thread to follow so archival and removal still have two
+    // non-Human Task/Thread rows to compare.
+    const discussion = committed((await ledger.startThread({ kind: 'discussion', requestId: requestId('release-discussion'),
+      workspaceId: alpha, projectRef: project.project.projectRef, body: 'Coordinate release cleanup', actor: first.actor })).value)
+    await ledger.changeAttention({ requestId: requestId('release-second-follow'), workspaceId: alpha,
+      threadRef: discussion.thread.threadRef, action: 'follow', actor: second.actor })
     return { test, ledger, project, started, first, second }
   }
 

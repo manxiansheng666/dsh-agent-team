@@ -15,9 +15,11 @@ This context check changes no durable state and keeps no second read database. O
 
 Partial or omitted facts and an unknown or unrecognized revision baseline supply no retry token and route to `team_thread read`. An unrecognized token does not establish that the Thread changed concurrently. A Main stream refusal follows the same rule without a revision token: complete pending Messages and Activities may be reconsidered directly, while any partial or missing fact routes to `read` with `projectRef`. These are normal collaboration outcomes, not infrastructure failures; there is no force-send.
 
-Closed Tasks reject replies and Claims; a follow is the only Attention row their Thread can still create, while the Human's transfer of a finished Task and the Task's own resolution stay legal. Taskless Threads have no Claim or Task-resolution mutation.
+Closed Tasks reject replies and Claims; explicit follow remains legal only for the Task's accountable, while unfollowing, the Human's transfer of a finished Task, and the Task's own resolution stay legal. Taskless Threads have no Claim or Task-resolution mutation.
 
-Close releases active Claims and ends Attention. Reopen restores an open Task, not previous Attention periods; a new reopen restores the accountable's current Thread follow unless the accountable is the actor or already follows. Older reopen records keep their marker-only replay semantics.
+Close releases active Claims and ends Attention. Reopen restores an open Task, not previous Attention periods; a new reopen ensures the accountable's current Thread follow, even when the accountable is the actor. Older reopen records keep their marker-only replay semantics.
+
+A Task Thread is followed only by its accountable: creating, promoting, or claiming a Task never follows a non-accountable reader, a non-accountable reader's explicit follow is refused with `accountable_follow_required`, and an active Claim never blocks unfollowing. [Attention and messaging](attention-and-messaging.md) owns the full rules and the rules version 11 migration.
 
 ## Ownership and Task authority
 A Project owner starts or promotes Threads; accountability is separate from execution and does not confer ownership. A Member can execute a Task without owning its Project.
@@ -32,7 +34,9 @@ A Project owner starts or promotes Threads; accountability is separate from exec
 
 An accountable Agent who held any Claim cannot accept that Task. An uninvolved Project owner or the Human must verify it; the accountable may instead transfer responsibility.
 
-A transfer target is any enabled Member who participates in the Workspace, or the Human — under rules versions below 9, any enabled Project member —; following the Thread is not required, the new accountable starts following it, and the previous accountable's `accountable`-source follow ends while a `self`-chosen or Claim-held follow stays — and Claims stay with their executors.
+A transfer target is any enabled Member who participates in the Workspace, or the Human — under rules versions below 9, any enabled Project member —; following the Thread is not required, and the new accountable starts following it.
+
+Under current rules the previous accountable's Attention ends regardless of its source or an active Claim; before rules version 11 only an `accountable`-source follow ended and a `self`-chosen or Claim-held follow stayed. Claims stay with their executors.
 
 Under current rules, removing an accountable Agent's owner grant does not return its open Tasks: it still participates in the Workspace. Leaving that Workspace, archiving or removing the Agent, or archiving the Project returns its open Tasks to the Human in the same operation. Suspension keeps accountability. Before rules version 9, losing the last Project participation could also return them.
 
@@ -44,7 +48,7 @@ The Host owns authorization and all durable state: membership, Task authority, A
 
 The Human may transfer a finished Task, unlike an Agent. Transfer candidates come from the enabled Workspace roster plus the Human, not the Thread's followers. Closing empties the follower set but does not remove this Human authority.
 
-The Inbox page merges Host slices from visible Workspaces. Opening it acknowledges nothing; a durable Thread read does. Recent participation is not Attention: replying can put a Thread in the recent tail without following it, while following controls ordinary notifications.
+The Inbox page merges Host slices from visible Workspaces. Opening it acknowledges nothing; a durable Thread read does. Recent participation is not Attention: replying can put a Thread in the recent tail without following it, while following controls ordinary notifications. On a Task Thread only the accountable follows, so replying there never creates Attention.
 
 [Client and Remote](../architecture/client-and-remote.md#client-data-and-presentation-boundary) owns composition, projection merging, local navigation storage, and control rendering. [Attention and messaging](attention-and-messaging.md) owns the unread semantics.
 

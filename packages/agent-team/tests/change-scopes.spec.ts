@@ -340,7 +340,7 @@ describe('ledger change scope and affected member derivation', () => {
       requestId: requestId('iso-project'), workspaceId: alpha, name: 'isolated', description: 'Isolated work',
       memberIds: [], actor: agentTeamHumanActor(),
     })).value
-    const started = (await ledger.startThread({ kind: 'task',
+    const started = (await ledger.startThread({ kind: 'discussion',
       requestId: requestId('iso-start'), workspaceId: alpha, projectRef: created.project.projectRef, body: 'Task', actor: agentTeamHumanActor(),
     }))
     if (started.value.kind !== 'committed') throw new Error('expected committed start')
@@ -353,17 +353,17 @@ describe('ledger change scope and affected member derivation', () => {
         description: 'Follows work', presetId: 'team-member', model: { provider: 'mock', model: 'mock' }, privateMemoryPath: '/tmp/follower', state: 'enabled' as const,
       },
      model: { provider: 'mock', model: 'mock' },})
-    await ledger.changeAttention({ requestId: requestId('iso-follow'), workspaceId: alpha, taskRef: started.value.task!.taskRef, action: 'follow', actor: { kind: 'member', memberId, handle: 'follower' } })
+    await ledger.changeAttention({ requestId: requestId('iso-follow'), workspaceId: alpha, threadRef: started.value.thread.threadRef, action: 'follow', actor: { kind: 'member', memberId, handle: 'follower' } })
 
     const committed = started.value
     const reply = (await ledger.reply({
-      requestId: requestId('iso-reply'), workspaceId: alpha, taskRef: committed.task!.taskRef, body: 'Wake the follower',
+      requestId: requestId('iso-reply'), workspaceId: alpha, threadRef: committed.thread.threadRef, body: 'Wake the follower',
       baseRevision: committed.thread.revision, actor: agentTeamHumanActor(),
     })).value
     if (reply.kind !== 'committed') throw new Error(`expected committed reply, received ${reply.kind}`)
     const operation = ledger.getOperation(reply.receipt.operationId)
     expect(operation).toBeDefined()
-    // The follower via Attention, plus the Human who follows their own Task.
+    // The explicit follower via Attention, plus the Human who follows their own discussion.
     const affected = ledger.affectedMembersOf(operation!)
     expect(affected).toHaveLength(2)
     expect(affected).toContain(memberId)

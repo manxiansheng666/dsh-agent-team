@@ -233,13 +233,23 @@ export const teamAttentionOutput = {
     const source = `Workspace: ${value.workspaceId} · Project: ${value.projectRef}`
     const subject = value.scope === 'main' ? 'the Main stream' : `Thread ${value.threadRef}`
     const standing = value.scope === 'main' ? '' : taskStanding(value)
+    const taskful = value.scope !== 'main' && value.taskRef !== undefined
+    // A Task Thread has one follower — its accountable. State the rules that
+    // differ from a taskless Thread on every Task render, including the two
+    // stale beliefs the old copy carried: claiming follows, and an active Claim
+    // blocks unfollowing.
+    const taskRule = 'Only this Task\'s accountable follows its Thread; claiming does not follow it and an active Claim never blocks unfollowing.'
     const consequence = value.following
       ? value.kind === 'follow'
-        ? 'Ordinary updates from there will interrupt you from now on; earlier content remains available through team_thread read or history. Mentions, replies and responsibility events already did.'
-        : 'Ordinary updates from there will interrupt you; mentions, replies and responsibility events already did.'
+        ? `Ordinary updates from there will interrupt you from now on; earlier content remains available through team_thread read or history. Mentions, replies and responsibility events already did.${taskful ? ` ${taskRule}` : ''}`
+        : `Ordinary updates from there will interrupt you; mentions, replies and responsibility events already did.${taskful ? ` ${taskRule}` : ''}`
       : value.kind === 'unfollow'
-        ? 'Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will; follow again to resume.'
-        : 'Ordinary updates do not interrupt you. Mentions, replies and responsibility events still will; follow to resume them.'
+        ? taskful
+          ? `Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will. ${taskRule}`
+          : 'Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will; follow again to resume.'
+        : taskful
+          ? `Ordinary updates do not interrupt you. Mentions, replies and responsibility events still reach you. ${taskRule}`
+          : 'Ordinary updates do not interrupt you. Mentions, replies and responsibility events still will; follow to resume them.'
     const cause = value.following === false ? '' : causeOf(value.source)
     if (value.kind === 'follow' || value.kind === 'unfollow') {
       return [{ type: 'text', text: `${source}\nAttention changed — ${value.following ? 'now following' : 'no longer following'} ${subject}${standing === '' ? '' : ` · ${standing}`}${cause}.\n${consequence}` }]
@@ -296,10 +306,14 @@ export const teamMessageOutput = {
         [value.messageRef, value.threadRef, ...(value.taskRef === undefined ? [] : [value.taskRef])].join(' · '),
         ...(value.accountable === undefined ? [] : [`Accountable for ${value.taskRef}: ${value.accountable}.`]),
         ...(value.sourceThreadRefs === undefined || value.sourceThreadRefs.length === 0 ? [] : [`Derived from ${value.sourceThreadRefs.join(', ')} — its card renders there, not in the Main stream.`]),
-        // A start follows its author, so the result states the Attention it
-        // just acquired: ordinary updates from this Thread will now interrupt.
+        // A discussion start follows its author; a Task start follows only its
+        // accountable. The result states the Attention it acquired, and names
+        // the limit when a Task author acquired none.
         ...(value.action !== 'start' || value.source === undefined ? [] : [`You now follow this Thread ${causeOf(value.source)}. Ordinary updates from here will interrupt you; team_attention unfollow with threadRef stops them.`]),
-        ...(value.action === 'reply' && value.following === false ? [`You do not follow this Thread: later ordinary updates will not wake you; to keep participating, team_attention follow with threadRef ${value.threadRef}`] : []),
+        ...(value.action === 'start' && value.taskRef !== undefined && value.following === false ? ['You do not follow this Thread: a Task Thread is followed only by its accountable. To make sure the accountable reads this, mention them with `@Handle` or reply to their Message with replyToMessageRef; ordinary updates will not reach you.'] : []),
+        ...(value.action === 'reply' && value.following === false ? [value.taskRef === undefined
+          ? `You do not follow this Thread: later ordinary updates will not wake you; to keep participating, team_attention follow with threadRef ${value.threadRef}`
+          : 'You do not follow this Thread: a Task Thread is followed only by its accountable, and team_attention follow is refused for anyone else. To make sure the accountable reads this, mention them with `@Handle` or link their Message with replyToMessageRef; ordinary updates will not reach you.'] : []),
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
         nextWriteLine(value.revision),
       ].join('\n') }]
@@ -333,9 +347,6 @@ const TEAM_TASK_SCHEMA = { type: 'object', additionalProperties: false, properti
   } },
   claims: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { claimRef: { type: 'string', required: true }, direction: { type: 'string', required: true }, state: { type: 'string', required: true }, owner: { type: 'string', required: true } } } },
   facts: { type: 'array', items: FACT_SCHEMA }, staleTokenKind: { type: 'string', enum: ['unknown', 'unrecognized'] },
-  // Present when the action started the caller's own Attention, which is the
-  // one cause a result can state without asking the projection again.
-  source: { type: 'string' },
 } } as const
 
 export const teamTaskOutput = {
@@ -359,14 +370,19 @@ export const teamTaskOutput = {
       ].join('\n') }]
     }
     if (value.kind === 'committed' && value.claim !== undefined) {
-      // A new Claim follows the Thread it executes, so the result says so: the
-      // reader now holds Attention it did not ask for.
-      const follows = value.source === undefined ? [] : [`You now follow this Thread ${causeOf(value.source)}. Ordinary updates from here will interrupt you; team_attention unfollow with threadRef stops them and releases no Claim.`]
+      // Claims carry execution, not Attention: a Claim never follows a Task
+      // Thread, and too many readers assumed it did. State the actual standing
+      // on a new Claim, including how to reach a non-accountable executor.
+      const followsAsAccountable = value.accountable !== undefined && value.accountable === value.claim.owner
+      const followNote = value.action !== 'claim' ? []
+        : followsAsAccountable
+          ? ['Claims carry execution, not Attention: claiming does not follow this Thread. As the Task\'s accountable, you already follow it and receive its ordinary updates.']
+          : ['Claiming does not follow this Thread: only the Task\'s accountable receives its ordinary updates. Mention the accountable with `@Handle` or reply to their Message when your result needs them.']
       return [{ type: 'text', text: [
         `Committed — Claim ${value.action === 'claim' ? 'created' : value.action === 'done' ? 'completed' : 'released'}.`,
         `${value.claim.claimRef} · ${value.claim.state} — ${value.claim.owner}: ${value.claim.direction}`,
         `${value.threadRef} · ${value.taskRef} · ${value.status}${value.accountable === undefined ? '' : ` · accountable ${value.accountable}`}`,
-        ...follows,
+        ...followNote,
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
         nextWriteLine(value.revision!),
       ].join('\n') }]
@@ -386,6 +402,7 @@ export const teamTaskOutput = {
         'Committed — Task transferred.',
         `${value.threadRef} · ${value.taskRef} · ${value.status}${value.accountable === undefined ? '' : ` · accountable ${value.accountable}`}`,
         ...(value.from === undefined || value.to === undefined ? [] : [`responsibility ${value.from} → ${value.to}; Claims stay with their owners.`]),
+        ...(value.to === undefined ? [] : ['The new accountable follows this Thread; the previous accountable\'s follow has ended.']),
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
         nextWriteLine(value.revision!),
       ].join('\n') }]

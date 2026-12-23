@@ -358,11 +358,11 @@ describe('ordinary unread digests', () => {
     const ledger = ctx.agentTeam['ledger']!
     const actor = { kind: 'member', memberId, handle: 'builder' } as const
     const started = await ledger.startThread({ requestId: requestId('task'), actor: agentTeamHumanActor(), workspaceId,
-      projectRef, kind: 'task', body: 'Check the release' })
+      projectRef, kind: 'task', body: 'Check the release', accountable: memberId })
     if (started.value.kind !== 'committed' || started.value.task === undefined) throw new Error('expected a Task')
     const threadRef = started.value.thread.threadRef
     const taskRef = started.value.task.taskRef
-    await ledger.changeAttention({ requestId: requestId('follow'), actor, workspaceId, threadRef, action: 'follow' })
+    await ledger.readThread({ requestId: requestId('read-own-task'), actor, workspaceId, taskRef })
     await ledger.changeClaim({ requestId: requestId('claim'), actor: { kind: 'member', memberId: worker.status.member.memberId, handle: 'worker' },
       workspaceId, taskRef, baseRevision: started.value.thread.revision, action: 'claim', direction: 'Check the package' })
 

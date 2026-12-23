@@ -23,21 +23,21 @@ function operationTableSize(test: TeamHarness): number {
 }
 
 /**
- * One Task Thread with a Human opening, a Member reader following it, and five
- * replies after the follow: ordinary, mention, ordinary, mention, ordinary.
- * The two mentions give the reader two sparse direct markers inside one batch.
+ * One Task Thread opened by its Member reader, who is also a Project owner and
+ * therefore its accountable, plus five replies: ordinary, mention, ordinary,
+ * mention, ordinary. The two mentions give the reader two sparse direct markers
+ * inside one batch.
  */
 async function seededReaderThread() {
   const test = await harness()
   const project = await test.ctx.agentTeam.createProject({ requestId: requestId('project'), workspaceId: alpha,
     name: 'engineering', description: 'Engineering work' })
-  const sent = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'),
-    workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression' })))
   const ledger = ledgerAtBoot(test)
   const reader = await addLedgerMember(ledger, project.project.projectRef, 'member:reader', 'Reader agent', 'reader')
   const human = agentTeamHumanActor()
-  await ledger.changeAttention({ requestId: requestId('follow-reader'), workspaceId: alpha,
-    taskRef: sent.task.taskRef, action: 'follow', actor: reader.actor })
+  await makeOwner(ledger, project.project.projectRef, reader.member.memberId)
+  const sent = withTask(committed((await ledger.startThread({ kind: 'task', requestId: requestId('start'),
+    workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression', actor: reader.actor })).value))
   let revision = sent.thread.revision
   const replies: Array<{ readonly sequence: number; readonly body: string }> = []
   for (const body of ['first update', '@reader second update', 'third update', '@reader fourth update', 'fifth update']) {
@@ -121,11 +121,9 @@ describe('AgentTeam Thread read selection', () => {
       taskRef: sent.task.taskRef, actor: reader.actor, selectedThroughSequence: 0 })
     expect(withheld.committed).toBe(false)
     expect(withheld.value.receipt).toBeUndefined()
-    // Nothing from the unread batch is answered with. The only facts left are
-    // background the reader already stood before: here the Thread anchor,
-    // marked not-unread and not-direct.
-    expect(withheld.value.facts.map(fact => [fact.fact.sequence, fact.unread, fact.direct]))
-      .toEqual([[sent.message.sequence, false, false]])
+    // Nothing from the unread batch is answered with. The reader authored the
+    // anchor, so it is already its own context and contributes no background fact.
+    expect(withheld.value.facts).toEqual([])
     expect(withheld.value.consumedDirectMarkers).toEqual([])
     expect(withheld.value.remainingUnreadCount).toBe(5)
     expect(operationTableSize(test)).toBe(before)
@@ -165,13 +163,12 @@ describe('AgentTeam Thread read selection', () => {
     const test = await harness()
     const project = await test.ctx.agentTeam.createProject({ requestId: requestId('project'), workspaceId: alpha,
       name: 'engineering', description: 'Engineering work' })
-    const sent = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'),
-      workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression' })))
     const ledger = ledgerAtBoot(test)
     const reader = await addLedgerMember(ledger, project.project.projectRef, 'member:reader2', 'Reader agent', 'reader2')
     const human = agentTeamHumanActor()
-    await ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha,
-      taskRef: sent.task.taskRef, action: 'follow', actor: reader.actor })
+    await makeOwner(ledger, project.project.projectRef, reader.member.memberId)
+    const sent = withTask(committed((await ledger.startThread({ kind: 'task', requestId: requestId('start'),
+      workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression', actor: reader.actor })).value))
     let revision = sent.thread.revision
     const sequences: number[] = []
     for (let index = 0; index < 25; index += 1) {

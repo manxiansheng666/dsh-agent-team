@@ -307,6 +307,10 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef, 'member:agent-done', 'done-owner')
+    // The done owner is the accountable so version 11 lets it follow the Task
+    // and lets its Claim finish without ending a non-accountable row.
+    await ledger.transferTask({ requestId: requestId('legacy-transfer'), workspaceId: alpha, taskRef: started.task.taskRef,
+      target: actor.memberId, baseRevision: started.thread.revision, actor: agentTeamHumanActor() })
     const memberRead = (await ledger.readThread({ requestId: requestId('member-legacy-read'), workspaceId: alpha, taskRef: started.task.taskRef, actor })).value
     const claim = committed((await ledger.changeClaim({ requestId: requestId('legacy-claim'), workspaceId: alpha, taskRef: started.task.taskRef,
       action: 'claim', direction: 'legacy', baseRevision: memberRead.thread.revision, actor })).value)
@@ -369,7 +373,8 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { member, actor: follower } = await addLedgerMember(ledger, project.project.projectRef, 'member:follower', 'follower')
-    await ledger.changeAttention({ requestId: requestId('legacy-follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor: follower })
+    await ledger.transferTask({ requestId: requestId('legacy-transfer'), workspaceId: alpha, taskRef: started.task.taskRef,
+      target: member.memberId, baseRevision: started.thread.revision, actor: agentTeamHumanActor() })
     const humanRead = (await ledger.readThread({ requestId: requestId('legacy-close-read'), workspaceId: alpha, taskRef: started.task.taskRef, actor: agentTeamHumanActor() })).value
     committed((await ledger.changeTask({ requestId: requestId('legacy-close'), workspaceId: alpha, taskRef: started.task.taskRef,
       action: 'close', baseRevision: humanRead.thread.revision, actor: agentTeamHumanActor() })).value)
@@ -485,9 +490,7 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const reopened = committed((await ledger.changeTask({ requestId: requestId('reopen'), workspaceId: alpha, taskRef: started.task.taskRef,
       action: 'reopen', baseRevision: closed.thread.revision, actor: agentTeamHumanActor() })).value)
     expect(reopened.task).toMatchObject({ status: 'todo', resolution: 'open' })
-    expect(reopened.activity.refollowedMembers).toEqual([])
-    await ledger.changeAttention({ requestId: requestId('follow-after-reopen'), workspaceId: alpha, taskRef: started.task.taskRef,
-      action: 'follow', actor: agentTeamHumanActor() })
+    expect(reopened.activity.refollowedMembers).toEqual([AGENT_TEAM_HUMAN_MEMBER_ID])
     expect(ledger.attentionStatus(agentTeamHumanActor(), { workspaceId: alpha, taskRef: started.task.taskRef }).attention).toBeDefined()
     const accepted = committed((await ledger.changeTask({ requestId: requestId('accept-before-reopen'), workspaceId: alpha, taskRef: started.task.taskRef,
       action: 'accept', baseRevision: reopened.thread.revision, actor: agentTeamHumanActor() })).value)
@@ -1161,21 +1164,27 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const history = committed(await test.ctx.agentTeam.reply({ requestId: requestId('history'), workspaceId: alpha, taskRef: started.task.taskRef, body: 'Older discussion', baseRevision: started.thread.revision }))
     const ledger = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef, 'member:reviewer', 'Reviews changes', 'reviewer')
-    // Joining takes the watermark to the tail, so the two facts already in the
-    // Thread stay behind an Attention period this member has never read through.
-    const joined = threadAttentionOf(await ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor }))
-    expect(joined.attention).toMatchObject({ readThroughSequence: history.receipt.sequence })
+    // Making the member accountable takes the watermark to the tail, so the
+    // two facts already in the Thread stay behind an Attention period this
+    // member has never read through.
+    const assigned = committed((await ledger.transferTask({ requestId: requestId('follow'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: actor.memberId, baseRevision: history.thread.revision,
+      actor: agentTeamHumanActor() })).value)
+    expect(ledger.attentionStatus(actor, { workspaceId: alpha, taskRef: started.task.taskRef }).attention)
+      .toMatchObject({ readThroughSequence: history.receipt.sequence })
+    await ledger.readThread({ requestId: requestId('drain-transfer'), workspaceId: alpha, taskRef: started.task.taskRef, actor })
 
     // The Thread moves on, and this member is answered with the background
     // window plus the new fact — while the count states the span behind both.
-    const moved = committed((await ledger.reply({ requestId: requestId('moved-on'), workspaceId: alpha, taskRef: started.task.taskRef, body: 'Two days later', baseRevision: joined.thread.revision, actor: agentTeamHumanActor() })).value)
+    const moved = committed((await ledger.reply({ requestId: requestId('moved-on'), workspaceId: alpha, taskRef: started.task.taskRef, body: 'Two days later', baseRevision: assigned.thread.revision, actor: agentTeamHumanActor() })).value)
     const returning = (await ledger.readThread({ requestId: requestId('returning-read'), workspaceId: alpha, taskRef: started.task.taskRef, actor })).value
     expect(returning.facts.filter(entry => entry.unread).map(entry => entry.fact.sequence)).toEqual([moved.receipt.sequence])
-    // Three facts exist before that batch — the creation's promote activity,
-    // the anchor, and the older reply — all inside the response's own
-    // background window, which is why the count is measured from what the
-    // response starts at rather than from the watermark it advances to.
-    expect(returning.earlierFactCount).toBe(3)
+    // Four facts exist before that batch — the creation's promote activity,
+    // the anchor, the older reply, and the transfer that made this member
+    // accountable — all inside the response's own background window, which is
+    // why the count is measured from what the response starts at rather than
+    // from the watermark it advances to.
+    expect(returning.earlierFactCount).toBe(4)
   })
 
   it('a read that reached a Thread\'s first fact reports nothing left behind it', async () => {
@@ -1194,10 +1203,13 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef)
-    const follow = await ledger.changeAttention({ requestId: requestId('agent-follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor })
-    expect(follow.value.attention).toMatchObject({ readThroughSequence: started.thread.revision })
+    const assigned = committed((await ledger.transferTask({ requestId: requestId('agent-follow'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: actor.memberId, baseRevision: started.thread.revision,
+      actor: agentTeamHumanActor() })).value)
+    expect(ledger.attentionStatus(actor, { workspaceId: alpha, taskRef: started.task.taskRef }).attention)
+      .toMatchObject({ readThroughSequence: started.thread.revision })
     const update = committed((await ledger.reply({ requestId: requestId('human-update'), workspaceId: alpha, taskRef: started.task.taskRef,
-      body: 'New evidence', baseRevision: started.thread.revision, actor: agentTeamHumanActor() })).value)
+      body: 'New evidence', baseRevision: assigned.thread.revision, actor: agentTeamHumanActor() })).value)
     const blocked = (await ledger.reply({ requestId: requestId('blocked'), workspaceId: alpha, taskRef: started.task.taskRef,
       body: 'Reply without read', baseRevision: started.thread.revision, actor })).value
     expect(blocked).toMatchObject({ kind: 'unread_required', revision: update.thread.revision })
@@ -1228,10 +1240,14 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef)
-    const followed = await ledger.changeAttention({ requestId: requestId('agent-follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor })
-    expect(followed.value.attention).toMatchObject({ readThroughSequence: started.thread.revision })
+    const assigned = committed((await ledger.transferTask({ requestId: requestId('agent-follow'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: actor.memberId, baseRevision: started.thread.revision,
+      actor: agentTeamHumanActor() })).value)
+    expect(ledger.attentionStatus(actor, { workspaceId: alpha, taskRef: started.task.taskRef }).attention)
+      .toMatchObject({ readThroughSequence: started.thread.revision })
+    await ledger.readThread({ requestId: requestId('drain-transfer'), workspaceId: alpha, taskRef: started.task.taskRef, actor })
     const update = committed((await ledger.reply({ requestId: requestId('human-update'), workspaceId: alpha, taskRef: started.task.taskRef,
-      body: 'New evidence', baseRevision: started.thread.revision, actor: agentTeamHumanActor() })).value)
+      body: 'New evidence', baseRevision: assigned.thread.revision, actor: agentTeamHumanActor() })).value)
 
     // The unread gate answers with the very facts that gated it, in the same
     // shape a read returns — so the rejected writer sees WHAT is unread without
@@ -1275,8 +1291,11 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef)
-    const followed = await ledger.changeAttention({ requestId: requestId('follow-21'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor })
-    let revision = followed.value.attention?.readThroughSequence ?? started.thread.revision
+    const assigned = committed((await ledger.transferTask({ requestId: requestId('follow-21'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: actor.memberId, baseRevision: started.thread.revision,
+      actor: agentTeamHumanActor() })).value)
+    await ledger.readThread({ requestId: requestId('drain-transfer'), workspaceId: alpha, taskRef: started.task.taskRef, actor })
+    let revision = assigned.thread.revision
     for (let index = 0; index < 21; index++) {
       const sent = committed((await ledger.reply({ requestId: requestId(`update-21-${index}`), workspaceId: alpha, taskRef: started.task.taskRef,
         body: `Update ${index + 1}`, baseRevision: revision, actor: agentTeamHumanActor() })).value)
@@ -1306,48 +1325,50 @@ describe('AgentTeam durable Thread Attention ledger', () => {
   it('counts remaining unread from the reader own marker state, not the whole ledger', async () => {
     const test = await harness()
     const project = await test.ctx.agentTeam.createProject({ requestId: requestId('project'), workspaceId: alpha, name: 'engineering', description: 'Engineering work' })
-    const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'First task' })))
-    const other = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start-other'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Second task' })))
+    // Two taskless Threads keep several followers legal under version 11 while
+    // exercising the same per-reader marker/remaining-unread accounting.
+    const started = committed(await test.ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'First thread' }))
+    const other = committed(await test.ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('start-other'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Second thread' }))
     const ledger = ledgerAtBoot(test)
     const { actor: reader, member: readerMember } = await addLedgerMember(ledger, project.project.projectRef)
     const { actor: bystander, member: bystanderMember } = await addLedgerMember(ledger, project.project.projectRef)
-    await ledger.changeAttention({ requestId: requestId('follow-first'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor: reader })
-    await ledger.changeAttention({ requestId: requestId('follow-second'), workspaceId: alpha, taskRef: other.task.taskRef, action: 'follow', actor: reader })
+    await ledger.changeAttention({ requestId: requestId('follow-first'), workspaceId: alpha, threadRef: started.thread.threadRef, action: 'follow', actor: reader })
+    await ledger.changeAttention({ requestId: requestId('follow-second'), workspaceId: alpha, threadRef: other.thread.threadRef, action: 'follow', actor: reader })
     // Following keeps the mention a plain marker: an unfollowed Member would
     // need a confirmation token, which is a different contract.
-    await ledger.changeAttention({ requestId: requestId('follow-bystander'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor: bystander })
+    await ledger.changeAttention({ requestId: requestId('follow-bystander'), workspaceId: alpha, threadRef: started.thread.threadRef, action: 'follow', actor: bystander })
     // Every marker lives in exactly one Thread and belongs to exactly one
     // Member, so reading one Thread must consume that reader's own marker and
     // leave the other Thread's and the other Member's alone. The remaining
     // count is the reader-visible consequence of that consumption.
     let firstRevision = started.thread.revision
-    const mentioned = committed((await ledger.reply({ requestId: requestId('mention-reader'), workspaceId: alpha, taskRef: started.task.taskRef,
+    const mentioned = committed((await ledger.reply({ requestId: requestId('mention-reader'), workspaceId: alpha, threadRef: started.thread.threadRef,
       body: `@${readerMember.handle} check this`, baseRevision: firstRevision, actor: agentTeamHumanActor() })).value)
     firstRevision = mentioned.thread.revision
-    const bystanderMention = committed((await ledger.reply({ requestId: requestId('mention-bystander'), workspaceId: alpha, taskRef: started.task.taskRef,
+    const bystanderMention = committed((await ledger.reply({ requestId: requestId('mention-bystander'), workspaceId: alpha, threadRef: started.thread.threadRef,
       body: `@${bystanderMember.handle} and this one`, baseRevision: firstRevision, actor: agentTeamHumanActor() })).value)
     firstRevision = bystanderMention.thread.revision
-    const update = committed((await ledger.reply({ requestId: requestId('update'), workspaceId: alpha, taskRef: started.task.taskRef,
+    const update = committed((await ledger.reply({ requestId: requestId('update'), workspaceId: alpha, threadRef: started.thread.threadRef,
       body: 'Ordinary update', baseRevision: firstRevision, actor: agentTeamHumanActor() })).value)
     firstRevision = update.thread.revision
-    committed((await ledger.reply({ requestId: requestId('mention-other-thread'), workspaceId: alpha, taskRef: other.task.taskRef,
+    committed((await ledger.reply({ requestId: requestId('mention-other-thread'), workspaceId: alpha, threadRef: other.thread.threadRef,
       body: `@${readerMember.handle} mention in the other Thread`, baseRevision: other.thread.revision, actor: agentTeamHumanActor() })).value)
 
-    const first = await ledger.readThread({ requestId: requestId('read-first'), workspaceId: alpha, taskRef: started.task.taskRef, actor: reader })
+    const first = await ledger.readThread({ requestId: requestId('read-first'), workspaceId: alpha, threadRef: started.thread.threadRef, actor: reader })
     expect(first.committed).toBe(true)
     expect(first.value.remainingUnreadCount).toBe(0)
     expect(first.value.facts.filter(fact => fact.unread && fact.direct)).toHaveLength(1)
 
     // The other Thread still holds its own marker: reading the first Thread
     // consumed nothing outside the reader's own Attention row and markers.
-    const second = await ledger.readThread({ requestId: requestId('read-second'), workspaceId: alpha, taskRef: other.task.taskRef, actor: reader })
+    const second = await ledger.readThread({ requestId: requestId('read-second'), workspaceId: alpha, threadRef: other.thread.threadRef, actor: reader })
     expect(second.committed).toBe(true)
     expect(second.value.remainingUnreadCount).toBe(0)
     expect(second.value.facts.filter(fact => fact.unread && fact.direct)).toHaveLength(1)
-    expect((await ledger.readThread({ requestId: requestId('read-second-again'), workspaceId: alpha, taskRef: other.task.taskRef, actor: reader })).committed).toBe(false)
+    expect((await ledger.readThread({ requestId: requestId('read-second-again'), workspaceId: alpha, threadRef: other.thread.threadRef, actor: reader })).committed).toBe(false)
 
     // The bystander's marker in the first Thread is untouched by the reader's read.
-    const bystanderView = await ledger.readThread({ requestId: requestId('read-bystander'), workspaceId: alpha, taskRef: started.task.taskRef, actor: bystander })
+    const bystanderView = await ledger.readThread({ requestId: requestId('read-bystander'), workspaceId: alpha, threadRef: started.thread.threadRef, actor: bystander })
     expect(bystanderView.committed).toBe(true)
     expect(bystanderView.value.remainingUnreadCount).toBe(0)
     expect(bystanderView.value.facts.filter(fact => fact.unread && fact.direct)).toHaveLength(1)
@@ -1411,8 +1432,8 @@ describe('AgentTeam durable Thread Attention ledger', () => {
       projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef)
-    await ledger.changeAttention({ requestId: requestId('reopen-follow'), workspaceId: alpha, taskRef: started.task.taskRef,
-      action: 'follow', actor })
+    await ledger.transferTask({ requestId: requestId('reopen-follow'), workspaceId: alpha, taskRef: started.task.taskRef,
+      target: actor.memberId, baseRevision: started.thread.revision, actor: agentTeamHumanActor() })
     const humanRead = (await ledger.readThread({ requestId: requestId('reopen-human-read'), workspaceId: alpha,
       taskRef: started.task.taskRef, actor: agentTeamHumanActor() })).value
     const closed = committed((await ledger.changeTask({ requestId: requestId('reopen-close'), workspaceId: alpha,
@@ -1441,8 +1462,8 @@ describe('AgentTeam durable Thread Attention ledger', () => {
       projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { member, actor } = await addLedgerMember(ledger, project.project.projectRef)
-    await ledger.changeAttention({ requestId: requestId('cleanup-team-follow'), workspaceId: alpha,
-      taskRef: started.task.taskRef, action: 'follow', actor })
+    await ledger.transferTask({ requestId: requestId('cleanup-team-follow'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: actor.memberId, baseRevision: started.thread.revision, actor: agentTeamHumanActor() })
     const humanRead = (await ledger.readThread({ requestId: requestId('cleanup-team-human-read'), workspaceId: alpha,
       taskRef: started.task.taskRef, actor: agentTeamHumanActor() })).value
     committed((await ledger.changeTask({ requestId: requestId('cleanup-team-close'), workspaceId: alpha,
@@ -1564,7 +1585,9 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor, member } = await addLedgerMember(ledger, project.project.projectRef)
-    const followed = threadAttentionOf(await ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor }))
+    await ledger.transferTask({ requestId: requestId('follow'), workspaceId: alpha, taskRef: started.task.taskRef,
+      target: actor.memberId, baseRevision: started.thread.revision, actor: agentTeamHumanActor() })
+    const followed = ledger.attentionStatus(actor, { workspaceId: alpha, taskRef: started.task.taskRef })
     committed((await ledger.reply({ requestId: requestId('mention'), workspaceId: alpha, taskRef: started.task.taskRef, body: `@${member.handle} check this`, baseRevision: followed.thread.revision, actor: agentTeamHumanActor() })).value)
     const records = [...test.facility.get('agent_team')!.table('operations').entries()].map(([id, operation]) => {
       const typed = operation as AgentTeamOperation
@@ -1583,7 +1606,9 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
     const ledger = ledgerAtBoot(test)
     const { actor, member } = await addLedgerMember(ledger, project.project.projectRef)
-    const followed = threadAttentionOf(await ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor }))
+    await ledger.transferTask({ requestId: requestId('follow'), workspaceId: alpha, taskRef: started.task.taskRef,
+      target: actor.memberId, baseRevision: started.thread.revision, actor: agentTeamHumanActor() })
+    const followed = ledger.attentionStatus(actor, { workspaceId: alpha, taskRef: started.task.taskRef })
     const mentioned = committed((await ledger.reply({ requestId: requestId('mention'), workspaceId: alpha, taskRef: started.task.taskRef, body: `@${member.handle} check this`, baseRevision: followed.thread.revision, actor: agentTeamHumanActor() })).value)
     const later = committed((await ledger.reply({ requestId: requestId('later'), workspaceId: alpha, taskRef: started.task.taskRef, body: 'Later update', baseRevision: mentioned.thread.revision, actor: agentTeamHumanActor() })).value)
     // The marker is rewritten to a Message that is real, in the same Thread, with
@@ -1624,9 +1649,11 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await first.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Persistent task' })))
     const ledger = ledgerAtBoot(first)
     const { actor } = await addLedgerMember(ledger, project.project.projectRef)
-    await ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow', actor })
+    const assigned = committed((await ledger.transferTask({ requestId: requestId('follow'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: actor.memberId, baseRevision: started.thread.revision,
+      actor: agentTeamHumanActor() })).value)
     const update = committed((await ledger.reply({ requestId: requestId('update'), workspaceId: alpha, taskRef: started.task.taskRef,
-      body: 'Persistent update', baseRevision: started.thread.revision, actor: agentTeamHumanActor() })).value)
+      body: 'Persistent update', baseRevision: assigned.thread.revision, actor: agentTeamHumanActor() })).value)
     const read = (await ledger.readThread({ requestId: requestId('read'), workspaceId: alpha, taskRef: started.task.taskRef, actor })).value
     expect(read.readThroughSequence).toBe(update.thread.revision)
     await first.fiber.dispose(); await first.facility.closeAll(); await first.backend.close()
@@ -1681,8 +1708,13 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Legacy task' })))
     const ledger = ledgerAtBoot(test)
     const { member, actor } = await addLedgerMember(ledger, project.project.projectRef)
+    const assigned = committed((await ledger.transferTask({ requestId: requestId('assign'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: member.memberId, baseRevision: started.thread.revision,
+      actor: agentTeamHumanActor() })).value)
+    const drainReadId = requestId('member-read-transfer')
+    const drainRead = (await ledger.readThread({ requestId: drainReadId, workspaceId: alpha, taskRef: started.task.taskRef, actor })).value
     const claimed = committed((await ledger.changeClaim({ requestId: requestId('claim'), workspaceId: alpha, taskRef: started.task.taskRef,
-      action: 'claim', direction: 'review', baseRevision: started.thread.revision, actor })).value)
+      action: 'claim', direction: 'review', baseRevision: assigned.thread.revision, actor })).value)
     const memberReadId = requestId('member-read-claim')
     const humanReadId = requestId('human-read-claim')
     const memberRead = (await ledger.readThread({ requestId: memberReadId, workspaceId: alpha, taskRef: started.task.taskRef, actor })).value
@@ -1690,6 +1722,7 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     // Each read answers with the picture of its own moment, so a stored snapshot
     // can only be rebuilt from the picture of the read that wrote it.
     const pictures = new Map<AgentTeamRequestId, Omit<AgentTeamThreadReadResult, 'receipt'>>([
+      [drainReadId, drainRead],
       [memberReadId, memberRead],
       [humanReadId, humanRead],
     ])
@@ -2027,7 +2060,7 @@ describe('AgentTeam durable Thread Attention ledger', () => {
       workspaceId: alpha, projectRef: project.project.projectRef, body: 'later Task', actor: agentTeamHumanActor() })).value))
     const promoted = committed((await ledger.promoteThread({
       requestId: requestId('promote'), workspaceId: alpha, threadRef: sent.thread.threadRef,
-      baseRevision: sent.thread.revision, actor: agentTeamHumanActor(),
+      baseRevision: sent.thread.revision, accountable: actor.memberId, actor: agentTeamHumanActor(),
     })).value)
     expect(promoted.task.status).toBe('todo')
     expect(promoted.thread.taskRef).toBe(promoted.task.taskRef)
@@ -2066,7 +2099,7 @@ describe('what established an Attention period', () => {
   const sourceOn = (ledger: AgentTeamLedger, actor: AgentTeamMemberActor, threadRef: AgentTeamThreadRef) =>
     ledger.attentionStatus(actor, { workspaceId: alpha, threadRef }).attention?.source
 
-  it('names the Thread author, the Claim owner, and the Member own choice', async () => {
+  it('names the discussion author, the Task accountable, and the Member own choice', async () => {
     const test = await harness()
     const project = await test.ctx.agentTeam.createProject({ requestId: requestId('source-project'), workspaceId: alpha, name: 'engineering', description: '' })
     const ledger = ledgerAtBoot(test)
@@ -2083,12 +2116,13 @@ describe('what established an Attention period', () => {
     // Claiming a Task follows the executor.
     const task = withTask(committed((await ledger.startThread({ requestId: requestId('source-task'), actor: author, workspaceId: alpha,
       projectRef: project.project.projectRef, kind: 'task', body: 'Investigate' })).value))
+    expect(sourceOn(ledger, author, task.thread.threadRef)).toBe('accountable')
     committed((await ledger.changeClaim({ requestId: requestId('source-claim'), workspaceId: alpha, taskRef: task.task.taskRef,
       baseRevision: task.thread.revision, action: 'claim', direction: 'Implement', actor: claimer })).value)
-    expect(sourceOn(ledger, claimer, task.thread.threadRef)).toBe('claim')
+    expect(sourceOn(ledger, claimer, task.thread.threadRef)).toBeUndefined()
 
-    // An explicit follow is the Member's own choice, which is the one source
-    // that claims no cause: nothing established it but the request itself.
+    // On a taskless Thread, an explicit follow is the Member's own choice,
+    // which claims no cause: nothing established it but the request itself.
     const followed = (await ledger.changeAttention({ requestId: requestId('source-follow'), workspaceId: alpha,
       threadRef: discussion.thread.threadRef, action: 'follow', actor: chooser })).value
     expect(followed.attention?.source).toBe('self')
@@ -2145,8 +2179,9 @@ describe('what established an Attention period', () => {
     const test = await harness(storedPool([...rulesV1Ledger.records]))
     const ledger = ledgerAtBoot(test)
     const actor: AgentTeamMemberActor = { kind: 'member', memberId: rulesV1Ledger.members.carol as never, handle: 'carol' }
+    const standupRef = rulesV1Ledger.standup.threadRef as AgentTeamThreadRef
     const read = (await ledger.readThread({ requestId: requestId('legacy-source-read'), workspaceId: alpha,
-      taskRef: rulesV1Ledger.task.taskRef as AgentTeamTaskRef, actor })).value
+      threadRef: standupRef, actor })).value
     const records = [...test.facility.get('agent_team')!.table('operations').entries()].map(([id, operation]) => {
       const typed = operation as AgentTeamOperation
       if (typed.kind !== 'team/thread-read' || isThreadReadSnapshot(typed.data)) return [id, typed] as [string, unknown]
@@ -2159,7 +2194,7 @@ describe('what established an Attention period', () => {
     const revived = await harness(storedPool(records))
     const replayed = ledgerAtBoot(revived)
     expect(() => replayed.validate()).not.toThrow()
-    expect(replayed.attentionStatus(actor, { workspaceId: alpha, taskRef: rulesV1Ledger.task.taskRef as AgentTeamTaskRef }).attention)
+    expect(replayed.attentionStatus(actor, { workspaceId: alpha, threadRef: standupRef }).attention)
       .toMatchObject({ source: 'mention' })
   })
 })

@@ -230,10 +230,13 @@ describe('team_attention renders Attention only', () => {
     workspaceId: 'workspace:alpha', projectRef: PROJECT,
     kind: 'status', threadRef: THREAD, taskRef: TASK, taskNumber: 7, revision: 8394, status: 'in_progress', resolution: 'open', following: true,
   }
-  const follows = 'Ordinary updates from there will interrupt you; mentions, replies and responsibility events already did.'
+  const taskRule = "Only this Task's accountable follows its Thread; claiming does not follow it and an active Claim never blocks unfollowing."
+  const follows = `Ordinary updates from there will interrupt you; mentions, replies and responsibility events already did. ${taskRule}`
   const followResult = 'Ordinary updates from there will interrupt you from now on; earlier content remains available through team_thread read or history. Mentions, replies and responsibility events already did.'
-  const stopped = 'Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will; follow again to resume.'
+  const taskFollowResult = `${followResult} ${taskRule}`
+  const stopped = `Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will. ${taskRule}`
   const statusStopped = 'Ordinary updates do not interrupt you. Mentions, replies and responsibility events still will; follow to resume them.'
+  const taskStatusStopped = `Ordinary updates do not interrupt you. Mentions, replies and responsibility events still reach you. ${taskRule}`
 
   it('status renders one Attention outcome line under its Workspace/Project source', () => {
     const text = renderText(teamTools().get('team_attention')!, { action: 'status', threadRef: THREAD }, base)
@@ -242,7 +245,7 @@ describe('team_attention renders Attention only', () => {
 
   it('follow/unfollow render one Attention-changed line; no anchor, Claims, facts, revision label, or token', () => {
     const follow = renderText(teamTools().get('team_attention')!, { action: 'follow', threadRef: THREAD }, { ...base, kind: 'follow' })
-    expect(follow).toBe(`Workspace: workspace:alpha · Project: ${PROJECT}\nAttention changed — now following Thread ${THREAD} · ${TASK} (#7), in_progress/open.\n${followResult}`)
+    expect(follow).toBe(`Workspace: workspace:alpha · Project: ${PROJECT}\nAttention changed — now following Thread ${THREAD} · ${TASK} (#7), in_progress/open.\n${taskFollowResult}`)
     const unfollow = renderText(teamTools().get('team_attention')!, { action: 'unfollow', threadRef: THREAD }, { ...base, kind: 'unfollow', following: false })
     expect(unfollow).toBe(`Workspace: workspace:alpha · Project: ${PROJECT}\nAttention changed — no longer following Thread ${THREAD} · ${TASK} (#7), in_progress/open.\n${stopped}`)
     for (const text of [follow, unfollow]) {
@@ -257,6 +260,12 @@ describe('team_attention renders Attention only', () => {
       kind: 'status', threadRef: THREAD, revision: 8394, following: false,
     })
     expect(text).toBe(`Workspace: workspace:alpha · Project: ${PROJECT}\nAttention status — not following Thread ${THREAD}.\n${statusStopped}`)
+  })
+
+  it('a Task Attention status names the accountable-only rule instead of inviting a follow', () => {
+    const text = renderText(teamTools().get('team_attention')!, { action: 'status', threadRef: THREAD }, { ...base, following: false })
+    expect(text).toBe(`Workspace: workspace:alpha · Project: ${PROJECT}\nAttention status — not following Thread ${THREAD} · ${TASK} (#7), in_progress/open.\n${taskStatusStopped}`)
+    expect(text).not.toContain('follow to resume')
   })
 
   it('a Main stream Attention render names the Main stream, not a Thread', () => {
@@ -582,6 +591,7 @@ describe('team_task renders the affected Claim', () => {
       claims: [{ claimRef: CLAIM, direction: 'Audit the render recovery paths', state: 'active', owner: 'member:owner' }],
     })
     expect(created).toContain('Committed — Claim created.')
+    expect(created).toContain('Claiming does not follow this Thread')
     expect(created.indexOf(CLAIM)).toBeLessThan(created.indexOf(THREAD))
     expect(created).toContain(`${CLAIM} · active — member:owner: Audit the render recovery paths`)
     expect(occurrences(created, 'baseRevision')).toBe(1)
@@ -675,6 +685,7 @@ describe('team_task renders Task resolutions and transfers', () => {
     })
     expect(text).toContain('Committed — Task transferred.')
     expect(text).toContain(`responsibility ${accountable} → member:6d5ac10d-3ef6-4466-a1f7-d105ca1b6da5; Claims stay with their owners.`)
+    expect(text).toContain('The new accountable follows this Thread; the previous accountable\'s follow has ended.')
     expect(occurrences(text, 'baseRevision')).toBe(1)
   })
 
@@ -708,16 +719,23 @@ describe('descriptions state the cross-tool workflow', () => {
     expect(tools.get('team_view')!.description).toContain('address book')
     expect(tools.get('team_inbox')!.description).toContain('without marking anything read')
     expect(tools.get('team_task')!.description).toContain('list only refreshes active Claims')
+    expect(tools.get('team_task')!.description).toContain('claiming does not follow the Thread')
+    expect(tools.get('team_task')!.description).toContain('an active Claim never blocks unfollowing')
+    expect(tools.get('team_task')!.description).toContain("previous accountable's follow ends")
     expect(tools.get('team_task')!.description).toContain('from a drained read, your own commit, or a complete rejection that provides one')
     expect(tools.get('team_message')!.description).toContain('never acknowledge unread')
+    expect(tools.get('team_message')!.description).toContain('name the next owner and the next step')
+    expect(tools.get('team_message')!.description).toContain('followed only by its accountable')
   })
 
   it('address guidance keeps scopes exclusive and requires threadRef for a Thread Message', () => {
     const tools = teamTools()
     const attention = tools.get('team_attention')!
     expect(attention.description).toContain('never both a Thread and projectRef')
-    expect(attention.description).toContain('active Claim')
-    expect(attention.description).toContain('finish the work or release the Claim first')
+    expect(attention.description).toContain('followed only by the Task')
+    expect(attention.description).toContain('accountable_follow_required')
+    expect(attention.description).toContain('an active Claim never blocks unfollowing')
+    expect(attention.description).not.toContain('unfollow is refused')
     const attentionParameters = (attention.parameters as { properties?: Record<string, { description?: string }> }).properties
     expect(attentionParameters?.taskRef?.description).toContain('must identify the same Thread')
     expect(attentionParameters?.projectRef?.description).toContain('Never with threadRef or taskRef')
@@ -896,26 +914,51 @@ describe('an Attention result names what established it', () => {
     }
   })
 
-  it('tells a new Claim owner that it now follows the Thread', () => {
+  it('tells a Claim owner that claiming does not follow the Thread', () => {
     const text = renderText(teamTools().get('team_task')!, {}, {
       kind: 'committed', action: 'claim', taskRef: TASK, threadRef: THREAD, revision: 12,
-      status: 'in_progress', claim: { claimRef: CLAIM, state: 'active', owner: 'Tars', direction: 'Implement' },
-      claims: [], source: 'claim',
+      status: 'in_progress', accountable: 'member:other', claim: { claimRef: CLAIM, state: 'active', owner: 'Tars', direction: 'Implement' },
+      claims: [],
     })
-    expect(text).toContain('You now follow this Thread (because you claimed its Task)')
-    expect(text).toContain('team_attention unfollow with threadRef stops them and releases no Claim')
+    expect(text).toContain('Claiming does not follow this Thread')
+    expect(text).toContain('Mention the accountable')
+    expect(text).not.toContain('You now follow')
+    expect(text).not.toContain('because you claimed its Task')
+    // The accountable's own Claim says the standing came from responsibility, not the Claim.
+    const own = renderText(teamTools().get('team_task')!, {}, {
+      kind: 'committed', action: 'claim', taskRef: TASK, threadRef: THREAD, revision: 12,
+      status: 'in_progress', accountable: 'Tars', claim: { claimRef: CLAIM, state: 'active', owner: 'Tars', direction: 'Implement' },
+      claims: [],
+    })
+    expect(own).toContain('Claims carry execution, not Attention')
+    expect(own).toContain('As the Task\'s accountable, you already follow it')
   })
 
-  it('tells a Thread author that starting it follows it', () => {
+  it('names the follow a start acquires, and the refusal a non-accountable Task author meets', () => {
     const text = renderText(teamTools().get('team_message')!, {}, {
       kind: 'committed', action: 'start', threadRef: THREAD, messageRef: 'message:1', revision: 12, source: 'thread-author',
     })
     expect(text).toContain('You now follow this Thread (because you started it)')
+    const taskOwn = renderText(teamTools().get('team_message')!, {}, {
+      kind: 'committed', action: 'start', taskRef: TASK, accountable: 'Tars', threadRef: THREAD, messageRef: 'message:1', revision: 12,
+      following: true, source: 'accountable',
+    })
+    expect(taskOwn).toContain('You now follow this Thread (because you are accountable for its Task)')
+    const taskOther = renderText(teamTools().get('team_message')!, {}, {
+      kind: 'committed', action: 'start', taskRef: TASK, accountable: 'Tars', threadRef: THREAD, messageRef: 'message:1', revision: 12, following: false,
+    })
+    expect(taskOther).toContain('You do not follow this Thread: a Task Thread is followed only by its accountable')
+    expect(taskOther).toContain('mention them with `@Handle` or reply to their Message with replyToMessageRef')
     // A reply never starts Attention, so it carries no cause.
     const reply = renderText(teamTools().get('team_message')!, {}, {
       kind: 'committed', action: 'reply', threadRef: THREAD, messageRef: 'message:2', revision: 13,
     })
     expect(reply).not.toContain('You now follow')
+    const taskReply = renderText(teamTools().get('team_message')!, {}, {
+      kind: 'committed', action: 'reply', taskRef: TASK, threadRef: THREAD, messageRef: 'message:2', revision: 13, following: false,
+    })
+    expect(taskReply).toContain('team_attention follow is refused for anyone else')
+    expect(taskReply).toContain('mention them with `@Handle` or link their Message with replyToMessageRef')
   })
 })
 
@@ -931,13 +974,16 @@ describe('every declared output shape accepts what its tool returns', () => {
     expect(validateJsonSchemaValue(tool.output.schema as never, value as never)).toEqual([])
   }
 
-  it('accepts the Claim result that carries the Attention it started', () => {
+  it('accepts a Claim result that carries no Attention source', () => {
     const tool = teamTools().get('team_task')!
-    validate(tool, {
+    const value = {
       kind: 'committed', action: 'claim', taskRef: TASK, threadRef: THREAD, revision: 12,
       status: 'in_progress', claim: { claimRef: CLAIM, state: 'active', owner: 'Tars', direction: 'Implement' },
-      claims: [], source: 'claim',
-    })
+      claims: [],
+    }
+    validate(tool, value)
+    // Claiming starts no Attention, so a Claim result never carries a source.
+    expect(validateJsonSchemaValue(tool.output.schema as never, { ...value, source: 'claim' } as never)).not.toEqual([])
   })
 
   it('accepts every Attention result shape, with and without a cause', () => {
@@ -952,7 +998,8 @@ describe('every declared output shape accepts what its tool returns', () => {
 
   it('accepts a Thread start that names its own Attention, and a reply that names none', () => {
     const tool = teamTools().get('team_message')!
-    validate(tool, { kind: 'committed', action: 'start', threadRef: THREAD, messageRef: 'message:1', revision: 12, source: 'thread-author' })
+    validate(tool, { kind: 'committed', action: 'start', threadRef: THREAD, messageRef: 'message:1', revision: 12, following: true, source: 'thread-author' })
+    validate(tool, { kind: 'committed', action: 'start', taskRef: TASK, threadRef: THREAD, messageRef: 'message:1', revision: 12, following: false })
     validate(tool, { kind: 'committed', action: 'reply', threadRef: THREAD, messageRef: 'message:2', revision: 13 })
   })
 })

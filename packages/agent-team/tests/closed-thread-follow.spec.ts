@@ -53,23 +53,28 @@ async function handOver(team: Seeded, task: Awaited<ReturnType<typeof startTask>
 }
 
 describe('following a closed Task Thread', () => {
-  it('returns the Human to the follower set, so a finished Task can still be handed back', async () => {
+  it('lets the accountable return to the follower set, and refuses anyone else', async () => {
     const team = await seed()
     const task = await startTask(team)
     const moved = await handOver(team, task, team.reviewer)
     expect(moved.kind === 'committed' && moved.task.accountable).toBe(team.reviewer)
     await closeTask(team, task)
-    // Closing ends every Attention row, which is what left a closed Thread with no candidate at all. The
-    // follow is the one write a closed Thread still takes besides its own resolution.
+    // Closing ends every Attention row. Version 11 lets only the accountable
+    // follow, closed or not, so the Human is refused and the reviewer can
+    // rejoin the follower set.
     expect(followersOf(team, task)).toEqual([])
-    const followed = await team.ledger.changeAttention({ requestId: requestId('follow'), actor: human, workspaceId: alpha,
-      taskRef: task.taskRef, action: 'follow' })
-    expect(followed.value.receipt.sequence).toBeGreaterThan(0)
-    expect(followersOf(team, task)).toEqual([AGENT_TEAM_HUMAN_MEMBER_ID])
-    // The follower set is the transfer dialog's offer, so the Human is now a target for a finished Task whose
-    // accountable left, and the move lands where the Host says it lands.
+    await expect(team.ledger.changeAttention({ requestId: requestId('human-follow'), actor: human, workspaceId: alpha,
+      taskRef: task.taskRef, action: 'follow' })).rejects.toThrow(/Only the Task's accountable follows its Thread/)
+    const followed = await team.ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha,
+      actor: { kind: 'member', memberId: team.reviewer, handle: 'reviewer' }, taskRef: task.taskRef, action: 'follow' })
+    expect(followed.committed).toBe(true)
+    expect(followersOf(team, task)).toEqual([team.reviewer])
+    // The follower set is the transfer dialog's offer, so the reviewer is now a
+    // target for a finished Task; handing it back makes the Human the new
+    // accountable and therefore a follower again.
     const back = await handOver(team, task, AGENT_TEAM_HUMAN_MEMBER_ID)
     expect(back.kind === 'committed' && back.task.accountable).toBe(AGENT_TEAM_HUMAN_MEMBER_ID)
+    expect(followersOf(team, task)).toEqual([AGENT_TEAM_HUMAN_MEMBER_ID])
     // The record replays from cold: the follow is legal in a closed segment written under this version.
     expect(() => new AgentTeamLedger(team.table).validate()).not.toThrow()
   })
@@ -87,7 +92,7 @@ describe('following a closed Task Thread', () => {
     const team = await seed()
     const task = await startTask(team)
     await closeTask(team, task)
-    await team.ledger.changeAttention({ requestId: requestId('follow'), actor: human, workspaceId: alpha, taskRef: task.taskRef, action: 'follow' })
+    await team.ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef: task.taskRef, action: 'follow', actor: human })
     // A build one rules version behind refuses the storage rather than replaying a transition its own rules
     // reject: the marker is what makes the downgrade loud.
     expect(() => new (AgentTeamLedger)(team.table, { rulesVersion: AGENT_TEAM_RULES_VERSION - 1 }))

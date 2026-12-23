@@ -71,15 +71,34 @@ describe('replaying a rules version 1 ledger', () => {
     expect(storedKinds(pool).slice(-2)).toEqual(['team/member-added', 'team/rules-version-adopted'])
     expect(v2.status().rulesVersion).toBe(AGENT_TEAM_RULES_VERSION)
     expect(() => v2.validate()).not.toThrow()
-    for (const handle of handles) expect(standing(v2, handle, threadRefs), `${handle} after adoption`).toEqual(before[handle])
+    // Adoption to version 11 ends every Task Thread follow a non-accountable
+    // held; the discussion and standup Threads they followed are untouched.
+    for (const handle of handles) {
+      const after = standing(v2, handle, threadRefs)
+      expect(after.attention.slice(1, 3), `${handle} non-Task Attention`).toEqual(before[handle]!.attention.slice(1, 3))
+      expect(after.attention[0], `${handle} task Attention`).toBeUndefined()
+      expect(after.attention[3], `${handle} outsider task Attention`).toBeUndefined()
+      expect(after.projects, `${handle} projects`).toEqual(before[handle]!.projects)
+    }
+    expect(standing(v2, 'alice', threadRefs), 'alice inbox').toEqual(before.alice)
+    expect(standing(v2, 'bob', threadRefs), 'bob inbox').toEqual(before.bob)
+    // Carol's old Task follow is gone, but the direct invitation marker still
+    // reaches her; only the follower-only unread disappears from that item.
+    const carolTask = standing(v2, 'carol', threadRefs).inbox.items
+      .find(item => item.thread.threadRef === threadRef(rulesV1Ledger.task.threadRef))
+    expect(carolTask).toMatchObject({ directCount: 1, unreadCount: 1 })
+    expect(carolTask?.attention).toBeUndefined()
 
-    // The old rules' outcomes stand: authors and explicit recipients follow, `@all` was expanded to the Project roster when written,
-    // the invitation brought carol into the Task Thread, and a mention of a Workspace participant outside the Project reached them.
+    // The old records still validate under their own rules: authors and explicit
+    // recipients followed, `@all` was expanded to the Project roster when written,
+    // the invitation brought carol into the Task Thread, and a mention of a
+    // Workspace participant outside the Project reached them. Version 11 keeps
+    // only non-Task follows from that history.
     const following = (handle: keyof typeof rulesV1Ledger.members) => standing(v2, handle, threadRefs).attention.map(attention => attention !== undefined)
     expect(following('alice')).toEqual([false, true, true, false])
     expect(following('bob')).toEqual([false, true, true, false])
-    expect(following('carol')).toEqual([true, false, true, false])
-    expect(following('dave')).toEqual([false, false, false, true])
+    expect(following('carol')).toEqual([false, false, true, false])
+    expect(following('dave')).toEqual([false, false, false, false])
     expect(standing(v2, 'dave', threadRefs).projects).toEqual([projectRef])
     // Adopted version 9 rules: any Workspace participant sees the Workspace's Projects, so the bystander does too.
     expect(v2.view({ workspaceId: alpha }, bystander.memberId).projects.map(project => project.projectRef)).toEqual([projectRef])
@@ -116,9 +135,13 @@ describe('replaying a rules version 1 ledger', () => {
     expect(storedKinds(pool).filter(kind => kind === 'team/thread-replied')).toHaveLength(2)
     expect(() => v2.validate()).not.toThrow()
     expect(history(v2)).toEqual(['Investigate the regression', '@carol, please look', '@dave, over to you'])
-    expect(standing(v2, 'carol', threadRefs).attention[0]).toMatchObject({ startSequence: rulesV1Ledger.invitation.sequence })
-    for (const handle of handles) expect(standing(v2, handle, threadRefs), `${handle} after adoption`).toEqual(before[handle])
-    expect(standing(v2, 'dave', threadRefs).attention[0]).toBeUndefined()
+    expect(before.carol!.attention[0]).toMatchObject({ startSequence: rulesV1Ledger.invitation.sequence })
+    for (const handle of handles) {
+      const after = standing(v2, handle, threadRefs)
+      expect(after.attention.slice(1, 3), `${handle} non-Task Attention`).toEqual(before[handle]!.attention.slice(1, 3))
+      expect(after.attention[0], `${handle} task Attention`).toBeUndefined()
+      expect(after.attention[3], `${handle} outsider task Attention`).toBeUndefined()
+    }
   })
 
   it('replays a Human promotion of a taskless Thread written under version 1', async () => {

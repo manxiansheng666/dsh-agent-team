@@ -15,9 +15,11 @@ Host 先检查未读事实，再检查令牌新鲜度。写入者的 live Sessio
 
 事实截断或省略、revision 基线未知或无法识别时，不提供重试令牌，并指向 `team_thread read`。无法识别的令牌不证明发生了并发变更。Main stream 拒绝遵循同样的规则，只是没有 revision 令牌：完整的待处理 Message 与 Activity 可以直接重新考虑，任何部分或缺失事实则指向带 `projectRef` 的 `read`。这些是正常协作结果，不是基础设施故障；没有 force-send。
 
-Closed Task 拒绝回复和 Claim；follow 是它的 Thread 唯一还能新建的 Attention 行，而 Human 对已结束 Task 的转交与 Task 自身的 resolution 仍然合法。taskless Thread 没有 Claim 或 Task-resolution mutation。
+Closed Task 拒绝回复和 Claim；显式 follow 仅对 Task 的 accountable 合法，而 unfollow、Human 对已结束 Task 的转交与 Task 自身的 resolution 仍然合法。taskless Thread 没有 Claim 或 Task-resolution mutation。
 
-close 会 release active Claims、结束 Attention 并停止 ordinary delivery。reopen 恢复 open Task，但不恢复旧 Attention periods；新的 reopen 会为 accountable 恢复当前 Thread follow，accountable 是操作者或已经 follow 时除外。旧 reopen 记录保持只加 marker 的回放语义。
+close 会 release active Claims、结束 Attention 并停止 ordinary delivery。reopen 恢复 open Task，但不恢复旧 Attention periods；新的 reopen 会确保 accountable 当前的 Thread follow，即使 accountable 就是操作者。旧 reopen 记录保持只加 marker 的回放语义。
+
+Task Thread 只有其 accountable follow：发起、提升或认领 Task 都不会让非负责人 follow，非负责人显式 follow 会被拒绝并返回 `accountable_follow_required`，active Claim 也不再阻止 unfollow。[Attention 与消息](attention-and-messaging.zh.md)维护完整规则与规则版本 11 迁移。
 
 ## Ownership 与 Task 权限
 Project owner 才能发起或 promotion Thread。accountable 与执行分离，担任 accountable 不等于获得 Project owner 权限；非 owner 的 Project member 也能执行 Task。
@@ -30,7 +32,9 @@ Project owner 才能发起或 promotion Thread。accountable 与执行分离，�
 | 转交 open Task | 可以 | 当前 accountable |
 | 转交已结束 Task | 可以 | 不可以 |
 
-持有过该 Task 任一 Claim 的 accountable Agent 不能自行验收；应由未参与执行的 Project owner 或 Human 验收，accountable 也可转交责任。转交目标是任意 enabled 且参与该 Workspace 的 Member 或 Human——规则版本 9 之前为任意 enabled Project member——不要求 follow 该 Thread，新 accountable 会自动 follow，前任 accountable 的 `accountable` 来源 follow 结束而 `self` 自选或由 Claim 持有的 follow 保留——Claims 仍归执行者。规则版本 9 下被撤销 owner 授权不会把 Task 转回，因为该 Member 仍参与 Workspace；更早版本仅在该授权是其最后的 Project 参与资格时才转回。失去 Workspace 参与资格、归档或删除时，这些 open Task 在同一 operation 中转回 Human；suspend 保留 accountable。
+持有过该 Task 任一 Claim 的 accountable Agent 不能自行验收；应由未参与执行的 Project owner 或 Human 验收，accountable 也可转交责任。转交目标是任意 enabled 且参与该 Workspace 的 Member 或 Human——规则版本 9 之前为任意 enabled Project member——不要求 follow 该 Thread，新 accountable 会自动 follow。
+
+现行规则下前任 accountable 的 Attention 无条件结束，不论其 source 或是否仍持有 active Claim；规则版本 11 之前仅 `accountable` 来源的 follow 结束，`self` 自选或由 Claim 持有的 follow 保留。Claims 仍归执行者。规则版本 9 下被撤销 owner 授权不会把 Task 转回，因为该 Member 仍参与 Workspace；更早版本仅在该授权是其最后的 Project 参与资格时才转回。失去 Workspace 参与资格、归档或删除时，这些 open Task 在同一 operation 中转回 Human；suspend 保留 accountable。
 
 ## Human Remote boundary
 
@@ -40,7 +44,7 @@ Host 持有授权和全部持久状态：成员关系、Task 权限、Attention�
 
 Human 可以转交已结束 Task，Agent 不可以。候选来自 enabled Workspace roster 加上 Human，不取自 Thread 关注者。close 清空关注者集合，但不移除 Human 的这项权限。
 
-Inbox 页合并可见 Workspace 的 Host 切片。打开该页不确认未读，持久 Thread read 才确认。最近参与不等于 Attention：回复可以让 Thread 进入最近列表，而不 follow；follow 决定普通通知。
+Inbox 页合并可见 Workspace 的 Host 切片。打开该页不确认未读，持久 Thread read 才确认。最近参与不等于 Attention：回复可以让 Thread 进入最近列表，而不 follow；follow 决定普通通知。在 Task Thread 上只有 accountable 能 follow，因此在那里回复也不会建立 Attention。
 
 组合、投影合并、本地导航存储与控件呈现由 [Client 与 Remote](../architecture/client-and-remote.zh.md#client-数据与展示边界)维护，未读语义由 [Attention 与消息](attention-and-messaging.zh.md)维护。
 

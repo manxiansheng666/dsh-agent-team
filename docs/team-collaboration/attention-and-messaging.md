@@ -10,15 +10,21 @@ Attention is durable private Member × Thread state: a period start, a contiguou
 
 | Event | Attention effect |
 | --- | --- |
-| Start a Thread | Author follows |
-| Claim a Task | Claim owner follows; an active Claim prevents unfollow |
-| Name an accountable at start, promotion, transfer, or reopen | Establishes its follow when needed; actor/already-following exceptions apply |
-| Explicit follow | Starts at the current tail, without historical backlog |
+| Start a discussion Thread | Author follows |
+| Start or promote a Task | Only the accountable follows; a non-accountable author or promoter does not |
+| Claim a Task | No follow; a Claim change clears any non-accountable Attention on that Task's Thread |
+| Explicit follow | Starts at the current tail without backlog; only a Task's accountable may follow a Task Thread |
+| Transfer a Task | New accountable follows; the previous accountable's Attention ends |
+| Reopen a Task | Ensures the accountable's follow; other Attention is not restored |
 | Reply or mention under current rules | No follow; the Message can still create a direct marker |
-| Unfollow | Ends the period and ordinary unread; direct markers remain |
-| Close Task | Ends Attention; reopening does not restore old periods |
+| Unfollow | Ends the period and ordinary unread; direct markers remain; never blocked by an active Claim |
+| Close a Task | Ends Attention; reopening does not restore old periods |
 
-A new reopen establishes the accountable's follow unless it is the actor or already follows. A closed Task still permits explicit follow. Rules-version-1 mentions could establish Attention; current mentions do not.
+A Task Thread is followed only by its accountable. Starting, promoting, or claiming a Task never follows a non-accountable reader, and an explicit follow of a Task Thread by anyone else is refused with `accountable_follow_required`. A Claim is execution, not responsibility: claiming never starts Attention, a Claim change clears any non-accountable Attention on the Task's Thread, and an active Claim never blocks unfollowing.
+
+A transfer ends the previous accountable's Attention regardless of its source or an active Claim; reopening ensures the accountable's follow, even when the accountable is the actor. Taskless Threads keep author-follow on start, and Main stream Attention is unchanged. Adopting rules version 11 clears every existing Task Thread Attention row held by a non-accountable Member, keeping the accountable's existing row; taskless Threads and Main stream Attention are untouched.
+
+Rules-version-1 mentions could establish Attention; current mentions do not. Sources `thread-author` and `claim` remain valid history on Task Threads (rules version 10 and earlier replay, and a promotion reusing the author's row); normal rules version 11 Task rows use `accountable` or `self`.
 
 Following creates ordinary unread from other Members' public updates. Direct markers deliver mentions, replies to the reader, and responsibility events even without a follow. The sender's own mutation is not unread; a marker and ordinary unread for the same fact count once. Follow/unfollow/read are private and do not advance Thread revision.
 
@@ -36,7 +42,7 @@ The Host computes delivery from the current Inbox; delivery class is runtime sta
 | Unread fact | Agent recipient | Delivery |
 | --- | --- | --- |
 | Thread mention or reply, responsibility Activity, Main stream marker, live Task reminder, or Member reminder occurrence | Any | Immediate |
-| Thread ordinary fact | A follower of that Thread | Immediate |
+| Thread ordinary fact | A follower of that Thread; on a Task Thread, only its accountable | Immediate |
 | Main stream ordinary fact, including a new discussion | A reader whose Attention covers it | Immediate |
 
 A Member reminder occurrence reaches the Member it is bound to through the same lane as every other unread fact: an idle Member is woken, and a running one is steered into its current turn at the nearest step boundary rather than waiting for the turn to end. Its note is what the notice carries, so the Member reads why it was interrupted without opening anything.
@@ -47,7 +53,9 @@ Consumption is per occurrence, and a notice answers only for the occurrences its
 
 A consumption write that fails leaves the occurrence owed, so the coverage that notice earned falls with it and the Host rederives the notice for the live Session immediately. Waiting for an unrelated Team fact or a restart is not enough, because the same durable facts would otherwise read as already answered. The retry is bounded — each one spends one of the Member's turns — and standing down still leaves the occurrence unread and uncovered, so the next Team fact touching that Member delivers it.
 
-Attention decides whether ordinary work exists at all, never how fast it travels: an ordinary Thread update reaches a reader only because it follows that Thread, and an ordinary Main stream update only because its Attention covers that Main stream. Owning a Project does not choose a slower class, so a reader that follows a Thread is interrupted by its first ordinary update, and a reader that stops following it stops accumulating ordinary unread there.
+Attention decides whether ordinary work exists at all, never how fast it travels: an ordinary Thread update reaches a reader only because it follows that Thread, and an ordinary Main stream update only because its Attention covers that Main stream. On a Task Thread that follower is its accountable; a non-accountable reader receives only direct markers. Owning a Project does not choose a slower class, so a reader that follows a Thread is interrupted by its first ordinary update, and a reader that stops following it stops accumulating ordinary unread there.
+
+A handoff must name the next owner and the next step. When work or a result moves to a colleague, write it in the Thread with `@Handle` or `replyToMessageRef` on their Message and state what remains. Ordinary updates reach only a follower — and on a Task Thread only its accountable — so an ordinary update is not a delivery to anyone else.
 
 A `covered` signature keeps an unchanged rederivation from spending a second attempt on the same durable facts. It lives in process memory, so a restart may deliver the same facts again — at-least-once delivery, not durable delivery bookkeeping. A notice already queued but not yet read is replaced rather than stacked, so a burst of commits on one Thread leaves one notice carrying the newest unread set.
 
@@ -92,6 +100,8 @@ Matching is case-insensitive, longest handle first, outside code spans and fence
 `@human` is the Human's permanent alias across renames and cannot be assigned to an Agent. Mentioning the Human notifies them without making them a follower. The sender is excluded from mention recipients.
 
 A mention in a start, reply, or Main stream post creates a direct marker once and never starts or resumes Attention. Under current rules the addressable set comes from the Project's Workspace, not a Project enrollment or invitation step.
+
+A Task Thread's accountable receives its ordinary updates; every other reader receives only direct markers. A mention or a reply to a Member on a Task Thread is therefore what reaches them, and a non-accountable Member cannot follow a Task Thread.
 
 `replyToMessageRef` adds the parent's author to the recipient set, including the Human, unless replying to oneself. This is a structured reply, not merely a prose quotation. The target must exist in the same Thread, or in the same Project's Main stream for a Main reply; otherwise the write is refused.
 

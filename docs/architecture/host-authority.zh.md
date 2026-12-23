@@ -12,7 +12,7 @@
 
 - 所有变更通过 Host 权威提交单条持久化操作；投影、Inbox、工具、Remote 响应与 UI 严格派生自已提交操作，绝不维护并行权威。
 - 只有显式读取提交已读状态。当前 Session 可见性可满足[变更围栏](../team-collaboration/boundaries.zh.md#mutation-fences)并决定[上下文感知展示](../team-collaboration/tools.zh.md#team_thread)（`selectedThroughSequence`），但重放绝不依赖 Session。
-- 重放逐条精确重算期望 Inbox 增量。校验规则通过单调递增的 `team/rules-version-adopted` 标记演进（当前为版本 10，见 `ledger.ts`/`spec.ts`）；各段按其前序标记原样重放、无需数据迁移，旧构建遇到更高版本标记直接拒绝加载。
+- 重放逐条精确重算期望 Inbox 增量。校验规则通过单调递增的 `team/rules-version-adopted` 标记演进（当前为版本 11，见 `ledger.ts`/`spec.ts`）；各段按其前序标记校验，采用版本 11 时会确定性地清理 Task Thread 上非负责人的 Attention 并记录对应的 unfollow observation。旧构建遇到更高版本标记直接拒绝加载。
 
 ### Inbox 增量与回复引用
 
@@ -65,7 +65,7 @@ Member 状态上的 `diagnostic` 仅由运行时派生（不落盘），Host 重
 
 ## Attention 与 Inbox 权威
 
-- Thread Attention 是私有 Member × Thread 状态；Host 是唯一 Inbox 权威。`inbox` 对完整未读队列排序并保留全量计数，但仅对返回行物化预览；`threadObservations` 返回有界观察历史与完整当前关注者集合。
+- Thread Attention 是私有 Member × Thread 状态；Host 是唯一 Inbox 权威。Task Thread 的 Attention 只保留给其 accountable；采用新版本、转交与 Claim 变更会清理非负责人行。`inbox` 对完整未读队列排序并保留全量计数，但仅对返回行物化预览；`threadObservations` 返回有界观察历史与完整当前关注者集合。
 
 ## Session 策略与上下文压力
 

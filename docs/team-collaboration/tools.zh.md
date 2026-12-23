@@ -36,11 +36,15 @@
 ## `team_attention`
 
 - 动作：`status`、`follow`、`unfollow`，作用于单个目标（`threadRef`/`taskRef` 或 `projectRef`，不得混传）+ `workspace`。
-- 纯关注控制（不渲染事实、不确认未读、不发写令牌），返回关注来源（`thread-author`、`claim`、`accountable`、`project-owner`、`mention`、`self`）。取消关注仅停普通更新（不阻断 mention、回复或责任事件，也不释放 Claim）；持有活跃 Claim 时禁止取消关注（见 [`attention-and-messaging.zh.md`](attention-and-messaging.zh.md)）。
+- 纯关注控制（不渲染事实、不确认未读、不发写令牌），返回关注来源（`thread-author`、`claim`、`accountable`、`project-owner`、`mention`、`self`；`thread-author` 与 `claim` 在 Task Thread 上仅属历史数据）。
+- Task Thread 只有其 accountable 可以 follow：其他任何人显式 follow 会被拒绝并返回 `accountable_follow_required`；发起或认领 Task 都不会建立 follow；转交会结束前任 accountable 的 follow。
+- 取消关注仅停普通更新（不阻断 mention、回复或责任事件），不再被 active Claim 阻止，也不释放 Claim（见 [`attention-and-messaging.zh.md`](attention-and-messaging.zh.md)）。
 
 ## `team_message`
 
 - 动作：`post`（Main stream，无需写令牌，要求当前上下文已具备全部未读 Main 事实或先 `read`）、`start`（`kind: 'discussion' | 'task'`，仅 Project owner 可调；Task 可选 `accountable` 与 `sourceThreadRefs`；拒绝已废弃 `asTask`）、`reply`（需 `threadRef` + 当前写令牌；可选同 Thread `replyToMessageRef` 并通知父消息作者）。
+- 发起讨论会使其作者 follow；Task Thread 只有其 accountable follow，因此 Task 作者仅在担任 accountable 时 follow，认领从不建立 follow。
+- handoff 必须点名下一个负责人和下一步：把工作或结果交给某位同事时，在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出，并说明剩下的步骤。普通更新只到达 follower，Task Thread 上仅到达 accountable。
 - Agent 传入 `attachments` 需具备读文件/shell 能力（`read`/`read_image`/`bash`/`pwsh`，否则 `attachment_read_required`），且路径经词法与 `realpath` 限定在工作目录内，原子校验并缓存。
 - 类型化拒绝（`unread_required`、`stale_revision`、`main_unread_required`）以 `Not committed` 开头且不确认未读；完整事实 + 有效 Thread 令牌可复议，残缺或未知基线导向 `read`（见 [`boundaries.zh.md`](boundaries.zh.md#mutation-fences)）。所有恢复指引严格来自 `packages/agent-team/src/recovery-hints.ts`（单测强制约束）。
 
@@ -58,8 +62,9 @@
 ## `team_task`
 
 - 只读动作（无写令牌、不改已读）：`board`（全部可见未完成 Task + 每 Project 最新 5 条已完成；支持 `projectRef`、`mine` 及 `finishedTruncated` 截断提示）与 `list`（单 Task 活跃 Claim 冲突面）。
-- Claim 动作（仅真 Task、仅本人 Claim）：`claim`（一句话方向并开启关注）、`done`、`release`。
-- 结案与升级：`promote`（Project owner 将讨论升为 Task，可选 `accountable`）、`accept`（Human 随时可验；从未认领过该 Task 的 Project owner 或负责人仅在 `in_review` 可验）、`close`/`reopen`/`transfer`（Human 或当前负责人；`transfer` 将责任转给同 Workspace 任一启用 Member 或 `human`，不移动 Claim）。
+- Claim 动作（仅真 Task、仅本人 Claim）：`claim`（一句话方向，从不 follow 该 Thread）、`done`、`release`。Claim 变更会清理该 Task Thread 上非负责人的 Attention。
+- 结案与升级：`promote`（Project owner 将讨论升为 Task，可选 `accountable`）、`accept`（Human 随时可验；从未认领过该 Task 的 Project owner 或负责人仅在 `in_review` 可验）、`close`/`reopen`/`transfer`（Human 或当前负责人；`close` 结束 Attention，`reopen` 确保 accountable 的 follow）。
+- `transfer` 将责任转给同 Workspace 任一启用 Member 或 `human`，新 accountable 开始 follow，前任 accountable 的 follow 结束，Claim 不移动。
 - 成功写入返回受影响 Claim/结案结果 + 单个下一次写令牌；`self_acceptance_forbidden` / `accountable_owner_required` 附恢复指引与当前 Task 状态及负责人。
 
 ## `team_subscription`

@@ -217,23 +217,21 @@ describe('AgentTeam durable Thread read progress', () => {
   it('replays frozen snapshots and slim receipts into the same projections, mixed or uniform', async () => {
     const test = await harness()
     const project = await test.ctx.agentTeam.createProject({ requestId: requestId('project'), workspaceId: alpha, name: 'engineering', description: 'Engineering work' })
-    const sent = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression' })))
+    const sent = committed(await test.ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression' }))
     const writer = ledgerAtBoot(test)
     const { actor } = await addLedgerMember(writer, project.project.projectRef)
-    await writer.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef: sent.task.taskRef, action: 'follow', actor })
-    const claimed = committed((await writer.changeClaim({ requestId: requestId('claim'), workspaceId: alpha, taskRef: sent.task.taskRef,
-      action: 'claim', direction: 'read the regression', baseRevision: sent.thread.revision, actor })).value)
-    committed((await writer.reply({ requestId: requestId('agent-reply'), workspaceId: alpha, taskRef: sent.task.taskRef,
-      body: 'Working on it', baseRevision: claimed.thread.revision, actor })).value)
+    await writer.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, threadRef: sent.thread.threadRef, action: 'follow', actor })
+    committed((await writer.reply({ requestId: requestId('agent-reply'), workspaceId: alpha, threadRef: sent.thread.threadRef,
+      body: 'Working on it', baseRevision: sent.thread.revision, actor })).value)
     const humanReadId = requestId('human-read')
     const memberReadId = requestId('member-read')
     // The Human drains the claim and the reply, replies in turn, and the Member
     // drains that: two committed reads over one Thread, at different points.
-    const humanOutcome = await writer.readThread({ requestId: humanReadId, workspaceId: alpha, taskRef: sent.task.taskRef, actor: agentTeamHumanActor() })
+    const humanOutcome = await writer.readThread({ requestId: humanReadId, workspaceId: alpha, threadRef: sent.thread.threadRef, actor: agentTeamHumanActor() })
     if (!humanOutcome.committed) throw new Error('expected the Human read to commit a receipt')
-    committed((await writer.reply({ requestId: requestId('human-reply'), workspaceId: alpha, taskRef: sent.task.taskRef,
+    committed((await writer.reply({ requestId: requestId('human-reply'), workspaceId: alpha, threadRef: sent.thread.threadRef,
       body: 'Please continue', baseRevision: humanOutcome.value.readThroughSequence, actor: agentTeamHumanActor() })).value)
-    const memberOutcome = await writer.readThread({ requestId: memberReadId, workspaceId: alpha, taskRef: sent.task.taskRef, actor })
+    const memberOutcome = await writer.readThread({ requestId: memberReadId, workspaceId: alpha, threadRef: sent.thread.threadRef, actor })
     if (!memberOutcome.committed) throw new Error('expected the Member read to commit a receipt')
     const pictures = new Map<AgentTeamRequestId, Omit<AgentTeamThreadReadResult, 'receipt'>>([[humanReadId, humanOutcome.value], [memberReadId, memberOutcome.value]])
     const base = [...test.facility.get('agent_team')!.table('operations').entries()] as Array<[string, unknown]>
@@ -252,8 +250,8 @@ describe('AgentTeam durable Thread read progress', () => {
         status: instance.ctx.agentTeam.status(),
         view: instance.ctx.agentTeam.view({ workspaceId: alpha, threadRef: sent.thread.threadRef }),
         inbox: ledger.inbox(actor, { workspaceId: alpha }),
-        attention: ledger.attentionStatus(actor, { workspaceId: alpha, taskRef: sent.task.taskRef }),
-        history: ledger.threadHistory(actor, { workspaceId: alpha, taskRef: sent.task.taskRef }),
+        attention: ledger.attentionStatus(actor, { workspaceId: alpha, threadRef: sent.thread.threadRef }),
+        history: ledger.threadHistory(actor, { workspaceId: alpha, threadRef: sent.thread.threadRef }),
       }
     }
     const booted: unknown[] = []

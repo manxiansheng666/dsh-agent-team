@@ -16,8 +16,10 @@ async function discussion(kind: 'discussion' | 'task' = 'discussion') {
     workspaceId: test.workspaceId, projectRef: project.project.projectRef,
     body: 'Windows installation investigation. '.repeat(4) + 'Keep paths containing spaces in the reproduction.' })
   if (started.kind !== 'committed') throw new Error('setup failed')
-  await test.ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('follow'),
-    workspaceId: test.workspaceId, threadRef: started.thread.threadRef, action: 'follow' })
+  if (kind === 'discussion') {
+    await test.ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('follow'),
+      workspaceId: test.workspaceId, threadRef: started.thread.threadRef, action: 'follow' })
+  }
   let revision = started.thread.revision
   async function reply(body: string) {
     const before = adapter.requests.length
@@ -128,24 +130,26 @@ describe('Thread read uses the current Session context', () => {
     const peer = await ctx.agentTeam.addMember({ requestId: requestId('peer'), workspaceId,
       handle: 'packager', description: 'Builds the signed package', presetId: 'team-member', projectRefs: [projectRef], model: { provider: 'mock', model: 'mock' }})
     const peerAgent = ctx.agents.get(peer.status.member.sessionId)!
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('pause-follow'), workspaceId, threadRef, action: 'unfollow' })
     const peerRead = await ctx.agentTeam.readThreadForAgent(peerAgent, { requestId: requestId('peer-read'), workspaceId, threadRef })
     const peerClaim = await ctx.agentTeam.changeClaimForAgent(peerAgent, { requestId: requestId('peer-claim'), workspaceId,
       taskRef: taskRef!, action: 'claim', direction: 'Build the signed release package', baseRevision: peerRead.thread.revision })
     if (peerClaim.kind !== 'committed') throw new Error('peer Claim failed')
     await ctx.agentTeam.suspendMember({ requestId: requestId('pause-peer'), memberId: peer.status.member.memberId })
-    await ctx.agentTeam.changeAttentionForAgent(agent, { requestId: requestId('resume-follow'), workspaceId, threadRef, action: 'follow' })
     await ctx.agentTeam.readThread({ requestId: requestId('human-read-claim'), workspaceId, threadRef })
     adapter.enqueue(textResponse('Checking current work.'))
     const update = await ctx.agentTeam.reply({ requestId: requestId('package-check'), workspaceId, threadRef,
-      body: 'Verify installation from the signed package, not the source checkout.', baseRevision: peerClaim.thread.revision })
+      body: '@builder Verify installation from the signed package, not the source checkout.', baseRevision: peerClaim.thread.revision })
     if (update.kind !== 'committed') throw new Error('ordinary update failed')
     await waitFor(() => adapter.requests.length > 0 ? true : undefined)
     await agent.whenIdle()
+    const wake = JSON.stringify(adapter.requests[0]!.messages)
     const context = await read()
     expect(context).toContain(anchor.body)
     expect(context).toContain(taskRef)
-    expect(context).toContain('Verify installation from the signed package')
+    // The direct mention already put the update on the Member's Session
+    // surface, so the read acknowledges it by identity instead of repeating it.
+    expect(wake).toContain('Verify installation from the signed package')
+    expect(context).toContain('body already in current context; omitted')
     expect(context).toContain('Build the signed release package')
     expect(context).toContain(peerClaim.claim.claimRef)
     const token = Number(/Next write — baseRevision: (\d+)/.exec(context)?.[1])

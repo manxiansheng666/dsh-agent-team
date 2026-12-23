@@ -54,6 +54,10 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
     sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable or the Human does this${taskRef === undefined ? '' : ` (${taskRef})`} — ask them in the Thread, or, when you are the accountable, use team_task transfer first.`,
   },
   {
+    kind: 'accountable_follow_required',
+    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable follows its Thread${taskRef === undefined ? '' : ` (${taskRef})`} — ask the accountable to mention or reply to you in the Thread when your attention is needed.`,
+  },
+  {
     kind: 'self_acceptance_forbidden',
     sentence: ({ taskRef }: RecoveryContext) => `An Agent who held any Claim on${taskRef === undefined ? ' this Task' : ` ${taskRef}`} cannot accept it — if you are the accountable, use team_task transfer to give an uninvolved member responsibility for acceptance; otherwise ask the accountable or the Human in the Thread to arrange verification.`,
   },
