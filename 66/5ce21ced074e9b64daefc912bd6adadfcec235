@@ -1,0 +1,52 @@
+CHANGELOG.md
+  h_6325129ab49717 7-10
+cordis.patch.yml
+  h_6325129ab49717 303
+docs/architecture/host-authority.md
+  h_6325129ab49717 113
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 113
+docs/architecture/package-ownership.md
+  h_6325129ab49717 39-40,45
+docs/architecture/package-ownership.zh.md
+  h_6325129ab49717 39-40,45
+docs/architecture/tools-and-preset.md
+  h_6325129ab49717 39-41,53,61
+docs/architecture/tools-and-preset.zh.md
+  h_6325129ab49717 39-41,53,61
+packages/agent-team/src/host-row-settings.ts
+  h_6325129ab49717 19-21,49-50,115-158,171-172,176,190-191,245-252
+packages/agent-team/src/index.ts
+  h_6325129ab49717 45-46,336-343,345-349,989-1008,1387-1388
+packages/agent-team/src/manager-host-skills.ts
+  h_6325129ab49717 1-262
+packages/agent-team/src/manager-session.ts
+  h_6325129ab49717 26-29,77-80,87,434,476-477,479,484-488,490-499,598,602-612,615-623
+packages/agent-team/src/manager-tool-grants.ts
+  h_6325129ab49717 1-136
+packages/agent-team/src/manager-tool-policy.ts
+  h_6325129ab49717 4-7,15,17-23,25,47-48,53,57-61,64-67,78-79,95-172,177-215,222,224-225
+packages/agent-team/tests/host-row-settings.spec.ts
+  h_6325129ab49717 1-75
+packages/agent-team/tests/manager-host-skills.spec.ts
+  h_6325129ab49717 1-345
+packages/agent-team/tests/manager-skills.spec.ts
+  h_6325129ab49717 38-42,58,195-213
+packages/agent-team/tests/manager-tool-grants.spec.ts
+  h_6325129ab49717 1-108
+packages/agent-team/tests/manager-tool-policy.spec.ts
+  h_6325129ab49717 1-201
+packages/agent-team/tests/shipping.spec.ts
+  h_6325129ab49717 256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "665ce21ced074e9b64daefc912bd6adadfcec235",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
