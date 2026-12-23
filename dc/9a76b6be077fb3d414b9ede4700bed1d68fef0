@@ -1,0 +1,28 @@
+CHANGELOG.md
+  h_6325129ab49717 9
+cordis.patch.yml
+  h_6325129ab49717 39
+docs/architecture/host-authority.md
+  h_6325129ab49717 31-32
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 31-32
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 62
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 62
+packages/agent-team/src/member-reply-relay.ts
+  h_6325129ab49717 3,22-26,30
+packages/agent-team/tests/member-reply-relay.spec.ts
+  h_6325129ab49717 5,86,99-104,106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dc9a76b6be077fb3d414b9ede4700bed1d68fef0",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
