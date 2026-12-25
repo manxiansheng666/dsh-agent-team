@@ -65,6 +65,12 @@ describe('team_message start passes Task accountability through', () => {
 })
 
 describe('team_task transfer', () => {
+  it('names the baseRevision parameter when a Task write omits the token', async () => {
+    const host = fakeHost()
+    await expect(call(teamTools().get('team_task')!, { action: 'done', taskRef: TASK, claimRef: 'claim:x' }, host))
+      .rejects.toThrow(/baseRevision/)
+  })
+
   it('sends target and the write token to the Host and reports the responsibility change', async () => {
     const host = fakeHost()
     const result = await call(teamTools().get('team_task')!, { action: 'transfer', taskRef: TASK, target: REVIEWER, baseRevision: 9100 }, host)

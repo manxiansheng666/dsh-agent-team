@@ -119,7 +119,7 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'missing_write_token',
-    sentence: () => 'Copy a next-write token from a fully drained team_thread read, your own last committed mutation, or a complete Thread rejection that explicitly provides one; reconsider the facts before writing.',
+    sentence: () => 'Copy the baseRevision value from a fully drained team_thread read, your own last committed mutation, or a complete Thread rejection that explicitly provides one, and pass it in the call\'s baseRevision parameter; reading it is not passing it. Reconsider the facts before writing.',
   },
   {
     kind: 'start_requires_project',

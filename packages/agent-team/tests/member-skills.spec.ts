@@ -224,7 +224,7 @@ describe('Agent Team member-private skills', () => {
     expect(domain?.description).toContain('never current state')
     const loaded = await skillRegistryFor(ctx, agent).get('team-domain-model', { scope: agent as never })
     expect(loaded?.content).toContain('## Rejections and recovery')
-    expect(loaded?.content).toContain('Body `@Handle` is display-only and never notifies')
+    expect(loaded?.content).toContain('Body `@Handle` never notifies; use `notify`')
     expect(loaded?.content).not.toContain('| `@Handle` in the body |')
   })
 

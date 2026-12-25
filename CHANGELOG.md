@@ -28,6 +28,8 @@ All notable changes to this project are documented in this file. The format foll
 
 **Fixed**
 
+- Clarifies missing-write-token errors and Team guidance: name the `baseRevision` parameter, state that reading a token is not passing it, and remind Members to use `team_message reply` with `threadRef` for Thread replies rather than `post`.
+
 **Other**
 
 - Certified against DSH `0.3.0-rc.2` and widened `engines.dsh` and all 56 `@deepseek-ai/dsh-*` peer ranges from `>=0.3.0-rc.1 <0.3.0-rc.2` to `>=0.3.0-rc.1 <0.3.1`.
