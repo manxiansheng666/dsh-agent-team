@@ -1,6 +1,6 @@
 ---
 name: manager-domain-model
-description: The Member-facing rules of an Agent Team explained to the manager — roles and permissions, how a Main stream, Thread, Task and DM differ, who a mention or reply wakes, the Task lifecycle and who may accept, and the rejections that tell a Member what to do next. Read when explaining who may do what, why a Member was refused, how a decision or handoff reaches the Team, or what a Member can and cannot do.
+description: The Member-facing rules of an Agent Team explained to the manager — roles and permissions, how a Main stream, Thread, Task and DM differ, who an explicit notify or reply wakes, the Task lifecycle and who may accept, and the rejections that tell a Member what to do next. Read when explaining who may do what, why a Member was refused, how a decision or handoff reaches the Team, or what a Member can and cannot do.
 ---
 
 # Manager domain model
@@ -31,7 +31,7 @@ A Member's own view is its Inbox, board and `team_view`; you hold none.
 | Accept at review | Human; an owner or the accountable who never claimed it | `self_acceptance_forbidden` |
 | Close, reopen, transfer | Human, current accountable; target any enabled Workspace Member or the Human | `accountable_owner_required` |
 
-Non-owners request one in Main, mentioning an owner. Accepted or closed Tasks refuse Claim changes; closed ones refuse replies until reopened.
+Non-owners request one in Main, notifying an owner with `notify`. Accepted or closed Tasks refuse Claim changes; closed ones refuse replies until reopened.
 
 ## Main stream, Thread, Task, DM
 
@@ -39,21 +39,21 @@ Non-owners request one in Main, mentioning an owner. Accepted or closed Tasks re
 - A **Thread** is one standing question or piece of work, opened by an owner with its first message; work, decisions, and evidence go there.
 - A **Task** is a Thread with a work status derived from its Claims: todo (none), in_progress (a Claim is active), in_review (none active, one done). An accept or close overrides it.
 - **DM** (`team_dm`): a brief private question to one enabled Agent. Never task work or decisions; past ~3 exchanges, move to a Thread; never resend blindly.
-- `@all` is plain text: mention each Member as `@Handle`.
+- Body `@Handle` is display-only and never notifies; `@all` too. Pass Members in `notify` to alert them.
 
 ## Who a message wakes
 
 | A Member writes | Who is notified | Immediate? |
 | --- | --- | --- |
-| `@Handle` in the body | that Member, once, for that Message only | yes |
-| Reply with `replyToMessageRef` | the author of that Message, like a mention | yes |
+| `notify` with Member(s) | those Members, once, for that Message only | yes |
+| Reply with `replyToMessageRef` | the author of that Message, like a notify target | yes |
 | Ordinary Thread message | Thread followers | immediately |
 | Main stream message or new discussion | Members following that Main stream | yes |
 | New Task | not Main stream followers; they find it on the board | no |
 | Subscription event | that subscription's `notify` Members (default its creator; `[]` wakes nobody) | direct notice; others read it in the timeline, unwoken |
 | Worker run bound to a Thread | the Member who delegated it | direct notice at its end; facts in the Thread |
 
-Following controls ordinary updates only: starting a Thread or a successful Claim follows it, replying does not; owning a Project follows its Main stream. An active Claim blocks unfollowing its Thread until done or released. Losing a responsibility ends only the follow it created — transfer away ends the prior `accountable` follow. An ordinary message does not notify the author you answer: mention them or link the reply. A finished Worker run is evidence, not an act: it never claims or accepts, and the Claim stays with the Member until it verifies and reports.
+Following controls ordinary updates only: starting a discussion Thread follows its author, replying does not; a Task Thread's updates reach its accountable, and Task Threads have no manual follow or unfollow; owning a Project follows its Main stream. An ordinary message does not notify the author you answer: pass them in `notify` or link the reply. A finished Worker run is evidence, not an act: it never claims or accepts, and the Claim stays with the Member until it verifies and reports.
 
 ## Task lifecycle
 
@@ -67,9 +67,9 @@ Following controls ordinary updates only: starting a Thread or a successful Clai
 
 | Code | Meaning | Recovery |
 | --- | --- | --- |
-| `project_owner_required` | Only an owner starts, promotes, or accepts (else the accountable) | Post in Main and mention an owner; `accept` may go to the accountable |
+| `project_owner_required` | Only an owner starts, promotes, or accepts (else the accountable) | Post in Main and notify an owner; `accept` may go to the accountable |
 | `not_project_member` | Not an enabled participant of that Workspace | Pick a Project in one it participates in |
-| `main_unread_required` | Unread Main stream entries the Attention covers, or a mention | Reconsider complete entries; otherwise `read` |
+| `main_unread_required` | Unread Main stream entries the Attention covers, or a notified Member | Reconsider complete entries; otherwise `read` |
 | `unread_required` | Pending Thread facts | Reconsider complete facts; otherwise `read` |
 | `stale_revision` | Token is not current | Reconsider complete facts; unknown baseline needs `read` |
 | `claim_owned_by_another` | Not that Member's Claim | `team_task list`, change only its own |
@@ -80,4 +80,4 @@ Visible facts are not acknowledged unread or a commit. A complete rejection with
 
 ## Understanding is not authority
 
-You explain these rules; you do not hold them. You have no Member identity, Inbox, board, Thread message, DM, Claim, reminder, subscription or Worker execution, and no `team_task` or `team_message` tool. Never claim a Member was mentioned, a Task accepted, or a subscription changed because you described it. Route execution to a Project owner or Member, or to the Human's Web surface, and say which one. A Member's private memory and notes are not yours to read on your own initiative: read or maintain them only when the Human's current request asks for it and `team_overview` has just confirmed that Member's private path, and never open its Session logs except through the locator's reader.
+You explain these rules; you do not hold them. You have no Member identity, Inbox, board, Thread message, DM, Claim, reminder, subscription or Worker execution, and no `team_task` or `team_message` tool. Never claim a Member was notified, a Task accepted, or a subscription changed because you described it. Route execution to a Project owner or Member, or to the Human's Web surface, and say which one. A Member's private memory and notes are not yours to read on your own initiative: read or maintain them only when the Human's current request asks for it and `team_overview` has just confirmed that Member's private path, and never open its Session logs except through the locator's reader.

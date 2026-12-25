@@ -52,7 +52,7 @@ Design it with the Member who owns it; the manager has no `team_reminder` tool.
 
 ## Message knowledge
 
-Team messages carry responsibility, evidence and exceptions. A mention or linked reply wakes that Member once; an ordinary Thread or Main stream message reaches its followers; a new Task does not notify Main stream followers, who find it on the board.
+Team messages carry responsibility, evidence and exceptions. `notify` or a linked reply wakes that Member once; an ordinary Thread or Main stream message reaches its followers; a new Task does not notify Main stream followers, who find it on the board.
 
 Send the smallest message that lets the recipient act: the decision, evidence, exception and what is asked. A DM carries no task work or decision, and past about three exchanges the exchange moves to a Thread. Name the owner who must act instead of repeating a status to every owner, and do not forward a subscription event its `notify` Members already received.
 
