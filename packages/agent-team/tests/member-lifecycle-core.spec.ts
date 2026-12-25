@@ -1086,7 +1086,7 @@ describe('Agent Team Member lifecycle', () => {
     expect(ctx.agentTeam.threadHistory({ workspaceId, threadRef: shotThreadRef as never }).facts.some(fact => fact.kind === 'message' && fact.message?.body === 'Never committed')).toBe(false)
 
     const agentStarted = await call('team_message', { action: 'start', projectRef: project.project.projectRef,
-      body: 'Agent-created task for @human' })
+      body: 'Agent-created task for @human', notify: ['human'] })
     expect(agentStarted).toMatchObject({ kind: 'committed' })
     expect(ctx.agentTeam.inbox({ workspaceId })).toMatchObject({ totalDirectCount: 1,
       items: [expect.objectContaining({ directCount: 1 })] })
@@ -1095,7 +1095,7 @@ describe('Agent Team Member lifecycle', () => {
     expect(await call('team_attention', { action: 'status', threadRef: agentStarted.threadRef })).toMatchObject({ kind: 'status', following: true })
 
     const enrolled = await call('team_message', { action: 'start', projectRef: project.project.projectRef,
-      body: 'Agent-led task for @reviewer' })
+      body: 'Agent-led task for @reviewer', notify: ['reviewer'] })
     expect(enrolled).toMatchObject({ kind: 'committed', threadRef: expect.any(String) })
     const enrolledThreadRef = (enrolled as { threadRef: string }).threadRef
     const reviewerAgent = ctx.agents.get(reviewer.status.member.sessionId)!
@@ -1142,7 +1142,7 @@ describe('Agent Team Member lifecycle', () => {
 
     // A reply naming a Project Member who has never taken part in this Thread
     // delivers a notice to them without making them follow it.
-    const dropped = await call('team_message', { action: 'reply', taskRef: started.task!.taskRef, body: '@reviewer, please look', baseRevision: reply.revision })
+    const dropped = await call('team_message', { action: 'reply', taskRef: started.task!.taskRef, body: '@reviewer, please look', notify: ['reviewer'], baseRevision: reply.revision })
     expect(dropped).toMatchObject({ kind: 'committed', taskRef: started.task!.taskRef, threadRef: started.thread.threadRef })
     expect(dropped.undeliveredMentions).toBeUndefined()
     expect(ctx.agentTeam.inboxForAgent(reviewerAgent, { workspaceId }).items.map(item => item.thread.threadRef).sort()).toEqual([enrolledThreadRef, started.thread.threadRef].sort())
@@ -1454,7 +1454,7 @@ describe('Agent Team Member lifecycle', () => {
     }
 
     const started = await call('team_message', { action: 'start', projectRef: project.project.projectRef,
-      body: '@peer please verify the export path' })
+      body: '@peer please verify the export path', notify: ['peer'] })
     expect(started).toMatchObject({ kind: 'committed' })
 
     expect(ctx.agentTeam.inboxForAgent(peerAgent, { workspaceId })).toMatchObject({ totalUnreadCount: 1, totalDirectCount: 1,

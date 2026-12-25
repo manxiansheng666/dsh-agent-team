@@ -82,9 +82,8 @@ describe('Team conversation surfaces', () => {
     fireEvent.click(b.view.getByRole('button', { name: '发送' }))
     expect(await b.view.findByText('human thread reply')).toBeTruthy()
     expect(b.reply.mock.calls[0]![0].requestId).toBe(b.reply.mock.calls[1]![0].requestId)
-    // A hand-typed @ lands on any enabled Workspace Member under rules v9, so
-    // the optimistic row chipifies it even when the name never joined this
-    // Project's historical membership list.
+    // Body @ is display-only in the new protocol; only an explicit notify set
+    // chipifies, so a hand-typed body @ leaves the optimistic row literal.
     fireEvent.change(b.view.getByRole('textbox', { name: '消息内容' }), { target: { value: '看一下 @builder' } })
     fireEvent.click(b.view.getByRole('button', { name: '发送' }))
     const optimisticRow = await waitFor(() => {
@@ -92,7 +91,7 @@ describe('Team conversation surfaces', () => {
       expect(row).toBeTruthy()
       return row!
     })
-    expect(optimisticRow.querySelector('[class*="mention"]')?.textContent).toContain('builder')
+    expect(optimisticRow.querySelector('[class*="mention"]')).toBeNull()
     fireEvent.click(b.view.getByRole('button', { name: '关闭任务' }))
     // The closed Thread swaps the composer for an explanatory notice with the reopen action.
     expect(await b.view.findByRole('button', { name: '重新打开' })).toBeTruthy()
@@ -287,7 +286,7 @@ describe('Team conversation surfaces', () => {
     expect(b.view.container.querySelector('[data-team-notify]')).toBeNull()
   })
 
-  it('previews a hand-typed mention without turning it into an explicit recipient', async () => {
+  it('does not turn hand-typed @ text into a notification', async () => {
     const b = await runtimeWithTeam()
     fireEvent.click(b.view.getByRole('button', { name: '团队' }))
     fireEvent.click(await b.view.findByRole('button', { name: '新建项目' }))
@@ -297,19 +296,18 @@ describe('Team conversation surfaces', () => {
     expect(await b.view.findByRole('heading', { name: '# review' })).toBeTruthy()
     const input = await b.view.findByRole('textbox', { name: '消息内容' }) as HTMLTextAreaElement
 
-    // No pick from the mention menu: the row still reports the name the Host
-    // will resolve out of the body, and drops it when the text loses the name.
+    // No pick from the mention menu: the body stays literal and nothing is
+    // previewed as notified, even when the text spells a valid handle.
     fireEvent.change(input, { target: { value: '请 @builder 看一下' } })
-    await waitFor(() => expect(b.view.getByText(/将通知/).textContent).toContain('@builder'))
+    await waitFor(() => expect(b.view.queryByText(/将通知/)).toBeNull())
     fireEvent.change(input, { target: { value: '请看一下' } })
     await waitFor(() => expect(b.view.queryByText(/将通知/)).toBeNull())
 
-    // The Host owns body resolution: the payload carries the body alone, and a
-    // name the Project cannot reach is prose, not a target.
+    // The payload carries an explicit empty notify set; the body @ is prose.
     fireEvent.change(input, { target: { value: '请 @builder 看一下' } })
     fireEvent.click(b.view.getByRole('button', { name: '发送' }))
     await waitFor(() => expect(b.postMainMessage).toHaveBeenLastCalledWith(expect.objectContaining({
-      body: '请 @builder 看一下',
+      body: '请 @builder 看一下', notify: [],
     })))
   })
 

@@ -36,7 +36,7 @@ The opt-in chat style (Settings → Team) wraps each Message in its own bubble a
 
 Start with `TeamMainStream.tsx` and `TeamThreadStartControls.tsx` for send modes. See the [send retry tests](../../packages/client-agent-team/tests/team-send-retry.client.spec.tsx) for request reuse and recovery.
 
-The textarea grows to 336px, autofocuses without moving the timeline, sends on Enter, and inserts a newline on Shift+Enter. IME composition suppresses send. During submit it stays focused and read-only; buttons do not steal focus. Replies do not require a second confirmation; the Host resolves and delivers mentions from the submitted body.
+The textarea grows to 336px, autofocuses without moving the timeline, sends on Enter, and inserts a newline on Shift+Enter. IME composition suppresses send. During submit it stays focused and read-only; buttons do not steal focus. Replies do not require a second confirmation; the composer sends the explicit `notify` set (or quote author) and the Host delivers only that set, never body `@` text.
 
 The mention popup is an upward `role="listbox"` associated through `aria-controls`, `aria-activedescendant`, and `aria-expanded`; arrows cycle, Tab/Enter accept, Escape closes, and outside dismissal/max height use public hooks. The highlighted row is kept inside the scrollable popup (`scrollIntoView` with `block: 'nearest'`), so long rosters never hide the keyboard selection.
 
@@ -44,15 +44,15 @@ The popup opens exactly where delivery reads a call (`startsMentionAt`): `@` may
 
 The popup paints the shared translucent menu surface, so it takes the shipped frosted recipe instead of an opaque fill: the menu token under `--dsw-menu-backdrop-filter`, with the elevation stroke and prominent shadow. DSH 0.1.7 made that token translucent without renaming it, so an opaque popup over the conversation stopped reading while every existence check stayed green. The composer card follows the same 0.1.7 surface language: no layout border, an l2 elevation hairline, and the soft elevation tier.
 
-The popup offers every Workspace participant a mention can address: lifecycle ends eligibility, never presence, so an offline Member still reads a durable mention on return. Rows group by relation on `data-mention-group` — Project owners, this Thread's followers, the Members the Workspace roster names (rules version 9 makes a Project's catalog roster the Workspace, not per-Project membership), then whatever sits outside it. A mention enrolls nobody: it delivers one direct marker to any enabled Workspace participant, so the last group names no joining.
+The popup offers every Workspace participant `notify` can address: lifecycle ends eligibility, never presence, so an offline Member still reads a durable notification on return. Rows group by relation on `data-mention-group` — Project owners, this Thread's followers, the Members the Workspace roster names (rules version 9 makes a Project's catalog roster the Workspace, not per-Project membership), then whatever sits outside it. A notify target enrolls nobody: it delivers one direct marker to any enabled Workspace participant, so the last group names no joining.
 
 On a Thread the follower set comes from the Human-only `threadObservations` read (first paint plus every thread-scope wake); a Project send has no follow set, so it groups owners and the rest of the Workspace.
 
-Every candidate stays pickable, and within a group the order is online first, then handle, so the order no longer drifts with arrival. Neither composer offers `@all`; typing it sends plain text without expanding recipients. Accepted text places the caret precisely; deleting mention text shrinks the notified set.
+Every candidate stays pickable, and within a group the order is online first, then handle, so the order no longer drifts with arrival. Neither composer offers `@all`; typing it sends plain text without expanding recipients. Accepted text places the caret precisely; deleting a picked mention's handle shrinks the notified set.
 
 The `other` group carries the weight: its name drops to the secondary label alias through `data-mention-inside`. The group headings carry the structural difference colour cannot — owner, follow, the rest — so a Member outside this Thread is named by its heading rather than dimmed. Below 600px the description is dropped and the grouping stays.
 
-A quiet recipient notice shows who will be notified: the `@Handle` names typed into the body (`mentionedMemberIds`, matched on the Host's own case-insensitive ASCII word boundaries), plus the quoted Message's author on a reply. The body is the sole delivery authority — no explicit recipient list travels with the request — so the notice and the send read the same set.
+A quiet recipient notice shows who will be notified: the Members explicitly picked from the composer's @ suggestion list for this draft (stored as the draft's `notify` set, reconciled so deleted handles drop out), plus the quoted Message's author on a reply. Raw body `@` text is display-only and never notifies. `notify` travels with the send request, so the notice and the Host delivery use the same set.
 
 Drafts are stored per Project/Thread in the bounded `TeamDraftStore`; a legacy `recipientIds` field in an old entry is ignored on load. A confirmed send clears the draft it submitted if it has not changed; failure preserves it.
 
@@ -62,7 +62,7 @@ Switching between discussions in the open panel leaves a write pending only on i
 
 A new draft starts in Main-message mode. The thread-start chip keeps its label at every width; the toolbar narrows its gaps below 560px instead. A successful send resets the mode, and mode is not stored in localStorage.
 
-A Message that names the reader says so once, on the row, not on the chip: every mention chip renders alike and the card carries the 「Mentioned you」 notice. A body that wrote the reader's older handle still sets both — the scan follows the identity, not the spelling.
+A structured notify that includes the reader says so once, on the row, not on the chip: every mention chip renders alike and the card carries the 「Mentioned you」 notice. The chip set follows the stored `notify` set, not body prose.
 
 The Project composer posts to the Main stream and its tool slot holds `讨论/任务`. The toggle is a pressed button; once on, it reveals a native `作为任务` checkbox.
 

@@ -458,7 +458,7 @@ describe('TeamMessage reading row and mention line', () => {
     // mention: a body that never spells `@human` renders no chip even when the
     // Host delivered the Message to them.
     const delivered = render(
-      <TeamMessage senderName="Builder" memberId={'member:builder' as AgentTeamMemberId} human={false} body="这条交付给你，但没有点名" mentionNames={['human']} readerName="human" t={t} onReply={() => {}} />,
+      <TeamMessage senderName="Builder" memberId={'member:builder' as AgentTeamMemberId} human={false} body="这条交付给你，但没有点名" mentionNames={[]} readerName="human" t={t} onReply={() => {}} />,
     )
     expect(delivered.container.querySelector('[data-mentions-you]')).toBeNull()
     cleanup()
@@ -466,7 +466,7 @@ describe('TeamMessage reading row and mention line', () => {
     // An alias of the reader counts (a rename must not orphan old bodies), while
     // a handle inside code quotes is not a call.
     const aliased = render(
-      <TeamMessage senderName="Builder" memberId={'member:builder' as AgentTeamMemberId} human={false} body="@human 旧写法也认；`@human` 在代码里不算" mentionNames={['human']} readerName="Iris" t={t} onReply={() => {}} />,
+      <TeamMessage senderName="Builder" memberId={'member:builder' as AgentTeamMemberId} human={false} body="@human 旧写法也认；`@human` 在代码里不算" mentionNames={[{ name: 'Iris', also: ['human'] }]} readerName="Iris" t={t} onReply={() => {}} />,
     )
     expect(aliased.container.querySelector('[data-mentions-you]')).not.toBeNull()
     cleanup()

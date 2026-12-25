@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { AgentTeamClientMemberStatus, AgentTeamMemberId } from '@contexera/dsh-agent-team/types'
 import { IconPaperclipOutlineMedium, IconSendOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -9,7 +9,7 @@ import { TeamPresenceDot } from './TeamPresenceDot.tsx'
 import { mentionSurfaceOf, type MentionGroupKey } from './mention-presentation.ts'
 import { useComposerFiles } from './composer-files.ts'
 import { useComposerMentions } from './composer-mentions.ts'
-import { HUMAN_MEMBER_ID, mentionedMemberIds } from './message-mentions.ts'
+import { HUMAN_MEMBER_ID, selectedNotifyIds } from './message-mentions.ts'
 import { plainGist } from './text-gist.ts'
 import css from './composer.module.css'
 import { formatByteSize } from './attachment-preview.ts'
@@ -17,12 +17,11 @@ import { DraftImagePreview } from './DraftImagePreview.tsx'
 
 /** The Human is never delivered to (they read the Thread directly), so quoting them, even oneself, joins no row. */
 function deliverableRecipients(
-  draft: string,
-  members: readonly AgentTeamClientMemberStatus[],
+  selectedIds: readonly AgentTeamMemberId[],
   replyTo: ReplyTarget | undefined,
 ): readonly AgentTeamMemberId[] {
   return [...new Set<AgentTeamMemberId>([
-    ...mentionedMemberIds(draft, members),
+    ...selectedIds,
     ...(replyTo?.memberId === undefined || replyTo.memberId === HUMAN_MEMBER_ID ? [] : [replyTo.memberId]),
   ])].sort()
 }
@@ -64,6 +63,7 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
     drafts.writeDraft(draftKey, nextDraft)
     onEdit?.()
   }
+  const [notifyRevision, bumpNotify] = useState(0)
   const { menuRef, menuMaxHeight, menuOpen, mentionMarker, groups, options, activeOption, activeOptionRef, optionIndexById, highlight, updateMention, selectOption, handleKeyDown } =
     useComposerMentions({
       draft,
@@ -73,6 +73,11 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
       rootRef,
       inputRef,
       writeDraft,
+      onSelect: (status, marker) => {
+        if (marker !== '@') return
+        drafts.addNotify(draftKey, status.member.memberId)
+        bumpNotify(revision => revision + 1)
+      },
     })
   const listId = 'team-mention-suggestions'
   const mentionMarkerChar = mentionMarker ?? '@'
@@ -113,7 +118,10 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
 
   const memberHandles = useMemo(() => new Map(members.map(status => [status.member.memberId, status.member.handle])), [members])
 
-  const notifiedIds = useMemo(() => deliverableRecipients(draft, members, replyTo), [draft, members, replyTo])
+  const notifiedIds = useMemo(() => deliverableRecipients(
+    selectedNotifyIds(draft, drafts.notifyIdsFor(draftKey), members),
+    replyTo,
+  ), [draft, drafts, draftKey, members, notifyRevision, replyTo])
 
   const groupLabel = (key: MentionGroupKey): string =>
     key === 'owner' ? t('mentionGroupOwner')

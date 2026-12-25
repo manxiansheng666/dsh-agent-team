@@ -278,7 +278,7 @@ export const teamDmOutput = {
 
 const TEAM_MESSAGE_SCHEMA = { type: 'object', additionalProperties: false, properties: {
   kind: { type: 'string', required: true }, action: { type: 'string' }, taskRef: { type: 'string' }, threadRef: { type: 'string' }, revision: { type: 'number' }, accountable: { type: 'string' }, sourceThreadRefs: { type: 'array', items: { type: 'string' } },
-  expectedRevision: { type: 'number' }, messageRef: { type: 'string' }, memberIds: { type: 'array', items: { type: 'string' } }, unreadCount: { type: 'number' }, directCount: { type: 'number' },
+  expectedRevision: { type: 'number' }, messageRef: { type: 'string' }, memberIds: { type: 'array', items: { type: 'string' } }, notified: { type: 'array', items: { type: 'string' } }, unreadCount: { type: 'number' }, directCount: { type: 'number' },
   following: { type: 'boolean' },
   projectRef: { type: 'string' }, entries: { type: 'array', items: MAIN_ENTRY_SCHEMA },
   facts: { type: 'array', items: FACT_SCHEMA },
@@ -293,6 +293,7 @@ export const teamMessageOutput = {
       return [{ type: 'text', text: [
         'Committed — Main stream message posted.',
         [value.messageRef, ...(value.projectRef === undefined ? [] : [value.projectRef])].join(' · '),
+        ...(value.notified === undefined || value.notified.length === 0 ? [] : [`Notified: ${value.notified.map(handle => `@${handle}`).join(', ')}`]),
         ...(value.following === false ? [`You do not follow this Main stream: later ordinary updates will not wake you; to keep participating, team_attention follow with projectRef ${value.projectRef ?? ''}`] : []),
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
       ].join('\n') }]
@@ -306,15 +307,16 @@ export const teamMessageOutput = {
         [value.messageRef, value.threadRef, ...(value.taskRef === undefined ? [] : [value.taskRef])].join(' · '),
         ...(value.accountable === undefined ? [] : [`Accountable for ${value.taskRef}: ${value.accountable}.`]),
         ...(value.sourceThreadRefs === undefined || value.sourceThreadRefs.length === 0 ? [] : [`Derived from ${value.sourceThreadRefs.join(', ')} — its card renders there, not in the Main stream.`]),
+        ...(value.notified === undefined || value.notified.length === 0 ? [] : [`Notified: ${value.notified.map(handle => `@${handle}`).join(', ')}`]),
         // A discussion start follows its author; a Task's accountable receives
         // its ordinary updates automatically, with no follow control.
         ...(value.action !== 'start' || value.source === undefined ? [] : [value.taskRef === undefined
           ? `You now follow this Thread ${causeOf(value.source)}. Ordinary updates from here will interrupt you; team_attention unfollow with threadRef stops them.`
           : 'As the Task\'s accountable, you receive this Thread\'s ordinary updates automatically.']),
-        ...(value.action === 'start' && value.taskRef !== undefined && value.following === false ? ['You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, mention them with `@Handle` or reply to their Message with replyToMessageRef.'] : []),
+        ...(value.action === 'start' && value.taskRef !== undefined && value.following === false ? ['You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, include them in `notify` or reply to their Message with replyToMessageRef.'] : []),
         ...(value.action === 'reply' && value.following === false ? [value.taskRef === undefined
           ? `You do not follow this Thread: later ordinary updates will not wake you; to keep participating, team_attention follow with threadRef ${value.threadRef}`
-          : 'You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, mention them with `@Handle` or link their Message with replyToMessageRef.'] : []),
+          : 'You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, include them in `notify` or link their Message with replyToMessageRef.'] : []),
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
         nextWriteLine(value.revision),
       ].join('\n') }]
@@ -378,7 +380,7 @@ export const teamTaskOutput = {
       const followNote = value.action !== 'claim' ? []
         : followsAsAccountable
           ? ['Claims carry execution, not Attention: claiming does not follow this Thread. As the Task\'s accountable, you receive its ordinary updates automatically.']
-          : ['Claiming does not follow this Thread: only the Task\'s accountable receives its ordinary updates. Mention the accountable with `@Handle` or reply to their Message when your result needs them.']
+          : ['Claiming does not follow this Thread: only the Task\'s accountable receives its ordinary updates. Include the accountable in `notify` or reply to their Message when your result needs them.']
       return [{ type: 'text', text: [
         `Committed — Claim ${value.action === 'claim' ? 'created' : value.action === 'done' ? 'completed' : 'released'}.`,
         `${value.claim.claimRef} · ${value.claim.state} — ${value.claim.owner}: ${value.claim.direction}`,

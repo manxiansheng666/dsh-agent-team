@@ -33,9 +33,10 @@ interface ComposerMentionInput {
   readonly rootRef: RefObject<HTMLFormElement | null>
   readonly inputRef: RefObject<HTMLTextAreaElement | null>
   readonly writeDraft: (nextDraft: string) => void
+  readonly onSelect?: (status: AgentTeamClientMemberStatus, marker: '@' | '#') => void
 }
 
-export function useComposerMentions({ draft, surface, members, roster, rootRef, inputRef, writeDraft }: ComposerMentionInput) {
+export function useComposerMentions({ draft, surface, members, roster, rootRef, inputRef, writeDraft, onSelect }: ComposerMentionInput) {
   const menuRef = useRef<HTMLDivElement>(null)
   const activeOptionRef = useRef<HTMLButtonElement>(null)
   const [mention, setMention] = useState<MentionMatch>()
@@ -75,6 +76,7 @@ export function useComposerMentions({ draft, surface, members, roster, rootRef, 
     const nextDraft = `${draft.slice(0, mention.start)}${inserted}${draft.slice(mention.end)}`
     const nextCaret = mention.start + inserted.length
     writeDraft(nextDraft)
+    onSelect?.(status, mention.marker)
     setMention(undefined)
     setHighlight(0)
     // Restore the caret after React commits the replacement text.

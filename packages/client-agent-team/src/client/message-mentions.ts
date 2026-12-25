@@ -1,5 +1,5 @@
 import type { AgentTeamClientMemberStatus, AgentTeamMemberId } from '@contexera/dsh-agent-team/types'
-import { resolveBodyMentions, scanBodyHandles } from '@contexera/dsh-agent-team/mentions'
+import { scanBodyHandles } from '@contexera/dsh-agent-team/mentions'
 
 interface MentionSegment {
   readonly text: string
@@ -24,21 +24,13 @@ function humanMentionHandle(humanName: string): MentionHandle {
 }
 
 /**
- * Whether one Message's body itself spells a handle of the reader: the same
- * shared scan the mention chips render by, so the card's "mentioned you" says
- * what the words say. This is deliberately not the delivery set — a Thread
- * delivers to its Human without ever naming them, and a delivery is not a
- * mention, so a delivery-based answer would light the card on Messages that
- * never addressed the reader.
- *
- * The question is about the reader and nobody else, so the scan runs over the
- * reader's own handles rather than over the Message's mentioned Members: naming
- * someone else is the one thing that must never raise this. An unknown reader
- * is named by nothing.
+ * Whether the structured notify set includes the reader. Message body `@`
+ * text is display-only, so the "Mentioned you" marker follows the structured
+ * mention set, not prose.
  */
-export function bodyMentionsHuman(body: string, humanName: string | undefined): boolean {
+export function mentionsHuman(mentionNames: readonly MentionHandle[] | undefined, humanName: string | undefined): boolean {
   if (humanName === undefined) return false
-  return scanBodyHandles(body, mentionHandlesOf(humanMentionHandle(humanName)).handles).length > 0
+  return (mentionNames ?? []).some(mention => mentionNameOf(mention) === humanName)
 }
 
 /**
@@ -100,15 +92,13 @@ function unmatchedFor(entries: readonly MarkedNameEntry[], matched: ReadonlySet<
 }
 
 /**
- * Locate one Message's delivered mention names inside its literal body. Matching
- * is the shared Host delivery scan — an authored `@`, case-insensitive on Unicode
- * word boundaries, longest handle first, code quoted rather than called — so a chip
- * never lands where delivery would not reach. A chip names the person by their
- * current name, the way member refs do: a body that wrote an older handle of a
- * renamed Human chips as the name they answer to today. A person whose entry
- * matched through any of their handles counts as matched, so the fallback row
- * never repeats someone already chipped inline; names absent from the body come
- * back unmatched so the consumer can append them as a fallback chip row.
+ * Locate the structured notify names inside a Message's literal body. Matching
+ * is the shared body-handle scan — an authored `@`, case-insensitive on Unicode
+ * word boundaries, longest handle first, code quoted rather than called. A chip
+ * names the person by their current name, the way member refs do. A person whose
+ * entry matched through any of their handles counts as matched, so the fallback
+ * row never repeats someone already chipped inline; names absent from the body
+ * come back unmatched so the consumer can append them as a fallback chip row.
  */
 export function splitMentionNames(text: string, mentions: readonly MentionHandle[]): { segments: MentionSegment[]; unmatched: readonly string[] } {
   if (mentions.length === 0) return { segments: [{ text, mention: false }], unmatched: [] }
@@ -117,24 +107,25 @@ export function splitMentionNames(text: string, mentions: readonly MentionHandle
   return { segments: buildNameSegments(text, scan.matches), unmatched: unmatchedFor(entries, scan.matched) }
 }
 
-/** Uses the shared delivery scan so the composer agrees with the Host on what a draft mentions. */
+/** Uses the shared body-handle scan for composer pick reconciliation. */
 export function containsMention(body: string, handle: string): boolean {
   return scanBodyHandles(body, [handle]).length > 0
 }
 
 /**
-* Member ids a draft notifies by text alone, previewing the Host's body mention resolution.
-* A written handle counts whenever its Member can still take a Message (offline included).
-* Preview-only: the body is the sole delivery authority, so this is exactly what the Host derives.
-*/
-export function mentionedMemberIds(body: string, members: readonly AgentTeamClientMemberStatus[]): readonly AgentTeamMemberId[] {
-  const candidates = members
-    .filter(status => status.member.state !== 'inactive' && status.member.state !== 'archived')
-    .map(status => ({ memberId: status.member.memberId, handle: status.member.handle }))
-  // The draft's author is the Human reader, and a Message never mentions its
-  // own author: resolving with that sender drops a self-call exactly where
-  // delivery would.
-  return resolveBodyMentions(body, candidates, HUMAN_MEMBER_ID).memberIds
+ * Explicit @-picker selections that still appear in the draft. This is the
+ * Human composer's notify source; raw body text alone never notifies.
+ */
+export function selectedNotifyIds(
+  draft: string,
+  selectedIds: readonly AgentTeamMemberId[],
+  members: readonly AgentTeamClientMemberStatus[],
+): readonly AgentTeamMemberId[] {
+  const byId = new Map(members.map(status => [status.member.memberId, status.member]))
+  return Object.freeze(selectedIds.filter(memberId => {
+    const member = byId.get(memberId)
+    return member !== undefined && containsMention(draft, member.handle)
+  }))
 }
 
 /**

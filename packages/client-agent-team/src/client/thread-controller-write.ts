@@ -1,6 +1,6 @@
 import { mergeSettledComposerUploads, mintRequestId, reconcileComposerUploads } from './requests.ts'
 import { mergeFacts } from './thread-facts.ts'
-import { mentionedMemberIds } from './message-mentions.ts'
+import { selectedNotifyIds } from './message-mentions.ts'
 import type { TeamThreadController, TeamThreadControllerOptions, CommittedTaskWrite } from './thread-controller.ts'
 import type { ThreadLifetime, ThreadFacts, ThreadComposer, ThreadViewport, ThreadFeedback } from './thread-controller-state.ts'
 import type { ThreadReads } from './thread-controller-read.ts'
@@ -106,10 +106,12 @@ export function useThreadWritePhase({
     try {
       const task = activeProjection.task
       uploads.current = reconcileComposerUploads(pendingFiles, uploads.current)
+      const notify = selectedNotifyIds(draft, drafts.notifyIdsFor(draftKey), options.workspaceMembers())
       const settled = await drafts.replies.send(draftKey, {
         workspaceId, threadRef, body: draft.trim(), baseRevision: activeProjection.thread.revision,
         ...(task === undefined ? {} : { taskRef: task.taskRef }),
         ...(replyTarget === undefined ? {} : { replyToMessageRef: replyTarget }),
+        notify,
       }, uploads.current, { submit: reply, putAttachment })
       if (!isCurrentOpen(generation)) return
       uploads.current = mergeSettledComposerUploads(uploads.current, settled.uploads)
@@ -119,13 +121,16 @@ export function useThreadWritePhase({
       if (!result.ok) { setError(result.error.message); return }
       if (result.value.kind === 'committed') {
         const committed = result.value
-        // Hand-typed `@Handle` delivers directly; committed facts replace this row on arrival.
-        const optimisticMentions = mentionedMemberIds(draft, options.workspaceMembers())
+        // Only picker-selected targets notify; committed facts replace this row on arrival.
+        const optimisticMentions = notify
         setCurrentFacts(current => mergeFacts(current, [{ kind: 'message', sequence: committed.message.sequence, message: committed.message, mentions: optimisticMentions, occurredAt: committed.receipt.occurredAt }]))
         setProjection(current => current === undefined || committed.thread.revision < current.thread.revision
           ? current
           : { ...current, ...(committed.task === undefined ? {} : { task: committed.task }), thread: committed.thread })
-        if (settled.clearedDraft && drafts.getSnapshot(draftKey).draft === '') clearReplySelection()
+        if (settled.clearedDraft && drafts.getSnapshot(draftKey).draft === '') {
+          drafts.clearNotify(draftKey)
+          clearReplySelection()
+        }
         await options.afterWrite?.()
       } else if (result.value.kind === 'unread_required') {
         setError(t('unreadRequired', { count: result.value.unreadCount }))

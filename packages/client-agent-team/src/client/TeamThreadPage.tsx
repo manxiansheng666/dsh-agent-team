@@ -103,7 +103,7 @@ export function TeamThreadPage(props: TeamThreadPageProps) {
     resolveMessageRefs, reply, drafts, putAttachment,
     workspaceMembers: () => members,
     memberName, t,
-    openingTarget: facts => firstUnreadMention(facts, humanName),
+    openingTarget: facts => firstUnreadMention(facts),
     afterWrite: () => refreshSupplemental(),
   })
 

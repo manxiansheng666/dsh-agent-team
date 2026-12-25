@@ -20,6 +20,7 @@ import { chunkRunsWithDays } from './team-separators.ts'
 import { useTimelineScroll } from './timeline-scroll.ts'
 import css from './conversation.module.css'
 import threadCss from './thread.module.css'
+import { selectedNotifyIds } from './message-mentions.ts'
 
 interface TeamMainStreamProps {
   readonly workspaceId: WorkspaceId
@@ -194,9 +195,11 @@ export function TeamMainStream({
     setPending(true); setActionError(undefined); setNotice(undefined)
     try {
       uploads.current = reconcileComposerUploads(pendingFiles, uploads.current)
+      const notify = selectedNotifyIds(draft, drafts.notifyIdsFor(draftKey), members)
       const settled = await drafts.projectSends.send(draftKey, {
         workspaceId, projectRef, mode, body: draft.trim(),
         ...(mode !== 'main' || reply === undefined ? {} : { replyTo: reply }),
+        notify,
       }, uploads.current, {
         putAttachment,
         submit: ({ mode: kind, replyTo: replySnapshot, ...request }) => kind === 'main'
@@ -212,6 +215,7 @@ export function TeamMainStream({
         setActionError(result.error.message)
       } else if (result.value.kind === 'committed') {
         if (settled.clearedDraft && drafts.getSnapshot(draftKey).draft === '') {
+          drafts.clearNotify(draftKey)
           clearSelection()
           timeline.scrollToBottom()
           if (mode === 'task') onTaskStarted('task' in result.value ? result.value.task?.taskRef : undefined)

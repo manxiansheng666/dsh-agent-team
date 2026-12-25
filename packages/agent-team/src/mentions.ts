@@ -14,7 +14,7 @@ export interface AgentTeamBodyMentionResolution {
   readonly all: boolean
 }
 
-/** One `@Handle` occurrence the delivery scan reads as a call, in body order. */
+/** One `@Handle` occurrence the body scan reads, in body order. */
 export interface AgentTeamBodyHandleMatch {
   /** The candidate handle, in its canonical spelling rather than the authored casing. */
   readonly handle: string
@@ -63,7 +63,7 @@ export function hasAllMarker(body: string): boolean {
   return marker !== null && !excluded.some(([start, end]) => marker.index >= start && marker.index < end)
 }
 
-/** Every `@Handle` occurrence naming one of `handles`: case-insensitive, on the ASCII word boundaries `CALL_BOUNDARY_START`/`CALL_BOUNDARY_END` define, longest first, outside code. The `@` is required. This is the single definition of an authored mention, shared by Host delivery and Client chip rendering. */
+/** Every `@Handle` occurrence naming one of `handles`: case-insensitive, on the ASCII word boundaries `CALL_BOUNDARY_START`/`CALL_BOUNDARY_END` define, longest first, outside code. The `@` is required. This is the single definition of an authored handle, shared by legacy body mentions, draft pick reconciliation, and rendering. */
 export function scanBodyHandles(body: string, handles: readonly string[]): readonly AgentTeamBodyHandleMatch[] {
   return scanMarkedBodyHandles(body, handles, '@', CALL_BOUNDARY_START)
 }

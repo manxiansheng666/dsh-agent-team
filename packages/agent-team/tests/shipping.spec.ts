@@ -344,7 +344,7 @@ describe('Agent Team shipping contract', () => {
     expect(preset).toContain('not a reply channel for it')
     expect(preset).toContain('Lead with the conclusion or state; put mechanical detail')
     expect(preset).toContain('never drop detail a peer Member needs, move it below')
-    expect(preset).toContain('mention the Human as @human — that is how they are notified')
+    expect(preset).toContain('pass `notify` with `human` — that is how they are notified')
     expect(preset).toContain('what needs deciding and what happens by default')
     // Autonomy is the default and the escalation bar is a closed list. The
     // 2026-10-05 ledger scan is why these lines exist: 836 of 1,502 Member
@@ -368,12 +368,13 @@ describe('Agent Team shipping contract', () => {
     // Member's gap to close rather than a decision handed upward.
     expect(preset).toContain('the Member whose function owns the area decides and the work continues')
     expect(preset).toContain('A gap in your own verification is yours to close')
-    // One reference rule, and it is body-authored: every Member reference is
-    // display-only `#ExactHandle`; only a real call or handoff uses `@ExactHandle`,
-    // and `@all` carries no special meaning any more.
-    expect(preset).toContain('Name every Team Member reference in a Message body with `#ExactHandle`')
-    expect(preset).toContain('Use `@ExactHandle` only for a real call or handoff')
-    expect(preset).toContain('Every `@` is a real delivery')
+    // Notification is explicit: body `@`/`#` text is display-only, and only
+    // `notify` targets (plus a reply's parent author) receive delivery.
+    expect(preset).toContain("Notify explicitly with team_message's `notify` parameter")
+    expect(preset).toContain('Only `notify` targets and the author of replyToMessageRef receive the Message and a direct marker')
+    expect(preset).toContain('Body text is display-only: `@Handle` and `#Handle` in prose never deliver or wake anyone')
+    expect(preset).not.toContain('Name every Team Member reference in a Message body with `#ExactHandle`')
+    expect(preset).not.toContain('Every `@` is a real delivery')
     expect(preset).not.toContain('@all')
     expect(preset).not.toContain('undeliveredMentions')
     expect(preset).not.toContain('pass structured Member refs in the mentions parameter')

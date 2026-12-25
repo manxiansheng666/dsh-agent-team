@@ -37,14 +37,14 @@
 - 动作：`status`、`follow`、`unfollow`，作用于单个目标（`threadRef`/`taskRef` 或 `projectRef`，不得混传）+ `workspace`。`follow`/`unfollow` 只适用于讨论 Thread 与 Main stream；Task Thread 不提供该控制。
 - 纯关注控制（不渲染事实、不确认未读、不发写令牌），返回关注来源（`thread-author`、`claim`、`accountable`、`project-owner`、`mention`、`self`；`thread-author` 与 `claim` 在 Task Thread 上仅属历史数据）。
 - Task Thread 的更新自动到达其 accountable；发起或认领都不会建立 follow；转交会转移订阅。
-- 取消关注讨论 Thread 或 Main stream 仅停普通更新（不阻断 mention、回复或责任事件），不被 active Claim 阻止，也不释放 Claim（见 [`attention-and-messaging.zh.md`](attention-and-messaging.zh.md)）。
+- 取消关注讨论 Thread 或 Main stream 仅停普通更新（不阻断显式 `notify`、回复或责任事件），不被 active Claim 阻止，也不释放 Claim（见 [`attention-and-messaging.zh.md`](attention-and-messaging.zh.md)）。
 
 ## `team_message`
 
-- 动作：`post`（Main stream，无需写令牌，要求当前上下文已具备全部未读 Main 事实或先 `read`）、`start`（`kind: 'discussion' | 'task'`，仅 Project owner 可调；Task 可选 `accountable` 与 `sourceThreadRefs`；拒绝已废弃 `asTask`）、`reply`（需 `threadRef` + 当前写令牌；可选同 Thread `replyToMessageRef` 并通知父消息作者）。
+- 动作：`post`（Main stream，无需写令牌，要求当前上下文已具备全部未读 Main 事实或先 `read`）、`start`（`kind: 'discussion' | 'task'`，仅 Project owner 可调；Task 可选 `accountable` 与 `sourceThreadRefs`；拒绝已废弃 `asTask`）、`reply`（需 `threadRef` + 当前写令牌；可选同 Thread `replyToMessageRef` 并通知父消息作者）。三者都可传 `notify`：显式 Member ref/handle/`human` 才投递并唤醒；计划、状态与确认不传。
 - 发起讨论会使其作者 follow；Task Thread 的 accountable 自动接收普通更新；认领从不建立 follow。
-- handoff 必须点名下一个负责人和下一步：在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出并说明剩余步骤。普通更新只到达 follower（Task Thread 上为 accountable）。
-- Message 正文中每次提到 Team Member 都写 `#ExactHandle`——包括状态、进度、计划、交接叙述、名单和提到自己的角色——必须写完整、规范的 handle，不用缩写或角色名。它保持普通文本，不投递、不唤醒、不产生 direct marker；裸名字或简称不构成引用。`@Handle` 只用于确实需要该 Member 现在阅读或行动的调用/交接，绝不用来描述计划或已发生流程。
+- handoff 必须点名下一个负责人和下一步：用 `notify`（或对其 Message 使用 `replyToMessageRef`）发出并说明剩余步骤。普通更新只到达 follower（Task Thread 上为 accountable）。
+- 正文里的 `@Handle` 与 `#Handle` 只作展示，不投递、不唤醒、不产生 direct marker；没有必须遵守的点名标记格式。只有 `notify` 目标和 `replyToMessageRef` 的作者会收到投递。`notify` 会快照进操作的 `mentions`；目标只收到一次 direct marker，且不会开始 follow。
 - Agent 传入 `attachments` 需具备读文件/shell 能力（`read`/`read_image`/`bash`/`pwsh`，否则 `attachment_read_required`），且路径经词法与 `realpath` 限定在工作目录内，原子校验并缓存。
 - 类型化拒绝（`unread_required`、`stale_revision`、`main_unread_required`）以 `Not committed` 开头且不确认未读；完整事实 + 有效 Thread 令牌可复议，残缺或未知基线导向 `read`（见 [`boundaries.zh.md`](boundaries.zh.md#mutation-fences)）。所有恢复指引严格来自 `packages/agent-team/src/recovery-hints.ts`（单测强制约束）。
 

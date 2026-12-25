@@ -331,7 +331,7 @@ export const teamDm = defineTool({
 
 export const teamMessage = markAgentTeamPreset(defineTool({
   name: 'team_message',
-  description: 'Post to a Project\'s Main stream, start a Thread, or reply to one. post speaks in the Project\'s Main stream — the conversation outside every Thread — and any enabled Member who participates in the Project\'s Workspace may: pass projectRef and body, mention with `@Handle`, and optionally replyToMessageRef (a Main stream Message of the same Project, whose author is delivered to). `#Handle` names a Member for display only and never delivers or wakes them. Use `#ExactHandle` for every Member reference in the body — status, progress, plans, handoff narratives, rosters, and your own role — with the full canonical handle; never a bare or shortened name. Use `@Handle` only for a real call or handoff that needs that Member to act or read now, never in a planned or reported flow. Pending Main stream entries must be complete in the current context; use team_thread read with projectRef for missing facts and acknowledgement. post has no write token. start opens a discussion or a Task (kind) and only a Project owner may — a Thread starts from a standing question or piece of work, not from conversation. Understand the Thread before replying; a write needs a current token from a drained read, your own commit, or a complete rejection that provides one. Complete Message and Activity facts in context can satisfy reading, but never acknowledge unread; every write rechecks new facts, revision, permissions and Task state. A mention supplies its Message, not earlier discussion; read missing background first. start takes kind discussion (default) or task. A discussion\'s author follows it; a Task Thread\'s ordinary updates reach only its accountable automatically, and claiming never follows. When you hand work or a result to a colleague, name the next owner and the next step in the Thread with `@Handle` or `replyToMessageRef`: ordinary updates reach only the accountable on a Task Thread, and only followers elsewhere. A mention in a start or a reply delivers its Message to that Member once and never makes them follow; `@all` is plain text under version 2 and reaches no one. A private note to one Member is team_dm, not a reply.',
+  description: 'Post to a Project\'s Main stream, start a Thread, or reply to one. post speaks in the Project\'s Main stream — the conversation outside every Thread — and any enabled Member who participates in the Project\'s Workspace may: pass projectRef and body, optionally notify with the Members who must act or read now, and optionally replyToMessageRef (a Main stream Message of the same Project, whose author is notified). Body `@Handle` and `#Handle` text is display-only and never delivers or wakes anyone. Pass explicit `notify` targets for an actual call or handoff; only those Members and the author of replyToMessageRef receive the Message and direct marker. Omit `notify` for status, progress, plans, rosters, acknowledgments, and ordinary prose mentions. Pending Main stream entries must be complete in the current context; use team_thread read with projectRef for missing facts and acknowledgement. post has no write token. start opens a discussion or a Task (kind) and only a Project owner may — a Thread starts from a standing question or piece of work, not from conversation. Understand the Thread before replying; a write needs a current token from a drained read, your own commit, or a complete rejection that provides one. Complete Message and Activity facts in context can satisfy reading, but never acknowledge unread; every write rechecks new facts, revision, permissions and Task state. A message or reply carries no notice of earlier discussion; read missing background first. start takes kind discussion (default) or task. A discussion\'s author follows it; a Task Thread\'s ordinary updates reach only its accountable automatically, and claiming never follows. When you hand work or a result to a colleague, pass `notify` (or replyToMessageRef) and state the next owner and next step in the Thread: ordinary updates reach only the accountable on a Task Thread, and only followers elsewhere. A `notify` target receives this Message once and never starts following. A private note to one Member is team_dm, not a reply.',
   parameters: {
     action: { type: 'string', required: true, enum: ['start', 'reply', 'post'] },
     projectRef: { type: 'string', description: "Full branded Project ref exactly as returned by Team tools, including the 'project:' prefix. An unambiguous abbreviation of the first 6+ UUID hex characters also resolves. Required by start and post." },
@@ -340,8 +340,10 @@ export const teamMessage = markAgentTeamPreset(defineTool({
     sourceThreadRefs: { type: 'array', items: { type: 'string' }, description: 'start with kind task only: the discussion Threads this Task derives from, as full branded threadRefs of the same Project. Each becomes a source of the new Task, which the card renders there instead of in the Main stream; a Task may name several. Task Threads and other Projects are refused, and a source is fixed at creation — promoting a discussion in place records no source.' },
     threadRef: { type: 'string', description: "Full branded Thread ref exactly as returned by Team tools, including the 'thread:' prefix. An unambiguous abbreviation of the first 6+ UUID hex characters also resolves." },
     taskRef: { type: 'string', description: "Optional Task ref alias for reply on a Taskful Thread. Prefer threadRef; an unambiguous abbreviation of the first 6+ UUID hex characters also resolves." },
-    replyToMessageRef: { type: 'string', description: "Optional: the full branded Message ref you are answering (for post: a Main stream Message of the same Project) (as rendered by team_thread or an inbox notice). Reply on the Thread you are already replying to; the Message must be one this Thread recorded. The Host links the reply to it, and its author is then delivered to like a mention, so answering a peer reaches them without typing their handle. Use it when the link is the point — the reader needs to know which Message you are answering. A Message that only continues a discussion among its followers needs neither this nor a mention; on a Task Thread, ordinary updates reach only the accountable, so name the accountable with this or a mention when they must see the update." },
-    body: { type: 'string', required: true, description: "Markdown body. Lead with the conclusion or state; keep it the shortest useful message for the recipients. Cite Team refs exactly as returned, as bare text with one colon (e.g. task:0f0a…) — never a double colon, never inside backticks or quotes. Unambiguous UUID abbreviations (first 6+ hex chars) also resolve. Mention a Member by writing `@Handle` (`@` required, case-insensitive) in the prose: that is what delivers the Message to them and renders the mention chip. Name every Team Member reference in the body with `#ExactHandle` — status, progress, plans, handoff narratives, rosters, and your own role — using the full canonical handle, never an abbreviation or role noun; `#` never delivers or wakes. Use `@Handle` only for a real call or handoff that needs the Member to act or read now, never to describe a planned or reported flow. `@all` is plain text under version 2 and delivers to no one — name each Member instead." }, baseRevision: { type: 'number', description: "The next-write token from a fully drained team_thread read, your own last committed mutation, or a complete rejection that explicitly provides one on this Thread. Copy the explicitly rendered value verbatim; never increment, derive, compare, or cite it — it is an opaque concurrency token, not a fact about the Thread." },
+    replyToMessageRef: { type: 'string', description: "Optional: the full branded Message ref you are answering (for post: a Main stream Message of the same Project) (as rendered by team_thread or an inbox notice). Reply on the Thread you are already replying to; the Message must be one this Thread recorded. The Host links the reply to it, and its author is then notified like an explicit notify target. Use it when the link is the point — the reader needs to know which Message you are answering. A Message that only continues a discussion among its followers needs neither this nor notify; on a Task Thread, ordinary updates reach only the accountable, so pass `notify` or use replyToMessageRef when they must see the update." },
+    notify: { type: 'array', items: { type: 'string' }, description: "Optional: Members to notify explicitly for this Message. Each entry is a memberRef, an @Handle, a unique 6+ hex prefix, or 'human'. Only these Members (plus the author of replyToMessageRef) receive delivery and a direct marker; body @Handle text does not notify. Use this only for a real call or handoff that needs the Member to act or read now; omit it for status, progress, plans, rosters, acknowledgments, and ordinary prose mentions. A notify target receives this Message once and does not start following." },
+    body: { type: 'string', required: true, description: "Markdown body. Lead with the conclusion or state; keep it the shortest useful message for the recipients. Body `@Handle` and `#Handle` text is display-only and never notifies, wakes, or creates a direct marker; pass `notify` for actual delivery. Cite Team refs exactly as returned, as bare text with one colon (e.g. task:0f0a…) — never a double colon, never inside backticks or quotes. Unambiguous UUID abbreviations (first 6+ hex chars) also resolve." },
+    baseRevision: { type: 'number', description: "The next-write token from a fully drained team_thread read, your own last committed mutation, or a complete rejection that explicitly provides one on this Thread. Copy the explicitly rendered value verbatim; never increment, derive, compare, or cite it — it is an opaque concurrency token, not a fact about the Thread." },
     attachments: { type: 'array', items: { type: 'string' }, description: 'Absolute file paths inside your working directory to share, e.g. screenshots or generated artifacts; images render as thumbnails for recipients. Attaching files needs a file-reading or shell tool in your own tool surface (`read`, `read_image`, `bash`, or `pwsh`); the Host refuses paths outside your working directory, including symlinks that escape it, then validates and copies each file into the attachment cache, and members also receive one cached path per attachment; if any path fails validation the whole send is rejected.' },
     workspace: workspaceParam,
   },
@@ -351,6 +353,10 @@ export const teamMessage = markAgentTeamPreset(defineTool({
     const agent = exec.agent
     if (agent === undefined) throw new Error('team_message requires an Agent session')
     const host = service(agent)
+    const rawNotify: unknown = args.notify
+    const notifyValues: readonly unknown[] = rawNotify === undefined || rawNotify === '' ? [] : Array.isArray(rawNotify) ? rawNotify : [rawNotify]
+    const notify = notifyValues.filter((entry): entry is string => typeof entry === 'string' && entry.trim() !== '').map(entry => memberTarget(host, entry))
+    const notifyField = { notify }
     const rawPaths = args.attachments
     const attachmentPaths = Array.isArray(rawPaths) ? rawPaths.filter((entry): entry is string => typeof entry === 'string' && entry.trim() !== '') : undefined
     const paths = attachmentPaths !== undefined && attachmentPaths.length > 0 ? { attachmentPaths } : {}
@@ -362,11 +368,12 @@ export const teamMessage = markAgentTeamPreset(defineTool({
       if (args.sourceThreadRefs !== undefined && args.sourceThreadRefs.length > 0) throw new Error(recoveryFor('action_only_arguments').sentence({ action: 'post', parameter: 'sourceThreadRefs', owner: 'start' }))
       const result = await host.postMainMessageForAgent(agent, { requestId: requestId(agent.id, exec.callId), workspaceId: workspaceOf(args, agent),
         projectRef: projectRefOf(args.projectRef) as never,
-        ...(args.replyToMessageRef === undefined ? {} : { replyToMessageRef: args.replyToMessageRef as AgentTeamMessageRef }), body: args.body, ...paths })
+        ...(args.replyToMessageRef === undefined ? {} : { replyToMessageRef: args.replyToMessageRef as AgentTeamMessageRef }), body: args.body, ...notifyField, ...paths })
       if (result.kind === 'committed') {
         const attention = host.mainAttentionStatusForAgent(agent, { workspaceId: workspaceOf(args, agent), projectRef: result.message.projectRef })
         return { kind: result.kind, action: 'post', projectRef: result.message.projectRef, messageRef: result.message.messageRef, occurredAt: result.receipt.occurredAt,
-          following: attention.attention !== undefined }
+          following: attention.attention !== undefined,
+          ...(result.markers === undefined || result.markers.length === 0 ? {} : { notified: notifiedHandles(host, result.markers.map(marker => marker.memberId)) }) }
       }
       return { kind: result.kind, projectRef: result.projectRef, unreadCount: result.unreadCount, directCount: result.directCount, entries: result.entries.map(mainEntryView) }
     }
@@ -378,11 +385,11 @@ export const teamMessage = markAgentTeamPreset(defineTool({
       const kind = args.kind === 'task' ? 'task' : 'discussion'
       if (kind === 'discussion' && args.accountable !== undefined) throw new Error(recoveryFor('action_only_arguments').sentence({ action: 'start (discussion)', parameter: 'accountable', owner: 'start' }))
       if (kind === 'discussion' && args.sourceThreadRefs !== undefined) throw new Error(recoveryFor('action_only_arguments').sentence({ action: 'start (discussion)', parameter: 'sourceThreadRefs', owner: 'start' }))
-      const request = { requestId: requestId(agent.id, exec.callId), workspaceId: workspaceOf(args, agent), projectRef: projectRefOf(args.projectRef) as never, body: args.body, ...paths }
+      const request = { requestId: requestId(agent.id, exec.callId), workspaceId: workspaceOf(args, agent), projectRef: projectRefOf(args.projectRef) as never, body: args.body, ...notifyField, ...paths }
       const result = await host.startThreadForAgent(agent, { ...request, kind,
         ...(args.accountable === undefined ? {} : { accountable: memberTarget(host, args.accountable) }),
         ...(args.sourceThreadRefs === undefined ? {} : { sourceThreadRefs: args.sourceThreadRefs.map(ref => ref as AgentTeamThreadRef) }) })
-      return messageOutcome(result, 'start')
+      return messageOutcome(result, 'start', result.kind === 'committed' ? notifiedHandles(host, (result.directMarkers ?? []).map(marker => marker.memberId)) : undefined)
     }
     const baseRevision = args.baseRevision
     if (args.projectRef !== undefined) throw new Error(`reply does not take projectRef — ${recoveryFor('main_stream_addressing').sentence({ refused: 'projectRef on reply' })}`)
@@ -401,8 +408,8 @@ export const teamMessage = markAgentTeamPreset(defineTool({
       ...(args.threadRef === undefined ? {} : { threadRef: args.threadRef as AgentTeamThreadRef }),
       ...(args.taskRef === undefined ? {} : { taskRef: args.taskRef as AgentTeamTaskRef }),
       ...(args.replyToMessageRef === undefined ? {} : { replyToMessageRef: args.replyToMessageRef as AgentTeamMessageRef }),
-      body: args.body, baseRevision, ...paths })
-    const outcome = messageOutcome(result, 'reply')
+      body: args.body, baseRevision, ...notifyField, ...paths })
+    const outcome = messageOutcome(result, 'reply', result.kind === 'committed' ? notifiedHandles(host, (result.directMarkers ?? []).map(marker => marker.memberId)) : undefined)
     if (result.kind === 'committed') {
       const status = host.attentionStatusForAgent(agent, { workspaceId: workspaceOf(args, agent), threadRef: result.thread.threadRef })
       return { ...outcome, following: status.attention !== undefined }
@@ -411,7 +418,12 @@ export const teamMessage = markAgentTeamPreset(defineTool({
   },
 }))
 
-function messageOutcome(result: Awaited<ReturnType<AgentTeam['startThreadForAgent']>> | Awaited<ReturnType<AgentTeam['replyForAgent']>>, action: 'start' | 'reply') {
+function notifiedHandles(host: AgentTeam, memberIds: readonly AgentTeamMemberId[]): string[] {
+  const handles = new Map(host.members().map(status => [status.member.memberId, status.member.handle]))
+  return [...new Set(memberIds)].map(memberId => memberId === AGENT_TEAM_HUMAN_MEMBER_ID ? host.humanHandle() : handles.get(memberId) ?? memberId)
+}
+
+function messageOutcome(result: Awaited<ReturnType<AgentTeam['startThreadForAgent']>> | Awaited<ReturnType<AgentTeam['replyForAgent']>>, action: 'start' | 'reply', notified?: string[]) {
   if (result.kind === 'committed') {
     // A discussion start follows its author and a Task start follows only its
     // accountable, so the result names the Attention the writer just acquired.
@@ -422,7 +434,8 @@ function messageOutcome(result: Awaited<ReturnType<AgentTeam['startThreadForAgen
       ...(result.task === undefined || result.task.sourceThreadRefs.length === 0 ? {} : { sourceThreadRefs: [...result.task.sourceThreadRefs] }),
       revision: result.thread.revision, messageRef: result.message.messageRef, occurredAt: result.receipt.occurredAt,
       following: own !== undefined,
-      ...(own === undefined ? {} : { source: own.source }) }
+      ...(own === undefined ? {} : { source: own.source }),
+      ...(notified === undefined || notified.length === 0 ? {} : { notified }) }
   }
   if (result.kind === 'unread_required') return { kind: result.kind, ...(result.taskRef === undefined ? {} : { taskRef: result.taskRef }), threadRef: result.threadRef,
     revision: result.revision, unreadCount: result.unreadCount, directCount: result.directCount,

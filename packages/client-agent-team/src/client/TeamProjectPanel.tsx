@@ -95,7 +95,7 @@ export function TeamProjectPanel({ surface, workspaceId, projectRef, threadRef, 
   // The full page's opening rule, applied to the panel: only an Inbox arrival asks for the first unread Message that
   // names the Human; a plain open still lands at the latest fact. Memoized so its identity is stable across renders.
   const openingTarget = useMemo(
-    () => anchor === 'unread' ? (facts: readonly AgentTeamThreadReadFact[]) => firstUnreadMention(facts, humanName) : undefined,
+    () => anchor === 'unread' ? (facts: readonly AgentTeamThreadReadFact[]) => firstUnreadMention(facts) : undefined,
     [anchor, humanName],
   )
 

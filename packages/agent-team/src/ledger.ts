@@ -231,7 +231,6 @@ import type {
   AgentTeamViewRequest,
 } from './types.ts'
 import { formatTeamTimestamp } from './time-format.ts'
-import { resolveBodyMentions } from './mentions.ts'
 import { recoveryFor } from './recovery-hints.ts'
 import { planTaskReminders } from './task-reminders.ts'
 import { characterLength, truncateToCharacters } from './text.ts'
@@ -252,6 +251,7 @@ import { mintWebhookToken, sameWebhookTokenHash, webhookTokenHash, type Subscrip
 import { WORKER_REASON_MAX_CHARACTERS } from './worker-settings.ts'
 import { MAX_ACTIVE_REMINDERS_PER_MEMBER, MAX_REMINDER_NOTE_CHARACTERS, nextOccurrenceAt, nextReminderWakeAt, parseReminderNote, parseReminderSchedule, planMemberReminders, reminderRefIsStorable, reminderScheduleIsSound, sameReminderIntent } from './member-reminders.ts'
 import type { MemberReminderCandidate, MemberReminderPlanEntry } from './member-reminders.ts'
+import { resolveBodyMentions } from './mentions.ts'
 import type { AgentTeamBodyMentionCandidate } from './mentions.ts'
 
 /** Stable Human Member identity shared by every replay of one dshHome Team. */
@@ -3361,7 +3361,7 @@ export class AgentTeamLedger {
       const answered = parent === undefined || parent.sender === actor.memberId || (!v2 && parent.sender === AGENT_TEAM_HUMAN_MEMBER_ID)
         ? []
         : [parent.sender]
-      const recipients = this.deliveryRecipientsFor(actor.memberId, projectRef, body, answered)
+      const recipients = this.deliveryRecipientsFor(actor.memberId, projectRef, body, request.notify, answered)
       const existing = this.state.byRequest.get(request.requestId)
       if (existing !== undefined) {
         this.assertSameReply(existing, request, recipients)
@@ -3411,7 +3411,7 @@ export class AgentTeamLedger {
       if (body === '') throw new Error('message body must not be empty')
       const parent = this.requireMainReplyParent(request.replyToMessageRef, project.projectRef)
       const answered = parent === undefined || parent.sender === actor.memberId ? [] : [parent.sender]
-      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, answered)
+      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, request.notify, answered)
       const existing = this.state.byRequest.get(request.requestId)
       if (existing !== undefined) {
         this.assertSameMainMessage(existing, request, recipients)
@@ -3524,7 +3524,7 @@ export class AgentTeamLedger {
       const project = this.requireActiveProject(request.workspaceId, request.projectRef)
       const body = request.body.trim()
       if (body === '') throw new Error('message body must not be empty')
-      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, [])
+      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, request.notify, [])
       const existing = this.state.byRequest.get(request.requestId)
       if (existing !== undefined) {
         this.assertSameThreadStart(existing, request, recipients)
@@ -10149,26 +10149,28 @@ export class AgentTeamLedger {
   }
 
   /**
-   * The recipient set one write delivers to. The body is the sole authority on
-   * mentions: the `@Handle` scan below is the only thing a caller can name with,
-   * and it is the same scan for an Agent and for Human input typed by hand. The
-   * one input besides the body is `answered`, the parent Message's author, whom
-   * a reply reaches the way a mention does.
+   * The recipient set one write delivers to. A caller that supplies `notify`
+   * (the tool and Web client always do, even when empty) takes exactly those
+   * targets plus `answered`, the parent Message's author; body `@Handle` text
+   * is display-only. Omitting `notify` is the pre-notify compatibility path and
+   * keeps the historical body scan; rules version 1 always uses that path.
    */
   private deliveryRecipientsFor(
     sender: AgentTeamMemberId,
     projectRef: AgentTeamProjectRef,
     body: string,
+    notify: readonly AgentTeamMemberId[] | undefined,
     answered: readonly AgentTeamMemberId[],
   ): readonly AgentTeamMemberId[] {
-    const candidates = this.mentionCandidatesFor(projectRef)
-    const resolution = resolveBodyMentions(body, candidates, sender)
-    // `@all` stands for its expansion as of this write: the Member set is
-    // snapshotted into the recipient list, so a later roster change cannot
-    // retroactively alter what this operation delivered. It expands to the
-    // Project's own participants, not to every name the body could address.
-    const authored = resolution.all && this.state.rulesVersion < 2 ? this.allRecipientsFor(projectRef) : resolution.memberIds
-    const merged = new Set([...answered, ...authored])
+    if (this.state.rulesVersion < 2 || notify === undefined) {
+      const candidates = this.mentionCandidatesFor(projectRef)
+      const resolution = resolveBodyMentions(body, candidates, sender)
+      const authored = resolution.all ? this.allRecipientsFor(projectRef) : resolution.memberIds
+      const merged = new Set([...answered, ...authored])
+      merged.delete(sender)
+      return Object.freeze([...merged].sort())
+    }
+    const merged = new Set([...answered, ...(notify ?? [])])
     merged.delete(sender)
     return Object.freeze([...merged].sort())
   }

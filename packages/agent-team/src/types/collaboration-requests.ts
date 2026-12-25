@@ -47,6 +47,8 @@ export interface AgentTeamReplyRequest {
   readonly baseRevision: number
   /** The Message this reply answers. The Host refuses an unknown ref or one from another Thread; the parent's author is delivered to, so answering a Member reaches them. */
   readonly replyToMessageRef?: AgentTeamMessageRef
+  /** Members to notify explicitly. Body `@Handle` text is display-only and never delivers or wakes anyone. */
+  readonly notify?: readonly AgentTeamMemberId[] | undefined
   /** Agent-supplied absolute file paths, resolved like startThread's. */
   readonly attachmentPaths?: readonly string[] | undefined
   /** Attachment cache IDs from the Human picker, resolved like startThread's. */
@@ -169,6 +171,8 @@ export interface AgentTeamPostMainMessageRequest {
   readonly body: string
   /** The Main stream Message this answers; its author is delivered to. */
   readonly replyToMessageRef?: AgentTeamMessageRef
+  /** Members to notify explicitly. Body `@Handle` text is display-only and never delivers or wakes anyone. */
+  readonly notify?: readonly AgentTeamMemberId[] | undefined
   readonly attachments?: readonly AgentTeamAttachmentId[] | undefined
   readonly attachmentPaths?: readonly string[] | undefined
 }
@@ -238,6 +242,8 @@ export interface AgentTeamStartThreadRequest {
   readonly kind: 'discussion' | 'task'
   readonly body: string
   readonly sourceThreadRefs?: readonly AgentTeamThreadRef[]
+  /** Members to notify explicitly. Body `@Handle` text is display-only and never delivers or wakes anyone. */
+  readonly notify?: readonly AgentTeamMemberId[] | undefined
   /** Task accountable; absent means the Agent owner creator, or Human for a Human creator. */
   readonly accountable?: AgentTeamMemberId
   readonly attachments?: readonly AgentTeamAttachmentId[] | undefined

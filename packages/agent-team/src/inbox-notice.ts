@@ -263,7 +263,7 @@ function threadNoticeScope(item: InboxThreadUnread['item'], role: InboxScopeRole
   const deliveryText = role === undefined ? [] : [`Your role: ${roleText[role]}`,
     ...(role === 'member' ? [item.task === undefined
       ? `You do not follow this Thread: later ordinary updates will not wake you; to keep participating, team_attention follow with threadRef ${item.thread.threadRef}`
-      : 'You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, mention them with `@Handle` or reply to their Message.'] : [])]
+      : 'You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, pass them in `notify` or reply to their Message.'] : [])]
   return { key: item.thread.threadRef, threadRef: item.thread.threadRef,
     header: [`Workspace: ${item.workspaceId}`, `Project: ${item.projectRef}`, `Scope: ${scopeText}`, ...deliveryText,
       `Read: team_thread read with workspace ${item.workspaceId} and threadRef ${item.thread.threadRef}`].join('\n') }

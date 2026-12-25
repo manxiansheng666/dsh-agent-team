@@ -10,15 +10,15 @@ All notable changes to this project are documented in this file. The format foll
 
 **Added**
 
+- Adds an explicit `notify` parameter to `team_message` start, reply, and post. Only `notify` targets and the author of `replyToMessageRef` receive a Message and direct marker; body `@Handle` and `#Handle` text is display-only and never delivers or wakes anyone. The Web composer maps @-picker selections to `notify`, and Message chips and "Mentioned you" render from the structured set.
 - Adds display-only `#Handle` references in Team message bodies. They stay literal text in the Web Client, never notify, wake, follow, or create an Inbox marker, and use the same handle boundaries and code exclusions as `@Handle` mentions; the composer offers a `#` picker beside `@`.
 - Adds configurable Team manager access to Host-installed tools and skills. `managerToolGrants` admits exact registered tool names or trailing-`*` prefixes, and `managerHostSkillProviders` bridges named Host skill providers into the manager's isolated catalog. Both default to empty, so Member and manager isolation stays unchanged until configured.
 - Adds a `member_state` `recycle` action so the Team manager can start a fresh Member generation in a named Workspace. It obeys the wake-recycling master switch, the same idle-turn/queued-input/job guards as the operator action, and returns `recycled` or `kept` with the reason instead of a manager receipt.
 
 **Improved**
 
-- Team Members must name every Team Member reference in Message bodies with `#ExactHandle` — including status, progress, plans, handoff narratives, rosters, and self-reference — using the full canonical handle, never an abbreviation or role noun; `@Handle` is reserved for an actual call or handoff that needs action now.
 - Task Threads now deliver ordinary updates only to the Task's accountable automatically: creating or claiming a Task no longer starts following, Task Threads have no manual follow or unfollow, an active Claim no longer blocks unfollowing a discussion Thread, and a transfer moves the subscription with responsibility. Main stream and discussion Thread attention is unchanged; the Web Client no longer shows a follow control on Task Threads.
-- Team Members must name the next owner and remaining step when handing off work or a result in a Thread, using a mention or reply link, because ordinary updates do not reach every colleague involved.
+- Team Members hand off work or a result by passing the next owner in `notify` (or with `replyToMessageRef`) and stating the remaining step, because ordinary updates do not reach every colleague involved. Plans and status updates omit `notify`; body prose `@` is display-only.
 - Quoting a Message now moves focus to the composer and leaves the caret at the end of the draft, so the reply can be typed immediately.
 
 **Removed**

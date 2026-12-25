@@ -9,7 +9,7 @@ import { cachedAttachmentDataUrl, formatByteSize, invalidateAttachmentDataUrl, l
 import { copyText } from './clipboard.ts'
 import { cachedResolvedTaskRef, resolveUnknownTaskRefs, useResolvedTaskRefVersion, type ResolvedTaskRef } from './refs.ts'
 import { cachedResolvedThreadRef, resolveUnknownThreadRefs, useResolvedThreadRefVersion, type ResolvedThreadRef } from './refs.ts'
-import { bodyMentionsHuman, splitMentionNames, unshownMentionNames, type MentionHandle } from './message-mentions.ts'
+import { mentionsHuman, splitMentionNames, unshownMentionNames, type MentionHandle } from './message-mentions.ts'
 import { formatAbsoluteTime, formatClockTime, formatMessageTime } from './team-time.ts'
 import { identityInitial, memberHue } from './team-formatters.ts'
 import { isSingleBrandedRef, splitBrandedRefs } from './branded-refs.ts'
@@ -141,8 +141,8 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
     () => planMessageBody(body, { human, ...(mentionNames === undefined ? {} : { mentionNames }), canOpenRefs }),
     [body, human, mentionNames, canOpenRefs],
   )
-  // The chip names what the body names, not what the Host delivered to: a Thread reaches its Human in every row.
-  const mentionedInBody = useMemo(() => bodyMentionsHuman(body, readerName), [body, readerName])
+  // The marker follows the structured notify set, not prose `@` text.
+  const mentionedInBody = useMemo(() => mentionsHuman(mentionNames, readerName), [mentionNames, readerName])
   // The fallback row omits the reader's own name and the author the quote line already names.
   const quoteAuthor = replyTo === undefined ? undefined : replyTo.senderName.replace(/^@/, '')
   const fallbackNames = unshownMentionNames(plan.fallbackNames, readerName, quoteAuthor)

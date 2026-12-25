@@ -473,6 +473,13 @@ describe('team_message renders its outcome', () => {
     expect(text).not.toContain('Derived from')
   })
 
+  it('renders the explicit notified targets', () => {
+    const text = renderText(teamTools().get('team_message')!, { action: 'start', projectRef: PROJECT, body: 'x', notify: ['reviewer'] }, {
+      kind: 'committed', action: 'start', messageRef: 'message:9a1f', threadRef: THREAD, revision: 8201, notified: ['reviewer'],
+    })
+    expect(text).toContain('Notified: @reviewer')
+  })
+
   it('reply: Committed — reply added with a different identity line', () => {
     const text = renderText(teamTools().get('team_message')!, { action: 'reply', threadRef: THREAD, baseRevision: 8201, body: 'x' }, {
       kind: 'committed', action: 'reply', messageRef: 'message:9a1d', threadRef: THREAD, revision: 8202,
@@ -722,7 +729,7 @@ describe('descriptions state the cross-tool workflow', () => {
     expect(tools.get('team_task')!.description).toContain("previous accountable's subscription ends")
     expect(tools.get('team_task')!.description).toContain('from a drained read, your own commit, or a complete rejection that provides one')
     expect(tools.get('team_message')!.description).toContain('never acknowledge unread')
-    expect(tools.get('team_message')!.description).toContain('name the next owner and the next step')
+    expect(tools.get('team_message')!.description).toContain('state the next owner and next step')
     expect(tools.get('team_message')!.description).toContain("Task Thread's ordinary updates reach only its accountable automatically")
   })
 
@@ -919,7 +926,7 @@ describe('an Attention result names what established it', () => {
       claims: [],
     })
     expect(text).toContain('Claiming does not follow this Thread')
-    expect(text).toContain('Mention the accountable')
+    expect(text).toContain('Include the accountable in `notify`')
     expect(text).not.toContain('You now follow')
     expect(text).not.toContain('because you claimed its Task')
     // The accountable's own Claim says the standing came from responsibility, not the Claim.
@@ -946,7 +953,7 @@ describe('an Attention result names what established it', () => {
       kind: 'committed', action: 'start', taskRef: TASK, accountable: 'Tars', threadRef: THREAD, messageRef: 'message:1', revision: 12, following: false,
     })
     expect(taskOther).toContain('You do not receive this Task Thread\'s ordinary updates: they go only to its accountable')
-    expect(taskOther).toContain('mention them with `@Handle` or reply to their Message with replyToMessageRef')
+    expect(taskOther).toContain('include them in `notify` or reply to their Message with replyToMessageRef')
     // A reply never starts Attention, so it carries no cause.
     const reply = renderText(teamTools().get('team_message')!, {}, {
       kind: 'committed', action: 'reply', threadRef: THREAD, messageRef: 'message:2', revision: 13,
@@ -956,7 +963,7 @@ describe('an Attention result names what established it', () => {
       kind: 'committed', action: 'reply', taskRef: TASK, threadRef: THREAD, messageRef: 'message:2', revision: 13, following: false,
     })
     expect(taskReply).toContain('You do not receive this Task Thread\'s ordinary updates')
-    expect(taskReply).toContain('mention them with `@Handle` or link their Message with replyToMessageRef')
+    expect(taskReply).toContain('include them in `notify` or link their Message with replyToMessageRef')
   })
 })
 

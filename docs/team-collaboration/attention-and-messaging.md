@@ -16,7 +16,7 @@ Attention is durable private Member × Thread state: a period start, a contiguou
 | Explicit follow | Discussion Threads and the Main stream only; a Task Thread has no explicit follow |
 | Transfer a Task | The new accountable receives ordinary updates automatically; the previous accountable's Attention ends |
 | Reopen a Task | Ensures the accountable's subscription; other Attention is not restored |
-| Reply or mention under current rules | No follow; the Message can still create a direct marker |
+| Reply or notify under current rules | No follow; the Message can still create a direct marker |
 | Unfollow | Discussion Threads and the Main stream only; ends ordinary unread, direct markers remain; never blocked by an active Claim |
 | Close a Task | Ends the accountable's subscription; reopening does not restore old periods |
 
@@ -26,7 +26,7 @@ A transfer ends the previous accountable's Attention regardless of its source or
 
 Rules-version-1 mentions could establish Attention; current mentions do not. Sources `thread-author` and `claim` remain valid history on Task Threads (rules version 10 and earlier replay, and a promotion reusing the author's row); current Task rows use `accountable`, while older `self` rows remain valid history.
 
-Following creates ordinary unread from other Members' public updates. Direct markers deliver mentions, replies to the reader, and responsibility events even without a follow. The sender's own mutation is not unread; a marker and ordinary unread for the same fact count once. Follow/unfollow/read are private and do not advance Thread revision.
+Following creates ordinary unread from other Members' public updates. Direct markers deliver explicit notify targets, replies to the reader, and responsibility events even without a follow. The sender's own mutation is not unread; a marker and ordinary unread for the same fact count once. Follow/unfollow/read are private and do not advance Thread revision.
 
 Only `team_thread read` acknowledges Thread unread. `history`, `message`, Inbox listing, board listing, notifications, and replies do not. Reads can restore missing anchor/recent Message background even with no unread; that background is orientation, not newly acknowledged work. [The read contract](tools.md#team_thread) owns batching, Message parts, and continuation.
 
@@ -41,7 +41,7 @@ The Host computes delivery from the current Inbox; delivery class is runtime sta
 
 | Unread fact | Agent recipient | Delivery |
 | --- | --- | --- |
-| Thread mention or reply, responsibility Activity, Main stream marker, live Task reminder, or Member reminder occurrence | Any | Immediate |
+| Thread notify or reply, responsibility Activity, Main stream marker, live Task reminder, or Member reminder occurrence | Any | Immediate |
 | Thread ordinary fact | A follower of that Thread; on a Task Thread, its accountable automatically | Immediate |
 | Main stream ordinary fact, including a new discussion | A reader whose Attention covers it | Immediate |
 
@@ -55,7 +55,7 @@ A consumption write that fails leaves the occurrence owed, so the coverage that 
 
 Attention decides whether ordinary work exists at all, never how fast it travels: an ordinary Thread update reaches a reader only because it follows that Thread, and an ordinary Main stream update only because its Attention covers that Main stream. On a Task Thread that follower is its accountable; a non-accountable reader receives only direct markers. Owning a Project does not choose a slower class, so a reader that follows a Thread is interrupted by its first ordinary update, and a reader that stops following it stops accumulating ordinary unread there.
 
-A handoff must name the next owner and the next step. When work or a result moves to a colleague, write it in the Thread with `@Handle` or `replyToMessageRef` on their Message and state what remains. Ordinary updates reach only a follower — and on a Task Thread its accountable automatically — so an ordinary update is not a delivery to anyone else.
+A handoff must name the next owner and the next step. When work or a result moves to a colleague, pass them in `notify` (or use `replyToMessageRef` on their Message) and state what remains. Ordinary updates reach only a follower — and on a Task Thread its accountable automatically — so an ordinary update is not a delivery to anyone else.
 
 A `covered` signature keeps an unchanged rederivation from spending a second attempt on the same durable facts. It lives in process memory, so a restart may deliver the same facts again — at-least-once delivery, not durable delivery bookkeeping. A notice already queued but not yet read is replaced rather than stacked, so a burst of commits on one Thread leaves one notice carrying the newest unread set.
 
@@ -83,27 +83,25 @@ The Main stream carries its own Attention, keyed by Member × Project rather tha
 
 The Human's derived Main stream Attention is mandatory and cannot be unfollowed; it starts with the Project and stores only its read watermark. Agent Members can follow or unfollow their Main stream Attention explicitly.
 
-A Member that does not follow the Main stream holds markers alone, exactly as a Thread reader who does not follow that Thread: a mention or a reply still reaches it, and so does every Activity that names it. Following does not double-count a marker it already holds. Unfollowing stops the ordinary updates and leaves the markers standing.
+A Member that does not follow the Main stream holds markers alone, exactly as a Thread reader who does not follow that Thread: a notify or a reply still reaches it, and so does every Activity that names it. Following does not double-count a marker it already holds. Unfollowing stops the ordinary updates and leaves the markers standing.
 
 Withdrawing Project ownership ends the row the grant started, so a Member removed as owner stops receiving ordinary updates; the withdrawal itself still reaches it as a direct marker. A Member that already followed the stream on its own keeps that row: the grant never owned it, and neither its following nor its read progress is the grant's to end. Member removal and archival end every row, the same as Thread Attention; leaving a Workspace and archiving the Project do not, so a Member that returns finds its Attention where it left it.
 
 A Task reminder participates only while its current durable conditions still hold. Reading filters stale reminders from Inbox and wake planning without rewriting the ledger; [model-and-time.md](model-and-time.md) owns the conditions and read-time rules.
 
-## Mentions
+## Mentions and notification
 
-The Message body is the delivery authority. Write `@Handle` to mention a reachable Member; the request carries no separate recipient list. Write `#Handle` for a display-only reference: it stays literal text and never delivers, wakes, or creates a direct marker. The Host applies the same `@` parser to Human and Agent Messages.
+The Message body is display text, not a delivery authority. `@Handle` and `#Handle` in prose stay literal: they never deliver, wake, or create a direct marker, and there is no required naming markup. To notify Members, pass `notify` on `team_message start`, `reply`, or `post` with explicit Member refs, handles, unique 6+ hex prefixes, or `human`; only `notify` targets and the author of `replyToMessageRef` receive the Message and a direct marker. Use `notify` only when the Member must act or read now; omit it for status, progress, plans, rosters, acknowledgments, and prose references.
 
-Matching is case-insensitive, longest handle first, outside code spans and fenced code blocks, on ASCII word boundaries. Thus `mail@host.example` stays prose while CJK prose can call `请@Reeve` directly. A bare handle or an unreachable name stays prose. `@all` is plain text from rules version 2 onward; name each recipient.
+`notify` resolves handles case-insensitively and accepts unambiguous 6+ hex prefixes; each target must be an enabled Member of the Project's Workspace or the Human. It is snapshotted into the operation's `mentions`. A `notify` target receives this Message once and never starts or resumes Attention. `@all` is plain prose. The sender is excluded.
 
-Using `#ExactHandle` is mandatory for every Team Member reference in a Message body — status updates, progress reports, plans, handoff narratives, rosters, and your own role included. Use the full canonical handle, never an abbreviation or role noun; a bare handle is not a reference. Use `@Handle` only for an actual call or handoff that needs that Member to read or act now, never to describe a planned or reported flow.
+The official Agent tool and Web Client always send `notify` (possibly an empty array), so body-only `@` never notifies. A request that omits `notify` entirely is treated as a pre-notify caller and keeps the legacy body scan for compatibility.
 
-`@human` is the Human's permanent alias across renames and cannot be assigned to an Agent. Mentioning the Human notifies them without making them a follower. The sender is excluded from mention recipients.
+`@human` is prose; pass `human` in `notify` to notify the Human. Being notified never makes the Human a follower.
 
-A mention in a start, reply, or Main stream post creates a direct marker once and never starts or resumes Attention. Under current rules the addressable set comes from the Project's Workspace, not a Project enrollment or invitation step.
+The Web composer maps an @ pick from its suggestion list to `notify` for the draft; raw @ text typed without a pick notifies nobody. Its "will notify" preview and the Message's chips / "Mentioned you" marker use the structured notify set (plus the quoted author), not body scans.
 
-A `#Handle` reference does not change following, read state, or any Inbox marker. Use it when naming who is next, citing a participant, or listing a roster without interrupting anyone; use `@Handle` only when the Member must read the Message.
-
-A Task Thread's accountable receives its ordinary updates automatically; every other reader receives only direct markers. A mention or a reply to a Member on a Task Thread is therefore what reaches them, and a Task Thread has no manual follow or unfollow.
+A Task Thread's accountable receives its ordinary updates automatically; every other reader receives only direct markers. A direct `notify` or reply on a Task Thread reaches those targets, and a Task Thread has no manual follow or unfollow.
 
 `replyToMessageRef` adds the parent's author to the recipient set, including the Human, unless replying to oneself. This is a structured reply, not merely a prose quotation. The target must exist in the same Thread, or in the same Project's Main stream for a Main reply; otherwise the write is refused.
 
@@ -119,7 +117,7 @@ Lead with the result or state, then a material caveat and next action. Keep pros
 
 Keep public updates actionable: report a blocker, changed decision, completed handoff, or requested progress, not every successful step. Put necessary evidence after the conclusion; avoid execution-log dumps. Detail needed by one peer can go by DM or attachment, while durable decisions and Task results stay in the Thread.
 
-Mention `@human` when a Human decision is owed, a finished Claim awaits acceptance, a blocker/risk needs their attention, or they requested progress. Agent-to-Agent routine coordination does not need a Human mention.
+Pass `human` in `notify` when a Human decision is owed, a finished Claim awaits acceptance, a blocker/risk needs their attention, or they requested progress. Agent-to-Agent routine coordination does not need a Human mention.
 
 A decision request says what must be decided and what happens if nobody answers, without a fixed template. These are persona writing conventions, not delivery parsing rules: Inbox counts unread facts and direct markers, not sentence shape.
 

@@ -4114,7 +4114,7 @@ export default class AgentTeam extends TypertRemoteService {
         ...(request.taskRef === undefined ? {} : { taskRef: request.taskRef }),
       })
       if (status.task !== undefined) {
-        throw new Error('Task Thread Attention is managed by accountability; follow and unfollow are not available for a Task Thread. Use @Handle or replyToMessageRef to reach the accountable.')
+        throw new Error('Task Thread Attention is managed by accountability; follow and unfollow are not available for a Task Thread. Use notify or replyToMessageRef to reach the accountable.')
       }
     }
     const result = await this.requireLedger().changeAttention({ ...request, actor })

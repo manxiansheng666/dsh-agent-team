@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { TeamDraftStore } from '../src/client/drafts.ts'
 import { zh } from '../src/client/locales.ts'
 import { TeamComposer } from '../src/client/TeamComposer.tsx'
-import { mentionedMemberIds } from '../src/client/message-mentions.ts'
 import { composerMemberStatus, memoryStorage, openMentionMenu, zhTranslator } from './bench/client-fixtures.tsx'
 
 const t = zhTranslator<Parameters<typeof TeamComposer>[0]['t']>()
@@ -125,10 +124,8 @@ describe('TeamComposer mention menu', () => {
     // spells with its own leading `@`.
     expect(textarea.value).toBe(`把这个给@${inside.member.handle} `)
     expect(ui.queryByRole('listbox')).toBeNull()
-    expect(mentionedMemberIds(textarea.value, [inside])).toEqual([inside.member.memberId])
-    // Delivery keeps an address prose, so the picker must not offer a pick that
-    // would land as text the Host reads as an address.
-    openMenu(ui, 'mail@')
+    // A pick writes the notification set; raw @ text alone does not.
+    expect(ui.container.querySelector('[data-team-notify]')?.textContent).toContain('@insider')
     expect(ui.queryByRole('listbox')).toBeNull()
   })
 
@@ -147,7 +144,6 @@ describe('TeamComposer mention menu', () => {
     expect(textarea.value).toBe('下一棒 #insider ')
     expect(ui.queryByRole('listbox')).toBeNull()
     expect(ui.container.querySelector('[data-team-notify]')).toBeNull()
-    expect(mentionedMemberIds(textarea.value, [insider])).toEqual([])
   })
 
   it('shows an empty-state line when a query matches nobody, rather than closing', () => {

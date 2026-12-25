@@ -25,7 +25,7 @@
 
 ## Mention 与 Task ref 强调
 
-- `message-mentions.ts` 仅对 Host 已解析的 `@Handle` 渲染芯片（大小写不敏感 ASCII 词边界；代码块保持字面；旧 `@human` 渲染为当前 Human 显示名）。所有 mention 芯片样式统一，自提及强调落在行级（`data-mentions-me` + 操作卡提示）。尾随兜底行不重复自己或引用行已列出的作者。
+- `message-mentions.ts` 仅对结构化的 `mentions`（`notify`）集合渲染芯片；正文 `@` 保持字面。所有 mention 芯片样式统一，自我通知强调落在行级（`data-mentions-me` + 操作卡提示）。尾随兜底行不重复自己或引用行已列出的作者。
 - `refs.ts` 原位解析已知品牌引用（`task:*` → `Task #N`、`thread:*` → `讨论 · …` 上限 40 字、`project:*` → `项目 · …`/`Project · …`、`member:*` → `成员 · @…`/`Member · @…` 且不触发通知）。代码块/行内代码保持字面，未解析保持纯文本；`project:*`/`member:*` 基于已加载花名册解析，不额外请求 Host。
 
 ## 计数胶囊（count capsule）

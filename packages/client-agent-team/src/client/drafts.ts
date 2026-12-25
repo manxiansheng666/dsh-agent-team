@@ -1,4 +1,4 @@
-import type { AgentTeamPostMainMessageResult, AgentTeamProjectRef, AgentTeamReplyResult, AgentTeamStartThreadResult, AgentTeamThreadRef } from '@contexera/dsh-agent-team/types'
+import type { AgentTeamMemberId, AgentTeamPostMainMessageResult, AgentTeamProjectRef, AgentTeamReplyResult, AgentTeamStartThreadResult, AgentTeamThreadRef } from '@contexera/dsh-agent-team/types'
 import { ComposerSends, type ProjectAddress, type ReplyAddress } from './composer-sends.ts'
 
 /** Drafts are local UI convenience state, never Host-authoritative, so localStorage is their home. */
@@ -47,7 +47,7 @@ function readStored(): Map<TeamDraftKey, StoredDraft> {
       if (!isTeamDraftKey(key) || typeof value !== 'object' || value === null) continue
       const candidate = value as Partial<StoredDraft>
       if (typeof candidate.draft !== 'string' || typeof candidate.savedAt !== 'number') continue
-      // Legacy drafts carried `recipientIds`; ignore it — body mentions are now the sole authority.
+      // Legacy drafts carried `recipientIds`; ignore it — raw body mentions never notify, and notify selections are explicit per-session picks.
       restored.set(key, { draft: candidate.draft, savedAt: candidate.savedAt })
     }
     return restored
@@ -81,6 +81,8 @@ export class TeamDraftStore {
   private readonly snapshots = new Map<TeamDraftKey, TeamDraftState>()
   private readonly listeners = new Set<() => void>()
   private readonly keyListeners = new Map<TeamDraftKey, Set<() => void>>()
+  /** Members the Human picked from the composer's @ list for one draft; body text alone never notifies. */
+  private readonly notifySelections = new Map<TeamDraftKey, Set<AgentTeamMemberId>>()
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
@@ -101,9 +103,24 @@ export class TeamDraftStore {
     }
   }
 
+  /** Remember one explicit @-picker pick for a draft; typing @text without picking never reaches this set. */
+  readonly addNotify = (key: TeamDraftKey, memberId: AgentTeamMemberId): void => {
+    let selected = this.notifySelections.get(key)
+    if (selected === undefined) {
+      selected = new Set<AgentTeamMemberId>()
+      this.notifySelections.set(key, selected)
+    }
+    selected.add(memberId)
+  }
+
+  readonly notifyIdsFor = (key: TeamDraftKey): readonly AgentTeamMemberId[] => Object.freeze([...(this.notifySelections.get(key) ?? [])])
+
+  readonly clearNotify = (key: TeamDraftKey): void => { this.notifySelections.delete(key) }
+
   dispose(): void {
     this.listeners.clear()
     this.keyListeners.clear()
+    this.notifySelections.clear()
     this.replies.dispose()
     this.projectSends.dispose()
   }

@@ -8,9 +8,9 @@ import { AGENT_TEAM_HUMAN_MEMBER_ID } from '../src/index.ts'
 import { MemoryMediaPool } from './helpers/memory-backend.ts'
 import { addLedgerMember, alpha, beta, committed, harness, ledgerAtBoot, requestId, storedPool, type TeamHarness, withTask } from './helpers/host-harness.ts'
 import { AgentTeamLedger, agentTeamHumanActor } from '../src/ledger.ts'
-import type { AgentTeamAgentMember } from '../src/types.ts'
+import type { AgentTeamAgentMember, AgentTeamMemberId } from '../src/types.ts'
 
-describe('body-authored mentions', () => {
+describe('explicit notify targets', () => {
   /** One Project and every write in it run through the same ledger projection. */
   async function projectOf(test: TeamHarness) {
     const ledger = ledgerAtBoot(test)
@@ -23,9 +23,9 @@ describe('body-authored mentions', () => {
   const enroll = (ledger: AgentTeamLedger, projectRef: string, handle: string) =>
     addLedgerMember(ledger, projectRef, `member:${crypto.randomUUID()}`, 'Test Agent', handle)
 
-  const start = async (ledger: AgentTeamLedger, projectRef: string, body: string) =>
+  const start = async (ledger: AgentTeamLedger, projectRef: string, body: string, notify?: readonly AgentTeamMemberId[]) =>
     withTask(committed((await ledger.startThread({ requestId: requestId(`start:${crypto.randomUUID()}`), actor: agentTeamHumanActor(),
-      kind: 'task', workspaceId: alpha, projectRef: projectRef as never, body })).value))
+      kind: 'task', workspaceId: alpha, projectRef: projectRef as never, body, ...(notify === undefined ? {} : { notify }) })).value))
 
   it('delivers a reply mention to a Project Member the Thread never carried, without making them follow', async () => {
     const test = await harness()
@@ -35,11 +35,24 @@ describe('body-authored mentions', () => {
     const stranger = await enroll(ledger, projectRef, 'stranger')
 
     const reply = committed((await ledger.reply({ requestId: requestId('reply'), workspaceId: alpha, taskRef: sent.task.taskRef,
-      body: '@stranger, please look at this', baseRevision: sent.thread.revision, actor: author.actor })).value)
+      body: '@stranger, please look at this', notify: [stranger.member.memberId], baseRevision: sent.thread.revision, actor: author.actor })).value)
     expect(reply.undeliveredMentions).toBeUndefined()
     expect(reply.directMarkers).toEqual([expect.objectContaining({ memberId: stranger.member.memberId })])
     expect(ledger.attentionStatus(stranger.actor, { workspaceId: alpha, threadRef: sent.thread.threadRef }).attention).toBeUndefined()
     expect(ledger.inbox(stranger.actor, { workspaceId: alpha })).toMatchObject({ totalUnreadCount: 1, totalDirectCount: 1 })
+  })
+
+  it('explicit empty notify suppresses body @Handle delivery', async () => {
+    const test = await harness()
+    const { ledger, projectRef } = await projectOf(test)
+    const sent = await start(ledger, projectRef, 'Investigate the regression')
+    const author = await enroll(ledger, projectRef, 'author')
+    const target = await enroll(ledger, projectRef, 'target')
+    const reply = committed((await ledger.reply({ requestId: requestId('body-only'), workspaceId: alpha, taskRef: sent.task.taskRef,
+      body: '@target please look at this plan', notify: [], baseRevision: sent.thread.revision, actor: author.actor })).value)
+    expect(reply.directMarkers).toEqual([])
+    expect(reply.undeliveredMentions).toBeUndefined()
+    expect(ledger.inbox(target.actor, { workspaceId: alpha })).toMatchObject({ totalUnreadCount: 0, totalDirectCount: 0 })
   })
 
   it('names a Workspace participant who is not a Project Member', async () => {
@@ -52,7 +65,7 @@ describe('body-authored mentions', () => {
     expect(ledger.view({ workspaceId: alpha }, insider.member.memberId).projects.map(project => project.projectRef)).toEqual([projectRef as never])
 
     const sent = committed((await ledger.startThread({ kind: 'discussion', requestId: requestId('name-outsider'), actor: agentTeamHumanActor(), workspaceId: alpha,
-      projectRef: projectRef as never, body: '@outsider, please look at this' })).value)
+      projectRef: projectRef as never, body: '@outsider, please look at this', notify: [outsider.member.memberId] })).value)
     expect(sent.directMarkers.map(marker => marker.memberId)).toEqual([outsider.member.memberId])
     // A Human naming someone is a pull-in, not a report: the write commits
     // outright and the marker is durable. (Inbox listing and Attention reads
@@ -67,10 +80,10 @@ describe('body-authored mentions', () => {
     const outsider = await addLedgerMember(ledger, undefined, undefined, 'Test Agent', 'outsider')
 
     const all = committed((await ledger.startThread({ kind: 'discussion', requestId: requestId('all-is-text'), actor: agentTeamHumanActor(), workspaceId: alpha,
-      projectRef: projectRef as never, body: '@all, standup in ten minutes' })).value)
+      projectRef: projectRef as never, body: '@all, standup in ten minutes', notify: [] })).value)
     expect(all.directMarkers).toEqual([])
     const named = committed((await ledger.startThread({ kind: 'discussion', requestId: requestId('all-stays-named'), actor: agentTeamHumanActor(), workspaceId: alpha,
-      projectRef: projectRef as never, body: `@${outsider.member.handle}, named from the Workspace` })).value)
+      projectRef: projectRef as never, body: `@${outsider.member.handle}, named from the Workspace`, notify: [outsider.member.memberId] })).value)
     expect(named.directMarkers.map(marker => marker.memberId)).toEqual([outsider.member.memberId])
   })
 
@@ -81,7 +94,7 @@ describe('body-authored mentions', () => {
     const insider = await addLedgerMember(ledger, project.project.projectRef, undefined, 'Test Agent', 'insider')
     const outsider = await addLedgerMember(ledger, undefined, undefined, 'Test Agent', 'outsider')
     committed((await ledger.startThread({ requestId: requestId('roster-msg'), workspaceId: alpha, projectRef: project.project.projectRef,
-      body: '@outsider, please look', kind: 'discussion', actor: agentTeamHumanActor() })).value)
+      body: '@outsider, please look', kind: 'discussion', actor: agentTeamHumanActor(), notify: [outsider.member.memberId] })).value)
 
     // The roster a UI mention picker reads is derived the same way visibility
     // is: the Member the Host now lets you address must appear in it, or the
@@ -103,9 +116,9 @@ describe('body-authored mentions', () => {
     const outsider = await addLedgerMember(ledger, undefined, undefined, 'Test Agent', 'outsider')
 
     const historic = committed((await ledger.startThread({ kind: 'discussion', requestId: requestId('historic-all'), actor: agentTeamHumanActor(), workspaceId: alpha,
-      projectRef: projectRef as never, body: '@insider, historic write' })).value)
+      projectRef: projectRef as never, body: '@insider, historic write', notify: [insider.member.memberId] })).value)
     const named = committed((await ledger.startThread({ kind: 'discussion', requestId: requestId('historic-named'), actor: agentTeamHumanActor(), workspaceId: alpha,
-      projectRef: projectRef as never, body: '@outsider, named from the Workspace' })).value)
+      projectRef: projectRef as never, body: '@outsider, named from the Workspace', notify: [outsider.member.memberId] })).value)
     expect(historic.directMarkers.map(marker => marker.memberId).sort()).toEqual([insider.member.memberId].sort())
     expect(named.directMarkers.map(marker => marker.memberId)).toEqual([outsider.member.memberId])
 
@@ -116,7 +129,7 @@ describe('body-authored mentions', () => {
     // Naming the Workspace-only Member again through the reloaded Ledger proves
     // the widened target check is live after a replay, not just on first write.
     const again = committed((await reopened.startThread({ kind: 'discussion', requestId: requestId('after-reload'), actor: agentTeamHumanActor(), workspaceId: alpha,
-      projectRef: projectRef as never, body: '@outsider, again after the reload' })).value)
+      projectRef: projectRef as never, body: '@outsider, again after the reload', notify: [outsider.member.memberId] })).value)
     expect(again.directMarkers.map(marker => marker.memberId)).toEqual([outsider.member.memberId])
   })
 
@@ -132,7 +145,7 @@ describe('body-authored mentions', () => {
     // a Thread no longer decides visibility, so both are already in reach.
     const projectsOf = () => ledger.view({ workspaceId: alpha }, outsider.member.memberId).projects.map(project => project.projectRef).sort()
     expect(projectsOf()).toEqual([projectRef, elsewhere.projectRef].sort() as never)
-    const sent = await start(ledger, projectRef, '@outsider, please look')
+    const sent = await start(ledger, projectRef, '@outsider, please look', [outsider.member.memberId])
     expect(projectsOf()).toEqual([projectRef, elsewhere.projectRef].sort() as never)
     expect(sent.directMarkers.map(marker => marker.memberId)).toEqual([outsider.member.memberId])
   })
@@ -177,7 +190,7 @@ describe('body-authored mentions', () => {
     const second = await enroll(ledger, projectRef, 'second')
 
     const sent = committed((await ledger.startThread({ kind: 'discussion', requestId: requestId('dedupe'), actor: agentTeamHumanActor(), workspaceId: alpha,
-      projectRef: projectRef as never, body: '@first and @second please look; @first twice' })).value)
+      projectRef: projectRef as never, body: '@first and @second please look; @first twice', notify: [first.member.memberId, second.member.memberId, first.member.memberId] })).value)
     expect(sent.directMarkers.map(marker => marker.memberId).sort()).toEqual([first.member.memberId, second.member.memberId].sort())
   })
 
@@ -191,18 +204,18 @@ describe('body-authored mentions', () => {
     // The historic literal survives as a permanent alias: every casing reaches
     // the same human, and the inbox counts it as a direct mention.
     const aliased = committed((await ledger.reply({ requestId: requestId('reply-alias'), workspaceId: alpha, taskRef: sent.task.taskRef,
-      body: '@human and @Human, heads up', baseRevision: sent.thread.revision, actor: author.actor })).value)
+      body: '@human and @Human, heads up', notify: [AGENT_TEAM_HUMAN_MEMBER_ID], baseRevision: sent.thread.revision, actor: author.actor })).value)
     expect(aliased.undeliveredMentions).toBeUndefined()
     expect(aliased.directMarkers.map(marker => marker.memberId)).toEqual([AGENT_TEAM_HUMAN_MEMBER_ID])
     expect(ledger.inbox(agentTeamHumanActor(), { workspaceId: alpha })).toMatchObject({ totalDirectCount: 1 })
 
     const renamed = committed((await ledger.reply({ requestId: requestId('reply-renamed'), workspaceId: alpha, taskRef: sent.task.taskRef,
-      body: '@YuCreate, same thing', baseRevision: aliased.thread.revision, actor: author.actor })).value)
+      body: '@YuCreate, same thing', notify: [AGENT_TEAM_HUMAN_MEMBER_ID], baseRevision: aliased.thread.revision, actor: author.actor })).value)
     expect(renamed.directMarkers.map(marker => marker.memberId)).toEqual([AGENT_TEAM_HUMAN_MEMBER_ID])
 
     // Both names in one body still notify the human exactly once.
     const both = committed((await ledger.reply({ requestId: requestId('reply-both'), workspaceId: alpha, taskRef: sent.task.taskRef,
-      body: '@human aka @YuCreate, once please', baseRevision: renamed.thread.revision, actor: author.actor })).value)
+      body: '@human aka @YuCreate, once please', notify: [AGENT_TEAM_HUMAN_MEMBER_ID], baseRevision: renamed.thread.revision, actor: author.actor })).value)
     expect(both.directMarkers.map(marker => marker.memberId)).toEqual([AGENT_TEAM_HUMAN_MEMBER_ID])
     expect(ledger.inbox(agentTeamHumanActor(), { workspaceId: alpha })).toMatchObject({ totalDirectCount: 3 })
   })

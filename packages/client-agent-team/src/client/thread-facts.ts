@@ -1,5 +1,5 @@
 import type { AgentTeamMemberId, AgentTeamMessage, AgentTeamMessageRef, AgentTeamThreadFact, AgentTeamThreadReadFact } from '@contexera/dsh-agent-team/types'
-import { bodyMentionsHuman, mentionNameOf, mentionNamesOf, type MentionHandle } from './message-mentions.ts'
+import { HUMAN_MEMBER_ID, mentionNameOf, mentionNamesOf, type MentionHandle } from './message-mentions.ts'
 
 export type ThreadFactKey = string
 
@@ -27,10 +27,10 @@ export function minSequence(facts: readonly AgentTeamThreadFact[]): number | und
  * Inbox row. Flags come from the read that produced these facts, so this has to run before the acknowledgement clears
  * them. A body scan, not delivery, is the test: a Thread reaches its Human in every row.
  */
-export function firstUnreadMention(facts: readonly AgentTeamThreadReadFact[], humanName: string): AgentTeamMessageRef | undefined {
+export function firstUnreadMention(facts: readonly AgentTeamThreadReadFact[]): AgentTeamMessageRef | undefined {
   for (const entry of facts) {
     if (entry.unread !== true || entry.fact.kind !== 'message') continue
-    if (!bodyMentionsHuman(entry.fact.message.body, humanName)) continue
+    if (!entry.fact.mentions.includes(HUMAN_MEMBER_ID)) continue
     return entry.fact.message.messageRef
   }
   return undefined
