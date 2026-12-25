@@ -64,7 +64,7 @@ A new draft starts in Main-message mode. The thread-start chip keeps its label a
 
 A structured notify that includes the reader says so once, on the row, not on the chip: every mention chip renders alike and the card carries the 「Mentioned you」 notice. The chip set follows the stored `notify` set, not body prose.
 
-A Message with structured notify targets also carries a stable metadata row under its body listing only those targets (including the reader) with the mention highlight. Quote context stays above the body and is not repeated in the row; branded body refs also stay inline. The row is independent of whether the body spells a handle inline; inline chips remain for reading flow.
+A Message with structured notify targets also carries a stable metadata row under its body listing those targets (including the reader, excluding the quoted author) with the mention highlight. The quoted author stays in the quote above the body and is not repeated in the row; branded body refs also stay inline. The row is independent of whether the body spells a handle inline; inline chips remain for reading flow.
 
 The Project composer posts to the Main stream and its tool slot holds `讨论/任务`. The toggle is a pressed button; once on, it reveals a native `作为任务` checkbox.
 

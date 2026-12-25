@@ -144,6 +144,14 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
   // The marker follows the structured notify set, not prose `@` text.
   const mentionedInBody = useMemo(() => mentionsHuman(mentionNames, readerName), [mentionNames, readerName])
   const notifyNames = useMemo(() => [...new Set((mentionNames ?? []).map(mentionNameOf))], [mentionNames])
+  // The quoted author is already named in the quote above the body; never repeat
+  // that reference in the metadata row, including for Messages written before
+  // replies stopped auto-notifying.
+  const quotedAuthor = replyTo?.senderName.replace(/^@/, '')
+  const visibleNotifyNames = useMemo(
+    () => notifyNames.filter(name => name.replace(/^@/, '') !== quotedAuthor),
+    [notifyNames, quotedAuthor],
+  )
   const displayBody = plan.displayBody
   const { attachmentMenu, setAttachmentMenu, attachmentStatus, openAttachmentNow, revealAttachment, openAttachmentWith, openAttachmentMenu } = useAttachmentActions(openAttachment, t)
   const fileMentions = useMemo<MarkdownFileMentions | undefined>(() => {
@@ -258,11 +266,11 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
           </div>
         )}
         {chatStyle ? <div className={css.chatBubble} data-chat-bubble="">{messageContent}</div> : messageContent}
-        {notifyNames.length > 0 && (
+        {visibleNotifyNames.length > 0 && (
           <div className={css.messageMeta} data-message-meta="">
             <span className={css.messageMetaItem} data-message-meta-notify="">
               <span className={css.messageMetaValue}>
-                {notifyNames.map(name => <span key={name} className={css.messageMetaTarget} data-notify-target="">@{name.replace(/^@/, '')}</span>)}
+                {visibleNotifyNames.map(name => <span key={name} className={css.messageMetaTarget} data-notify-target="">@{name.replace(/^@/, '')}</span>)}
               </span>
             </span>
           </div>

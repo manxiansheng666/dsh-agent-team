@@ -658,18 +658,19 @@ describe('TeamMessage quote line and card actions', () => {
         mentionNames={mentions} replyTo={{ senderName: '@reviewer', excerpt: '离线期间的批量更新 一', messageRef: 'message:parent' as never }} t={t} />,
     )
     expect(container.querySelector('[data-quote-line]')!.textContent).toContain('@reviewer')
-    const meta = container.querySelector('[data-message-meta]')
-    expect(meta?.textContent).toContain('@reviewer')
-    expect(meta?.querySelector('[data-message-meta-notify]')?.textContent).toContain('@reviewer')
-    expect(meta?.querySelector('[data-message-meta-reply]')).toBeNull()
+    // The quoted author is shown above the body, never repeated in metadata.
+    expect(container.querySelector('[data-message-meta]')).toBeNull()
 
-    // A quote alone is context above the body, not a metadata-row item.
+    // Other explicit notify targets still appear in the metadata row.
     rerender(
       <TeamMessage senderName="Iris" memberId={'member:iris' as AgentTeamMemberId} human body="引用这条"
+        mentionNames={[{ name: 'reviewer', also: [] }, { name: 'lead', also: [] }]}
         replyTo={{ senderName: '@reviewer', excerpt: '离线期间的批量更新 一', messageRef: 'message:parent' as never }} t={t} />,
     )
-    expect(container.querySelector('[data-quote-line]')!.textContent).toContain('@reviewer')
-    expect(container.querySelector('[data-message-meta]')).toBeNull()
+    const meta = container.querySelector('[data-message-meta]')
+    expect(meta?.textContent).toContain('@lead')
+    expect(meta?.textContent).not.toContain('@reviewer')
+    expect(meta?.querySelector('[data-message-meta-reply]')).toBeNull()
   })
 
   it('offers copy and quote on the card, and marks the current target', () => {
