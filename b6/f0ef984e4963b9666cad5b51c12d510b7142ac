@@ -1,0 +1,26 @@
+CHANGELOG.md
+  h_6325129ab49717 19
+cordis.patch.yml
+  h_6325129ab49717 52,60,120
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 100-101
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 100-101
+docs/team-collaboration/tools.md
+  h_6325129ab49717 48
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 48
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 334,344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b6f0ef984e4963b9666cad5b51c12d510b7142ac",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
