@@ -97,6 +97,8 @@ The Message body is the delivery authority. Write `@Handle` to mention a reachab
 
 Matching is case-insensitive, longest handle first, outside code spans and fenced code blocks, on ASCII word boundaries. Thus `mail@host.example` stays prose while CJK prose can call `请@Reeve` directly. A bare handle or an unreachable name stays prose. `@all` is plain text from rules version 2 onward; name each recipient.
 
+Using `#ExactHandle` is mandatory for every Team Member reference in a Message body — status updates, progress reports, plans, handoff narratives, rosters, and your own role included. Use the full canonical handle, never an abbreviation or role noun; a bare handle is not a reference. Use `@Handle` only for an actual call or handoff that needs that Member to read or act now, never to describe a planned or reported flow.
+
 `@human` is the Human's permanent alias across renames and cannot be assigned to an Agent. Mentioning the Human notifies them without making them a follower. The sender is excluded from mention recipients.
 
 A mention in a start, reply, or Main stream post creates a direct marker once and never starts or resumes Attention. Under current rules the addressable set comes from the Project's Workspace, not a Project enrollment or invitation step.

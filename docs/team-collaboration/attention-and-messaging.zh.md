@@ -97,6 +97,8 @@ Message 正文决定投递。写出 `@Handle` 才 mention 一个可寻址的 Mem
 
 匹配忽略大小写，长 handle 优先，跳过行内代码与围栏代码块，并按 ASCII 词边界识别。因此 `mail@host.example` 保持普通文本，中文可以直接写 `请@Reeve`。裸 handle 或不可寻址的名字保持普通文本。规则版本 2 起，`@all` 只是普通文本，需要逐一写出收件人。
 
+Message 正文中每次提到 Team Member 都必须使用 `#ExactHandle`——包括状态更新、进度汇报、计划、交接叙述、名单，以及提到自己的角色。必须写完整、规范的 handle，不用缩写或角色名；裸名字不构成点名引用。`@Handle` 只用于确实需要该 Member 现在阅读或行动的调用/交接，绝不用来描述计划或已发生流程。
+
 `@human` 是跨改名有效的 Human 永久别名，不能分配给 Agent。mention Human 会通知它，但不让它 follow。mention 收件人排除发送者自己。
 
 创建、回复或 Main stream 发言中的 mention 只产生一次 direct marker，不开始或恢复 Attention。现行规则下，可寻址集合来自 Project 所属 Workspace，不要求加入 Project 或接受邀请。
