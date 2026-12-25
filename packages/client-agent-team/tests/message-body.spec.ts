@@ -28,9 +28,7 @@ describe('Message body', () => {
       { text: '@builder', mention: true, name: 'builder' },
       { text: ' 请看', mention: false },
     ])
-    expect(plan.fallbackNames).toEqual(['tester'])
-    expect(plan.fallbackRefs).toEqual([])
-    expect(plan.taskRefs).toEqual([])
+    expect(plan.refs).toEqual([])
   })
 
   it('keeps # names as literal prose and only chips @ mentions', () => {
@@ -45,7 +43,7 @@ describe('Message body', () => {
       { text: '@lead', mention: true, name: 'lead' },
       { text: ' 看一下', mention: false },
     ])
-    expect(plan.fallbackNames).toEqual([])
+    expect(plan.refs).toEqual([])
   })
 
   it('keeps a plain Agent body literal only when it carries navigable refs', () => {
@@ -53,16 +51,14 @@ describe('Message body', () => {
     expect(plain.render).toBe('markdown')
     const task = planMessageBody('请看 task:0123abcd-0000-0000-0000-000000000000', { human: false, canOpenRefs: true })
     expect(task.render).toBe('literal')
-    expect(task.taskRefs).toEqual(['task:0123abcd-0000-0000-0000-000000000000'])
-    expect(task.threadRefs).toEqual([])
+    expect(task.refs).toEqual(['task:0123abcd-0000-0000-0000-000000000000'])
     const abbreviated = planMessageBody('请看 task:0123abcd', { human: false, canOpenRefs: true })
     expect(abbreviated.render).toBe('literal')
-    expect(abbreviated.taskRefs).toEqual(['task:0123abcd'])
+    expect(abbreviated.refs).toEqual(['task:0123abcd'])
     // Thread refs take the same literal path so their chips resolve in place.
     const thread = planMessageBody('见 thread:0f0ad7ce', { human: false, canOpenRefs: true })
     expect(thread.render).toBe('literal')
-    expect(thread.threadRefs).toEqual(['thread:0f0ad7ce'])
-    expect(thread.taskRefs).toEqual([])
+    expect(thread.refs).toEqual(['thread:0f0ad7ce'])
   })
 
   it('keeps rich Agent bodies on Markdown and paints their refs inline when navigation is available', () => {
@@ -72,26 +68,21 @@ describe('Message body', () => {
     expect(plan.richAgentBody).toBe(true)
     // Rich Markdown refs render at their authored position through the
     // post-render pass, so the trailing chip row keeps only unmatched names.
-    expect(plan.fallbackRefs).toEqual([])
-    expect(plan.fallbackNames).toEqual(['tester'])
-    expect(plan.taskRefs).toEqual([])
-    expect(plan.threadRefs).toEqual([])
+    expect(plan.refs).toEqual(['project:0123abcd-0000-0000-0000-000000000000'])
   })
 
   it('keeps the full mention row and no ref links on surfaces without navigation', () => {
     const plan = planMessageBody('你好 @builder', { human: true, mentionNames: ['builder'], canOpenRefs: false })
     expect(plan.render).toBe('inline')
-    expect(plan.fallbackNames).toEqual([])
+    expect(plan.refs).toEqual([])
     const rich = planMessageBody('**粗体** @builder', { human: false, mentionNames: ['builder'], canOpenRefs: false })
     expect(rich.render).toBe('markdown')
-    expect(rich.fallbackNames).toEqual(['builder'])
-    expect(rich.fallbackRefs).toEqual([])
-    expect(rich.taskRefs).toEqual([])
+    expect(rich.refs).toEqual([])
     // Without navigation the post-render pass cannot paint refs inline, so
     // rich Markdown bodies keep their branded refs in the trailing row.
     const refBody = planMessageBody('**粗体** 见 project:0123abcd-0000-0000-0000-000000000000', { human: false, mentionNames: ['builder'], canOpenRefs: false })
     expect(refBody.render).toBe('markdown')
-    expect(refBody.fallbackRefs).toEqual(['project:0123abcd-0000-0000-0000-000000000000'])
+    expect(refBody.refs).toEqual(['project:0123abcd-0000-0000-0000-000000000000'])
   })
 
   it('strips attachment prompt lines and keeps the raw body when stripping empties it', () => {

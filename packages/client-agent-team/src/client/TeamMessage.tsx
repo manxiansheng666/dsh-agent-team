@@ -9,7 +9,7 @@ import { cachedAttachmentDataUrl, formatByteSize, invalidateAttachmentDataUrl, l
 import { copyText } from './clipboard.ts'
 import { cachedResolvedTaskRef, resolveUnknownTaskRefs, useResolvedTaskRefVersion, type ResolvedTaskRef } from './refs.ts'
 import { cachedResolvedThreadRef, resolveUnknownThreadRefs, useResolvedThreadRefVersion, type ResolvedThreadRef } from './refs.ts'
-import { mentionsHuman, splitMentionNames, unshownMentionNames, type MentionHandle } from './message-mentions.ts'
+import { mentionNameOf, mentionsHuman, splitMentionNames, type MentionHandle } from './message-mentions.ts'
 import { formatAbsoluteTime, formatClockTime, formatMessageTime } from './team-time.ts'
 import { identityInitial, memberHue } from './team-formatters.ts'
 import { isSingleBrandedRef, splitBrandedRefs } from './branded-refs.ts'
@@ -143,9 +143,7 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
   )
   // The marker follows the structured notify set, not prose `@` text.
   const mentionedInBody = useMemo(() => mentionsHuman(mentionNames, readerName), [mentionNames, readerName])
-  // The fallback row omits the reader's own name and the author the quote line already names.
-  const quoteAuthor = replyTo === undefined ? undefined : replyTo.senderName.replace(/^@/, '')
-  const fallbackNames = unshownMentionNames(plan.fallbackNames, readerName, quoteAuthor)
+  const notifyNames = useMemo(() => [...new Set((mentionNames ?? []).map(mentionNameOf))], [mentionNames])
   const displayBody = plan.displayBody
   const { attachmentMenu, setAttachmentMenu, attachmentStatus, openAttachmentNow, revealAttachment, openAttachmentWith, openAttachmentMenu } = useAttachmentActions(openAttachment, t)
   const fileMentions = useMemo<MarkdownFileMentions | undefined>(() => {
@@ -175,7 +173,7 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
     }
   }, [attachments, openAttachment, openAttachmentNow, openAttachmentMenu, t])
   const quoteExcerpt = replyTo === undefined ? undefined : plainGist(replyTo.excerpt)
-  const { markdownRef, markdownLabels, taskLabel, renderRefs } = useResolvedBodyRefs({
+  const { markdownRef, markdownLabels, taskLabel, renderRefs, refLabel } = useResolvedBodyRefs({
     plan,
     mentionNames,
     onOpenRef,
@@ -260,14 +258,30 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
           </div>
         )}
         {chatStyle ? <div className={css.chatBubble} data-chat-bubble="">{messageContent}</div> : messageContent}
-        {(fallbackNames.length > 0 || plan.fallbackRefs.length > 0) && (
-          <div className={css.mentionsRow}>
-            {fallbackNames.map(name => <span key={name} className={css.mention} data-mention-chip="">@{name}</span>)}
-            {plan.fallbackRefs.map(ref => {
-              const resolved = cachedResolvedTaskRef(ref as AgentTeamTaskRef)
-              const label = resolved !== undefined && ref.startsWith('task:') ? taskLabel(resolved.taskNumber) : ref
-              return <button key={ref} type="button" className={css.refLink} title={ref} onClick={() => { onOpenRef!(ref) }}>{label}</button>
-            })}
+        {(notifyNames.length > 0 || replyTo !== undefined || plan.refs.length > 0) && (
+          <div className={css.messageMeta} data-message-meta="">
+            {notifyNames.length > 0 && (
+              <span className={css.messageMetaItem} data-message-meta-notify="">
+                <span className={css.messageMetaLabel}>{t?.('messageNotifyLabel') ?? 'Notify'}</span>
+                <span className={css.messageMetaValue}>
+                  {notifyNames.map(name => <span key={name} className={css.messageMetaTarget} data-notify-target="">@{name.replace(/^@/, '')}</span>)}
+                </span>
+              </span>
+            )}
+            {replyTo !== undefined && (
+              <span className={css.messageMetaItem} data-message-meta-reply="">
+                <span className={css.messageMetaLabel}>{t?.('messageReplyLabel') ?? 'Reply'}</span>
+                <span className={css.messageMetaValue} title={replyTo.messageRef}>{replyTo.senderName}</span>
+              </span>
+            )}
+            {plan.refs.length > 0 && (
+              <span className={css.messageMetaItem} data-message-meta-refs="">
+                <span className={css.messageMetaLabel}>{t?.('messageRefsLabel') ?? 'Refs'}</span>
+                <span className={css.messageMetaValue}>
+                  {plan.refs.map(ref => <span key={ref} className={css.messageMetaTarget} title={ref} data-message-ref-target="">{refLabel(ref)}</span>)}
+                </span>
+              </span>
+            )}
           </div>
         )}
         {attachments !== undefined && attachments.length > 0 && <TeamAttachmentStrip
@@ -359,13 +373,14 @@ function useResolvedBodyRefs({ plan, mentionNames, onOpenRef, onOpenMemberSessio
   readonly markdownLabels: MarkdownLabels
   readonly taskLabel: (taskNumber: number) => string
   readonly renderRefs: (text: string) => ReactNode
+  readonly refLabel: (ref: string) => string
 } {
   const { richAgentBody } = plan
   const taskRefVersion = useResolvedTaskRefVersion()
   const threadRefVersion = useResolvedThreadRefVersion()
-  const bodyTaskRefs = plan.taskRefs
+  const bodyTaskRefs = plan.refs.filter((ref): ref is AgentTeamTaskRef => ref.startsWith('task:'))
   const bodyTaskRefKey = bodyTaskRefs.join(',')
-  const bodyThreadRefs = plan.threadRefs
+  const bodyThreadRefs = plan.refs.filter((ref): ref is AgentTeamThreadRef => ref.startsWith('thread:'))
   const bodyThreadRefKey = bodyThreadRefs.join(',')
   useEffect(() => {
     if (onResolveTaskRefs !== undefined && bodyTaskRefKey !== '') void resolveUnknownTaskRefs(bodyTaskRefs, onResolveTaskRefs)
@@ -438,7 +453,26 @@ function useResolvedBodyRefs({ plan, mentionNames, onOpenRef, onOpenMemberSessio
   const renderRefs = useCallback((text: string): ReactNode =>
     renderRefsFromText(text, onOpenRef, onOpenMemberSession, taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf),
   [onOpenRef, onOpenMemberSession, taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf])
-  return { markdownRef, markdownLabels, taskLabel, renderRefs }
+  const refLabel = useCallback((ref: string): string => {
+    if (ref.startsWith('task:')) {
+      const resolved = cachedResolvedTaskRef(ref as AgentTeamTaskRef)
+      return resolved === undefined ? ref : taskLabel(resolved.taskNumber)
+    }
+    if (ref.startsWith('thread:')) {
+      const resolved = cachedResolvedThreadRef(ref as AgentTeamThreadRef)
+      return resolved === undefined ? ref : threadChipLabel(resolved.title)
+    }
+    if (ref.startsWith('project:')) {
+      const name = projectNameOf?.(ref as AgentTeamProjectRef)
+      return name === undefined ? ref : projectChipLabel(name)
+    }
+    if (ref.startsWith('member:')) {
+      const resolved = memberOf?.(ref as AgentTeamMemberId)
+      return resolved === undefined ? ref : memberChipLabel(resolved.handle)
+    }
+    return ref
+  }, [taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf])
+  return { markdownRef, markdownLabels, taskLabel, renderRefs, refLabel }
 }
 
 function markdownProseTextNodes(root: HTMLElement): Text[] {

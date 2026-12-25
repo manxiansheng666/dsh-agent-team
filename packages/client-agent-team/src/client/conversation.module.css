@@ -793,13 +793,36 @@
   padding: 0 4px;
 }
 
-/* Structured mentions the body text does not carry: names the sender omitted and all chips of Markdown agent bodies. */
-.mentionsRow {
+/* Stable message metadata: every structured notify target, reply reference, and branded body ref. */
+.messageMeta {
+  align-items: center;
+  color: var(--dsw-alias-label-secondary);
   display: flex;
-  font-size: 0.85em;
+  flex-wrap: wrap;
+  font-size: 0.8em;
+  gap: 4px 10px;
+  margin-top: 4px;
+  max-width: 100%;
+}
+.messageMetaItem {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
-  margin-top: 3px;
-  width: fit-content;
+  max-width: 100%;
+}
+.messageMetaLabel {
+  color: var(--dsw-alias-label-tertiary);
+}
+.messageMetaValue {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.messageMetaTarget {
+  color: var(--dsw-alias-label-primary);
 }
 
 /* Thumbnails open the large view; chips carry name + size; GC'd bytes degrade to a name-only chip. The strip is a flex item

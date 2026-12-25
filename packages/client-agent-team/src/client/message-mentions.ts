@@ -144,15 +144,3 @@ export function mentionNamesOf(
       : handles.get(memberId))
     .filter((name): name is MentionHandle => name !== undefined)
 }
-
-/**
-* Mention names still worth a trailing chip: not the reader (chipped in place or unnamed),
-* and not an author the quote line already names. An unresolved quote names nobody.
-*/
-export function unshownMentionNames(
-  names: readonly string[],
-  readerName: string | undefined,
-  quoteAuthor: string | undefined,
-): readonly string[] {
-  return names.filter(name => name !== readerName && name !== quoteAuthor)
-}

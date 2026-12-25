@@ -10,7 +10,7 @@
 - 仅相邻同发送者消息分组，Activity 行打断分组。头像图片仅渲染在 Human 行，Agent 行始终使用共享色相与首字母。
 - 悬停/聚焦操作卡（复制、有 `onReply` 时显示引用、正文提及读者时显示 `Mentioned you`）锚定在本行边缘，Thread 页与讨论面板共用；Main stream 行悬停保持静默。复制显式反馈 `已复制`/`复制失败`（含旧版 `execCommand` 兜底）。
 - Host 解析的引用块 `data-quote-line` 在同时间线可达时跳转原消息，不可达则退化为静默文本。
-- 超出 `MESSAGE_COLLAPSE_CHARS`（600）的正文保持持久 `data-document` 包裹（保留 Markdown ref/mention 芯片），折叠为约 8 行预览并配 `aria-expanded` 开关；附件、兜底芯片与 Task 卡片位于包裹之外。
+- 超出 `MESSAGE_COLLAPSE_CHARS`（600）的正文保持持久 `data-document` 包裹（保留 Markdown ref/mention 芯片），折叠为约 8 行预览并配 `aria-expanded` 开关；附件、元信息行与 Task 卡片位于包裹之外。
 
 ## 附件（attachments）
 
@@ -25,7 +25,9 @@
 
 ## Mention 与 Task ref 强调
 
-- `message-mentions.ts` 仅对结构化的 `mentions`（`notify`）集合渲染芯片；正文 `@` 保持字面。所有 mention 芯片样式统一，自我通知强调落在行级（`data-mentions-me` + 操作卡提示）。尾随兜底行不重复自己或引用行已列出的作者。
+- `message-mentions.ts` 仅对结构化的 `mentions`（`notify`）集合渲染芯片；正文 `@` 保持字面。正文内联芯片只匹配正文里已经写出的名字。
+- 每条 Message 以稳定元信息行显示：**通知**列出全部结构化 notify 目标（包括当前读者和被引用作者），**引用**标出被引用 Message 的作者，**关联**列出正文中的全部 branded ref。
+- 所有 mention 芯片样式统一，自我通知强调落在行级（`data-mentions-me` + 操作卡提示）。
 - `refs.ts` 原位解析已知品牌引用（`task:*` → `Task #N`、`thread:*` → `讨论 · …` 上限 40 字、`project:*` → `项目 · …`/`Project · …`、`member:*` → `成员 · @…`/`Member · @…` 且不触发通知）。代码块/行内代码保持字面，未解析保持纯文本；`project:*`/`member:*` 基于已加载花名册解析，不额外请求 Host。
 
 ## 计数胶囊（count capsule）

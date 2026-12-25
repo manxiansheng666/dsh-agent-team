@@ -10,7 +10,7 @@ Start with each component's source, CSS module, and client specs (`packages/clie
 - Only adjacent same-sender Message rows group; Activity rows break runs. Profile avatar renders only for Human rows; Agent rows always render their shared hue + initial.
 - Hover/focus action card (copy, quote when `onReply` is passed, `Mentioned you` when structured notify includes reader) anchors to its own row edge and appears on both Thread page and discussion panel; Main stream rows stay inert on hover. Copy answers explicitly (`已复制` / `复制失败`) with legacy `execCommand` fallback.
 - Host-resolved `data-quote-line` jumps to the original message whenever reachable in the same timeline (inert text otherwise).
-- Bodies exceeding `MESSAGE_COLLAPSE_CHARS` (600) keep a persistent `data-document` wrapper (so Markdown refs/chips survive) with an ~8-line preview and `aria-expanded` toggle; attachments, fallback chips, and Task cards stay outside it.
+- Bodies exceeding `MESSAGE_COLLAPSE_CHARS` (600) keep a persistent `data-document` wrapper (so Markdown refs/chips survive) with an ~8-line preview and `aria-expanded` toggle; attachments, the metadata row, and Task cards stay outside it.
 
 ## Attachments
 
@@ -25,7 +25,9 @@ Start with each component's source, CSS module, and client specs (`packages/clie
 
 ## Mentions and Task refs
 
-- `message-mentions.ts` chipifies only the structured `mentions` (notify) set; body `@` text is literal. All mention chips share one style; self-notification emphasis lives on the row (`data-mentions-me` + action card notice). Trailing fallback row omits self and already-quoted authors.
+- `message-mentions.ts` renders chips only for the structured `mentions` (notify) set; body `@` text stays literal. Inline chips match only names already present in the body.
+- Every Message renders a stable metadata row: **Notify** lists every structured notify target (including the reader and a quoted author), **Reply** names the quoted Message's author, and **Refs** lists every branded ref.
+- All mention chips share one style; self-notification emphasis lives on the row (`data-mentions-me` + action card notice).
 - `refs.ts` resolves known branded refs in place (`task:*` → `Task #N`, `thread:*` → `讨论 · …` capped at 40 chars, `project:*` → `项目 · …` / `Project · …`, `member:*` → `成员 · @…` / `Member · @…` without notifying). Code blocks/spans stay literal; unresolved refs stay plain text; `project:*`/`member:*` resolve from loaded rosters without extra Host calls.
 
 ## Count capsule

@@ -54,7 +54,7 @@ The seat is 34px and neither clips nor grows, so it states the time of day alone
 
 Agent avatar hue is a stable hash of `memberId`; Human uses `--dsw-alias-state-business-primary`. That color and initial stay the Human's fallback: a stored profile avatar image replaces the initial in every seat the Human occupies, while the displayed name comes from the same profile projection, resolved once in `TeamConversation` as `name ?? t('human')` and passed down as `humanName` to both pages.
 
-Resolving the name in one place is what keeps the message sender, roster rows, mention fallback names, and `member:human` refs from drifting apart, or falling back to a literal `human` on their own.
+Resolving the name in one place is what keeps the message sender, roster rows, metadata notify names, and `member:human` refs from drifting apart, or falling back to a literal `human` on their own.
 
 Presence maps available/working/error/unavailable to the shared state-dot language, and two presentations carry it. The `TeamMemberAvatar` badge (the avatar's initial plus the dot on its bottom-right edge) appears wherever a person is listed as a row; the bare `TeamPresenceDot` sits inside the composer's recipient menu, which is a menu row rather than a roster row. Roster rows therefore lean on the avatar badge while the menu stays with the dot; that asymmetry is deliberate, not an oversight.
 

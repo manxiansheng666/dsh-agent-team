@@ -20,8 +20,8 @@ function hasClassToken(element: Element, token: string): boolean {
   return [...element.classList].some(className => className.includes(token))
 }
 
-function spansWithText(container: HTMLElement, text: string): HTMLElement[] {
-  return [...container.querySelectorAll('span')].filter(span => span.textContent === text)
+function mentionChips(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>('[data-mention-chip]')]
 }
 
 describe('TeamMessage structured mention rendering', () => {
@@ -29,14 +29,14 @@ describe('TeamMessage structured mention rendering', () => {
     const { container } = render(
       <TeamMessage senderName="Builder" memberId={'member:builder' as AgentTeamMemberId} human={false} body="@lead please look" mentionNames={['lead']} />,
     )
-    const chips = spansWithText(container, '@lead')
+    const chips = mentionChips(container)
     expect(chips).toHaveLength(1)
     expect(hasClassToken(chips[0]!, 'mention')).toBe(true)
     const bodyDiv = chips[0]!.closest('div')
     expect(bodyDiv).not.toBeNull()
     expect(hasClassToken(bodyDiv!, 'messageText')).toBe(true)
     expect(container.textContent).toContain('please look')
-    expect([...container.querySelectorAll('div')].some(div => hasClassToken(div, 'mentionsRow'))).toBe(false)
+    expect(container.querySelector('[data-message-meta-notify]')?.textContent).toContain('@lead')
   })
 
   it('keeps # names as literal text instead of chips', () => {
@@ -96,7 +96,7 @@ describe('TeamMessage structured mention rendering', () => {
     expect(renamed.container.querySelector('[data-mentions-me]')).not.toBeNull()
   })
 
-  it('falls back to the trailing chip row for rich markdown agent bodies without ref navigation', () => {
+  it('shows structured notify targets in the metadata row for rich markdown agent bodies', () => {
     const { container } = render(
       <TeamMessage
         senderName="Builder"
@@ -107,9 +107,10 @@ describe('TeamMessage structured mention rendering', () => {
       />,
     )
     expect(container.textContent).toContain('const lead = 1')
-    expect([...container.querySelectorAll('div')].filter(div => hasClassToken(div, 'mentionsRow'))).toHaveLength(1)
-    const row = [...container.querySelectorAll('div')].find(div => hasClassToken(div, 'mentionsRow'))
+    expect(container.querySelectorAll('[data-message-meta]')).toHaveLength(1)
+    const row = container.querySelector('[data-message-meta-notify]')
     expect(row?.textContent).toContain('@lead')
+    expect(container.querySelector('[data-mention-chip]')).toBeNull()
     expect([...container.querySelectorAll('div')].some(div => hasClassToken(div, 'messageText'))).toBe(false)
   })
 
@@ -124,14 +125,14 @@ describe('TeamMessage structured mention rendering', () => {
         onOpenRef={() => {}}
       />,
     )
-    // The spelled handle chipifies at its prose position instead of the
-    // trailing row; only the name absent from the body keeps a fallback chip.
-    const chips = spansWithText(container, '@lead')
+    // The spelled handle chipifies at its prose position, while the metadata
+    // row still lists every structured notify target.
+    const chips = mentionChips(container)
     expect(chips).toHaveLength(1)
     expect(hasClassToken(chips[0]!, 'mention')).toBe(true)
-    const row = [...container.querySelectorAll('div')].find(div => hasClassToken(div, 'mentionsRow'))
+    const row = container.querySelector('[data-message-meta-notify]')
+    expect(row?.textContent).toContain('@lead')
     expect(row?.textContent).toContain('@builder')
-    expect(row?.textContent).not.toContain('@lead')
   })
 
   it('keeps # names literal in rich markdown', () => {
@@ -154,9 +155,32 @@ describe('TeamMessage structured mention rendering', () => {
     const { container } = render(
       <TeamMessage senderName="human" memberId={'member:human' as AgentTeamMemberId} human body="ping @lead" mentionNames={['lead']} />,
     )
-    const chips = spansWithText(container, '@lead')
+    const chips = mentionChips(container)
     expect(chips).toHaveLength(1)
     expect(hasClassToken(chips[0]!.closest('div')!, 'messageText')).toBe(true)
+  })
+
+  it('lists every structured notify target, reply, and body ref in the metadata row', () => {
+    const { container } = render(
+      <TeamMessage
+        senderName="Builder"
+        memberId={'member:builder' as AgentTeamMemberId}
+        human={false}
+        body="正文只是提到 lead，关联 project:0123abcd-0000-0000-0000-000000000000"
+        mentionNames={['lead', 'human']}
+        readerName="human"
+        replyTo={{ senderName: '@reviewer', excerpt: '上一条', messageRef: 'message:parent' as never }}
+        projectNameOf={() => 'Alpha'}
+        onOpenRef={() => {}}
+        t={t}
+      />,
+    )
+    const meta = container.querySelector('[data-message-meta]')
+    expect(meta).not.toBeNull()
+    expect(meta!.querySelector('[data-message-meta-notify]')!.textContent).toContain('@lead')
+    expect(meta!.querySelector('[data-message-meta-notify]')!.textContent).toContain('@human')
+    expect(meta!.querySelector('[data-message-meta-reply]')!.textContent).toContain('@reviewer')
+    expect(meta!.querySelector('[data-message-meta-refs]')!.textContent).toContain('项目 · Alpha')
   })
 
   it('renders resolved thread refs as titled chips in rich Markdown bodies', () => {
@@ -185,7 +209,7 @@ describe('TeamMessage structured mention rendering', () => {
       expect(buttons).toHaveLength(2)
       expect(buttons.map(button => button.getAttribute('title'))).toEqual([threadRef, threadRef])
       expect(buttons.every(button => button.closest('[class*="messageMarkdown"]') !== null)).toBe(true)
-      expect(buttons.every(button => button.closest('[class*="mentionsRow"]') === null)).toBe(true)
+      expect(buttons.every(button => button.closest('[data-message-meta]') === null)).toBe(true)
       expect(container.textContent).toContain('来源')
     })
   })
@@ -402,7 +426,7 @@ describe('TeamMessage long-body clamp', () => {
         t={t}
       />,
     )
-    const chipCount = (): number => spansWithText(container, '@lead').length
+    const chipCount = (): number => mentionChips(container).length
     expect(chipCount()).toBe(1)
     fireEvent.click(getByRole('button', { name: '展开全文' }))
     expect(chipCount()).toBe(1)
@@ -548,10 +572,9 @@ describe('TeamMessage reading row and mention line', () => {
     expect(feed.container.querySelector('[data-gutter-time]')).toBeNull()
   })
 
-  it('never repeats the reader back to themselves in the trailing row', () => {
-    // A mention the body text does not carry — here only inside a code span,
-    // which the chip pass deliberately leaves literal — used to print a bare
-    // `@me` chip under the body, duplicating the name already chipped above.
+  it('shows the reader in the metadata row when they are a notify target', () => {
+    // The metadata row is an audit of the actual delivery set, so it includes
+    // the reader too; inline chips remain separate.
     const { container } = render(
       <TeamMessage
         senderName="Builder"
@@ -564,7 +587,7 @@ describe('TeamMessage reading row and mention line', () => {
         t={t}
       />,
     )
-    expect([...container.querySelectorAll('div')].some(div => hasClassToken(div, 'mentionsRow'))).toBe(false)
+    expect(container.querySelector('[data-message-meta-notify]')?.textContent).toContain('@human')
   })
 
   it('still lists a mention of somebody else that the body text does not carry', () => {
@@ -580,9 +603,9 @@ describe('TeamMessage reading row and mention line', () => {
         t={t}
       />,
     )
-    const row = [...container.querySelectorAll('div')].find(div => hasClassToken(div, 'mentionsRow'))
+    const row = container.querySelector('[data-message-meta-notify]')
     expect(row).toBeTruthy()
-    expect(row!.textContent).toBe('@lead')
+    expect(row!.textContent).toContain('@lead')
   })
 })
 
@@ -627,26 +650,28 @@ describe('TeamMessage quote line and card actions', () => {
     expect(quote.tagName).toBe('SPAN')
   })
 
-  it('states the quoted delivery once, in the quote line that carries it', () => {
+  it('lists both structured notify and the quoted reply in the metadata row', () => {
     // The reply delivers to the parent's author, so the Host lists them among
-    // this Message's recipients. The quote line already names them, and a bare
-    // chip under it would read as a mention the body never wrote.
+    // this Message's recipients; the stable metadata row repeats the actual
+    // delivery set and the quoted reference separately.
     const mentions = [{ name: 'reviewer', also: [] }]
     const { container, rerender } = render(
       <TeamMessage senderName="Iris" memberId={'member:iris' as AgentTeamMemberId} human body="引用这条"
         mentionNames={mentions} replyTo={{ senderName: '@reviewer', excerpt: '离线期间的批量更新 一', messageRef: 'message:parent' as never }} t={t} />,
     )
     expect(container.querySelector('[data-quote-line]')!.textContent).toContain('@reviewer')
-    const row = [...container.querySelectorAll('div')].find(div => hasClassToken(div, 'mentionsRow'))
-    expect(row?.textContent ?? '').not.toContain('@reviewer')
+    const meta = container.querySelector('[data-message-meta]')
+    expect(meta?.textContent).toContain('@reviewer')
+    expect(meta?.querySelector('[data-message-meta-notify]')?.textContent).toContain('@reviewer')
+    expect(meta?.querySelector('[data-message-meta-reply]')?.textContent).toContain('@reviewer')
 
-    // A quote that no longer resolves names nobody, so there the chip is the
-    // only place the delivery still shows.
+    // A quote that no longer resolves keeps the structured notify row.
     rerender(
       <TeamMessage senderName="Iris" memberId={'member:iris' as AgentTeamMemberId} human body="引用这条" mentionNames={mentions} t={t} />,
     )
-    const alone = [...container.querySelectorAll('div')].find(div => hasClassToken(div, 'mentionsRow'))
+    const alone = container.querySelector('[data-message-meta]')
     expect(alone?.textContent).toContain('@reviewer')
+    expect(alone?.querySelector('[data-message-meta-reply]')).toBeNull()
   })
 
   it('offers copy and quote on the card, and marks the current target', () => {

@@ -1,6 +1,5 @@
-import type { AgentTeamTaskRef, AgentTeamThreadRef } from '@contexera/dsh-agent-team/types'
 import { splitBrandedRefs } from './branded-refs.ts'
-import { mentionNameOf, splitMentionNames, type MentionHandle } from './message-mentions.ts'
+import { splitMentionNames, type MentionHandle } from './message-mentions.ts'
 
 const MARKDOWN_BLOCK_CONSTRUCT = /(^|\n)[ \t]{0,3}(?:#{1,6}[ \t]|>[ \t]|[-*+][ \t]|\d+[.)][ \t])|^[ \t]*\|.+\|/m
 const MARKDOWN_INLINE_CONSTRUCT = /[`*_[\]!]|~~~|```/
@@ -32,16 +31,13 @@ export interface PlannedMessageBody {
   readonly richAgentBody: boolean
   readonly render: MessageBodyRender
   readonly inline?: ReturnType<typeof splitMentionNames>
-  readonly fallbackNames: readonly string[]
-  /** Non-Task branded refs for the trailing fallback row; rich Agent bodies keep the legacy row. */
-  readonly fallbackRefs: readonly string[]
-  readonly taskRefs: readonly AgentTeamTaskRef[]
-  readonly threadRefs: readonly AgentTeamThreadRef[]
+  /** Every branded ref in the body, in authored order and deduplicated, for the metadata row. */
+  readonly refs: readonly string[]
 }
 
 /**
-* Decide how one Message body renders. Rich Agent Markdown keeps unmatched mentions and
-* non-Task refs in the trailing fallback row; surfaces without ref navigation render literally.
+* Decide how one Message body renders. Rich Agent Markdown paints its refs after the
+* Markdown pass when navigation is available; the metadata row reads the full ref list.
 */
 export function planMessageBody(body: string, options: {
   readonly human: boolean
@@ -55,14 +51,7 @@ export function planMessageBody(body: string, options: {
   const inline = (options.human || isPlainTextBody(displayBody)) && hasInlineNames
     ? splitMentionNames(displayBody, options.mentionNames ?? [])
     : undefined
-  const fallbackNames = inline !== undefined ? inline.unmatched
-    : richAgentBody && options.canOpenRefs && options.mentionNames !== undefined
-      // Rich Markdown with ref navigation chips mentions in place from the
-      // rendered DOM (renderResolvedMarkdownText), so the names it painted must
-      // not also be listed below: the reader would see the same @name twice.
-      ? splitMentionNames(displayBody, options.mentionNames).unmatched
-      : (options.mentionNames ?? []).map(mentionNameOf)
-  const refs = splitBrandedRefs(displayBody).flatMap(segment => segment.ref === undefined ? [] : [segment.ref])
+  const refs = [...new Set(splitBrandedRefs(displayBody).flatMap(segment => segment.ref === undefined ? [] : [segment.ref]))]
   const render: MessageBodyRender = inline !== undefined ? 'inline'
     : options.human || (options.canOpenRefs && !richAgentBody && refs.length > 0) ? 'literal'
     : 'markdown'
@@ -71,16 +60,6 @@ export function planMessageBody(body: string, options: {
     richAgentBody,
     render,
     ...(inline === undefined ? {} : { inline }),
-    fallbackNames,
-    // Rich Markdown refs are painted at their authored position after the
-    // Markdown primitive has built its DOM; do not duplicate them in the
-    // trailing chip row when navigation is available.
-    fallbackRefs: richAgentBody && !options.canOpenRefs ? refs : [],
-    taskRefs: options.canOpenRefs && !richAgentBody
-      ? refs.filter(ref => ref.startsWith('task:')).map(ref => ref as AgentTeamTaskRef)
-      : [],
-    threadRefs: options.canOpenRefs && !richAgentBody
-      ? refs.filter(ref => ref.startsWith('thread:')).map(ref => ref as AgentTeamThreadRef)
-      : [],
+    refs,
   }
 }

@@ -48,6 +48,7 @@
 - Member Session 输入面即 shipped composer 本身，不做任何修改。Team 不注册任何 Member Session 的 composer 表面：无接管、无 trigger sources、无 dock 提示条。键盘合同、命令与引用菜单、附件与普通会话完全一致。
 - 收件人提示行：通知集合非空时在草稿与工具栏之间渲染 quiet 提示行（`.notifyRow`，`composerNotify` 文案 + `{ids}` 句柄列表）。发送前即可看到"将通知谁"。集合来自从输入框 @ 候选列表中明确选择的人（作为草稿的 `notify` 集合保存，并剔除正文中已删除句柄的选中项），回复时再加上被引用 Message 的作者。正文里手打的 `@` 文本只作展示，不会通知。`notify` 随发送请求传递，因此提示行与 Host 投递使用同一个集合。空集合不占位。
 - 通知读者这件事只在行上表达一次，不在 chip 上：所有 mention chip 同样式，卡片上给出「提到了你」提示。判定来自结构化 `notify` 集合，不来自正文；正文 `@` 只作展示。
+- 每条 Message 正文下方还固定显示一条元信息行：**通知**列出全部结构化 notify 目标（包括当前读者和被引用作者），**引用**标出被引用 Message 的作者，**关联**列出正文中的全部 branded ref。这条行不依赖正文是否内联写出 handle；正文内联芯片仍保留用于阅读。
 - Project composer 发到 Main stream，工具区是 `讨论/任务` 开关。它是 pressed button；打开后出现原生复选框 `作为任务`。关闭时发 `postMainMessage`（引用 Main 消息时带 `replyToMessageRef`）；打开时发 `startThread`，勾选则建 Task，否则建讨论；Task 提交后切到「看板」，焦点落在新卡片上；卡片不可用时才聚焦页签。引用会关掉开关，打开开关会丢掉引用，因为新 Thread 没有引用目标。Host 返回 `main_unread_required` 时保留草稿，刷新并读取主对话，用状态行提示 Human 先看一下再发；重发是新的 operation。Main stream 与 Thread composer 都不提供 `@all`，也不把它展开为 recipients，手打的 `@all` 就是普通文本。
 - 文件有三条进草稿的路，落进同一份列表：选择器、携带文件的粘贴、拖到 composer 上。携带文件的拖动先用 composer 自己的状态行说明松开会发生什么；落下时取消浏览器默认，所以在 composer 旁边松手也不会把页面导航到那个文件。
 - 草稿按 `project:<projectRef>` / `thread:<threadRef>` 存放，每 Client 一份 `TeamDraftStore`。localStorage 最多保留 50 条正文与保存时刻；旧版的 `recipientIds` 字段会被忽略。确认成功只清除提交时那份未改动的草稿；失败保留。新草稿默认向主对话发送。发送模式不写入 localStorage，提交成功后恢复为主对话模式。

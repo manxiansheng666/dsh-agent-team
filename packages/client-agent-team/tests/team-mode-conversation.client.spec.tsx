@@ -354,12 +354,12 @@ describe('Team conversation surfaces', () => {
     expect(links.map(link => link.getAttribute('title'))).toEqual([taskRef, taskRef])
     expect(b.view.queryByText(taskRef)).toBeNull()
     expect(b.view.getByText('已核实').tagName).toBe('STRONG')
-    expect(b.view.getByText(unknownRef, { exact: false })).toBeTruthy()
-    expect(b.view.getByText(inlineCodeRef).tagName).toBe('CODE')
+    expect(b.view.getAllByText(unknownRef, { exact: false }).length).toBeGreaterThan(0)
+    expect([...b.view.container.querySelectorAll('code')].some(code => code.textContent === inlineCodeRef)).toBe(true)
     const mixedCode = [...b.view.container.querySelectorAll('code')].filter(code => code.textContent?.includes(mixedCodeRef))
     expect(mixedCode).toHaveLength(1)
     expect(mixedCode[0]!.closest('pre')).toBeNull()
-    expect(b.view.getByText(fencedCodeRef).closest('pre')).not.toBeNull()
+    expect([...b.view.container.querySelectorAll('pre')].some(pre => pre.textContent?.includes(fencedCodeRef))).toBe(true)
     expect(b.view.getByRole('link', { name: `已有链接 ${linkedRef}` }).getAttribute('href')).toBe('https://example.com/source')
     await waitFor(() => expect(b.resolveTaskRefs).toHaveBeenCalledWith(expect.objectContaining({ taskRefs: [taskRef, unknownRef, inlineCodeRef] })))
 
@@ -382,7 +382,7 @@ describe('Team conversation surfaces', () => {
     fireEvent.click(await b.view.findByRole('button', { name: '# engineering' }))
 
     // The message is rich Markdown: the spelled handle chipifies at its
-    // prose position and the trailing fallback row stays empty entirely.
+    // prose position, while the metadata row still names every notify target.
     const messageRow = await waitFor(() => {
       const row = [...b.view.container.querySelectorAll('[data-team-project] article')]
         .find(article => article.textContent?.includes('实施 Client 的结构重构'))
@@ -392,7 +392,7 @@ describe('Team conversation surfaces', () => {
     const chips = [...messageRow.querySelectorAll('span')]
       .filter(span => span.textContent === '@builder' && [...span.classList].some(className => className.includes('mention')))
     expect(chips).toHaveLength(1)
-    expect([...messageRow.querySelectorAll('div')].some(div => [...div.classList].some(className => className.includes('mentionsRow')))).toBe(false)
+    expect(messageRow.querySelector('[data-message-meta-notify]')?.textContent).toContain('@builder')
 
     // The model's doubled-colon spelling resolves to the same Task: the
     // chip shows the human-facing number and navigates with the canonical ref.

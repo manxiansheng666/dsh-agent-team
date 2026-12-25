@@ -114,11 +114,12 @@ describe('Human identity in the Team surfaces', () => {
       }],
     })
     // The chip lands where the body authored the mention and names the reader
-    // as they are called today; the trailing row must not repeat the same
-    // person under the name the body already carries.
-    await waitFor(() => { expect(within(page).getByText('@Ada')).toBeTruthy() })
+    // as they are called today; the stable metadata row repeats the actual
+    // notify target, including the reader, under the same current name.
+    await waitFor(() => { expect(within(page).getAllByText('@Ada').length).toBeGreaterThan(0) })
     expect(page.textContent).toContain('ping @Ada please look')
     expect(within(page).queryByText('@human')).toBeNull()
-    expect(within(page).getAllByText('@Ada').length).toBe(1)
+    expect(page.querySelectorAll('[data-mention-chip]')).toHaveLength(1)
+    expect(page.querySelector('[data-message-meta-notify]')?.textContent).toContain('@Ada')
   })
 })

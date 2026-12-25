@@ -64,6 +64,8 @@ A new draft starts in Main-message mode. The thread-start chip keeps its label a
 
 A structured notify that includes the reader says so once, on the row, not on the chip: every mention chip renders alike and the card carries the 「Mentioned you」 notice. The chip set follows the stored `notify` set, not body prose.
 
+Every Message also carries a stable metadata row under its body: **Notify** lists every structured notify target (including the reader and a quoted author), **Reply** names the quoted Message's author, and **Refs** lists every branded body ref. The row is independent of whether the body spells a handle inline; inline chips remain for reading flow.
+
 The Project composer posts to the Main stream and its tool slot holds `讨论/任务`. The toggle is a pressed button; once on, it reveals a native `作为任务` checkbox.
 
 Off sends `postMainMessage`, with `replyToMessageRef` when a Main message is quoted. On sends `startThread` as a discussion, or as a Task when the box is checked; a committed Task switches to `看板` and focuses the new card, or the tab if the card is unavailable. Quoting turns the toggle off and turning it on drops the quote, since a new Thread has no quote target.
