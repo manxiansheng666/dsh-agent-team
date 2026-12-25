@@ -1,0 +1,66 @@
+CHANGELOG.md
+  h_6325129ab49717 13-14,22
+cordis.patch.yml
+  h_6325129ab49717 39,53-54,59,61,66,75,85,98,121
+docs/architecture/host-authority.md
+  h_6325129ab49717 20-21
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 21
+docs/frontend-design/components.md
+  h_6325129ab49717 29
+docs/frontend-design/components.zh.md
+  h_6325129ab49717 29
+docs/frontend-design/thread-and-composer.md
+  h_6325129ab49717 39,55,67,80,82,84
+docs/frontend-design/thread-and-composer.zh.md
+  h_6325129ab49717 40,49,51,63,65,67
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 19,29,44,58,68,86,94,102,104,106,112
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 19,29,44,58,68,86,94,104,106,112
+docs/team-collaboration/tools.md
+  h_6325129ab49717 40,44,47
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 40,44,46-47
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 43,53,55
+packages/agent-team/src/inbox-notice.ts
+  h_6325129ab49717 296,419
+packages/agent-team/src/index.ts
+  h_6325129ab49717 4117
+packages/agent-team/src/ledger.ts
+  h_6325129ab49717 3357-3359,3408,3521,6301,7265,10146-10149,10161,10165
+packages/agent-team/src/recovery-hints.ts
+  h_6325129ab49717 50,58
+packages/agent-team/tests/agent-team-attention.spec.ts
+  h_6325129ab49717 624,650-651,653-654
+packages/agent-team/tests/inbox-notice.spec.ts
+  h_6325129ab49717 62
+packages/agent-team/tests/main-stream.spec.ts
+  h_6325129ab49717 72,168,178,180-182,296,303
+packages/agent-team/tests/shipping.spec.ts
+  h_6325129ab49717 372,374
+packages/client-agent-team/src/client/TeamComposer.tsx
+  h_6325129ab49717 12,18-20,117
+packages/client-agent-team/src/client/thread-controller-presentation.ts
+  h_6325129ab49717 92
+packages/client-agent-team/tests/team-mode-conversation.client.spec.tsx
+  h_6325129ab49717 248,270-271,273-274,276
+packages/tool-agent-team/src/member-output.ts
+  h_6325129ab49717 316,319
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 334,343-344
+packages/tool-agent-team/tests/team-tools-render.spec.ts
+  h_6325129ab49717 956,966
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "27c4b1d022d49f860112b0881752962a98be943f",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
