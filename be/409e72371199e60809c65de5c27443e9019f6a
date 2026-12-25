@@ -1,0 +1,62 @@
+CHANGELOG.md
+  h_6325129ab49717 13
+cordis.patch.yml
+  h_6325129ab49717 52,120
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 96,104-105
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 96,104-105
+docs/team-collaboration/tools.md
+  h_6325129ab49717 48
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 48
+packages/agent-team/src/mentions.ts
+  h_6325129ab49717 46,53-57,67-71,74-77,90
+packages/agent-team/tests/mentions.spec.ts
+  h_6325129ab49717 2,149-172
+packages/client-agent-team/src/client/TeamComposer.tsx
+  h_6325129ab49717 67,78,148,169,172
+packages/client-agent-team/src/client/TeamMainStream.tsx
+  h_6325129ab49717 18,122,239
+packages/client-agent-team/src/client/TeamMessage.tsx
+  h_6325129ab49717 12,34-35,116-117,133,143-144,183,214-218,352,355,411,422,458-459,553,558-559,565-571
+packages/client-agent-team/src/client/TeamProjectPanel.tsx
+  h_6325129ab49717 25,120,190
+packages/client-agent-team/src/client/TeamThreadPage.tsx
+  h_6325129ab49717 34,204,327
+packages/client-agent-team/src/client/composer-mentions.ts
+  h_6325129ab49717 3,12,20,22-25,74,110
+packages/client-agent-team/src/client/composer.module.css
+  h_6325129ab49717 165-168
+packages/client-agent-team/src/client/conversation.module.css
+  h_6325129ab49717 796-806
+packages/client-agent-team/src/client/locales.ts
+  h_6325129ab49717 451,1019
+packages/client-agent-team/src/client/main-stream-entries.tsx
+  h_6325129ab49717 40
+packages/client-agent-team/src/client/message-body.ts
+  h_6325129ab49717 3,34,49,55-57
+packages/client-agent-team/src/client/message-mentions.ts
+  h_6325129ab49717 2,7-8,62-111,126-148,189-217
+packages/client-agent-team/tests/message-body.spec.ts
+  h_6325129ab49717 36-53
+packages/client-agent-team/tests/message-mentions.spec.ts
+  h_6325129ab49717 5,128-148
+packages/client-agent-team/tests/team-composer-mention.client.spec.tsx
+  h_6325129ab49717 135-152
+packages/client-agent-team/tests/team-message.client.spec.tsx
+  h_6325129ab49717 42-60,139-156
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 334,344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "be409e72371199e60809c65de5c27443e9019f6a",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
