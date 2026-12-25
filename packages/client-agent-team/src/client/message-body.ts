@@ -31,7 +31,7 @@ export interface PlannedMessageBody {
   readonly richAgentBody: boolean
   readonly render: MessageBodyRender
   readonly inline?: ReturnType<typeof splitMentionNames>
-  /** Every branded ref in the body, in authored order and deduplicated, for the metadata row. */
+  /** Every branded ref in the body, in authored order and deduplicated, for resolution and inline rendering. */
   readonly refs: readonly string[]
 }
 

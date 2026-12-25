@@ -160,7 +160,7 @@ describe('TeamMessage structured mention rendering', () => {
     expect(hasClassToken(chips[0]!.closest('div')!, 'messageText')).toBe(true)
   })
 
-  it('lists every structured notify target, reply, and body ref in the metadata row', () => {
+  it('lists structured notify targets and only non-duplicate replies in the metadata row', () => {
     const { container } = render(
       <TeamMessage
         senderName="Builder"
@@ -180,7 +180,7 @@ describe('TeamMessage structured mention rendering', () => {
     expect(meta!.querySelector('[data-message-meta-notify]')!.textContent).toContain('@lead')
     expect(meta!.querySelector('[data-message-meta-notify]')!.textContent).toContain('@human')
     expect(meta!.querySelector('[data-message-meta-reply]')!.textContent).toContain('@reviewer')
-    expect(meta!.querySelector('[data-message-meta-refs]')!.textContent).toContain('项目 · Alpha')
+    expect(meta!.querySelector('[data-message-meta-refs]')).toBeNull()
   })
 
   it('renders resolved thread refs as titled chips in rich Markdown bodies', () => {
@@ -650,10 +650,9 @@ describe('TeamMessage quote line and card actions', () => {
     expect(quote.tagName).toBe('SPAN')
   })
 
-  it('lists both structured notify and the quoted reply in the metadata row', () => {
-    // The reply delivers to the parent's author, so the Host lists them among
-    // this Message's recipients; the stable metadata row repeats the actual
-    // delivery set and the quoted reference separately.
+  it('does not repeat a quoted author already in the structured notify set', () => {
+    // The Host lists the quoted author among this Message's recipients, so a
+    // separate Reply entry would only duplicate the same delivery.
     const mentions = [{ name: 'reviewer', also: [] }]
     const { container, rerender } = render(
       <TeamMessage senderName="Iris" memberId={'member:iris' as AgentTeamMemberId} human body="引用这条"
@@ -663,7 +662,8 @@ describe('TeamMessage quote line and card actions', () => {
     const meta = container.querySelector('[data-message-meta]')
     expect(meta?.textContent).toContain('@reviewer')
     expect(meta?.querySelector('[data-message-meta-notify]')?.textContent).toContain('@reviewer')
-    expect(meta?.querySelector('[data-message-meta-reply]')?.textContent).toContain('@reviewer')
+    expect(meta?.querySelector('[data-message-meta-reply]')).toBeNull()
+    expect(meta?.querySelector('[data-message-meta-notify]')?.textContent).not.toContain('通知')
 
     // A quote that no longer resolves keeps the structured notify row.
     rerender(
