@@ -1,0 +1,20 @@
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 28,36,42-43,52-54,59,68,75,77
+packages/agent-team/manager-skills/manager-domain-model/SKILL.md
+  h_6325129ab49717 3,34,42,48-49,56,70,72,83
+packages/agent-team/manager-skills/team-event-loops/SKILL.md
+  h_6325129ab49717 55
+packages/agent-team/tests/member-skills.spec.ts
+  h_6325129ab49717 227-228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b13da2d23e61791c9ed0e4e2645ae6e93d7de1dd",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
