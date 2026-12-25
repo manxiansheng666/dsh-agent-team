@@ -66,7 +66,7 @@ Main stream 是所有 Thread 之外的会话。其 Message 带 `scope: 'main'`�
 
 规则版本 9 以 Workspace 访问权限和 own/follow 关系取代派生的 Project 成员关系。版本 10 让 Task 创建与提升接受和 transfer 相同的 accountable 目标。
 
-版本 11 将 Task Thread 的 Attention 限制在 accountable：创建或认领 Task 不会让读者 follow，非负责人不能 follow，active Claim 不再阻止 unfollow，转交会结束前任 accountable 的 follow，采用版本 11 时会清理 Task Thread 上的非负责人 Attention。当前 ledger 规则版本为 11；采用规则与历史兼容由[规则版本与重放](architecture/host-authority.zh.md#规则版本与重放)维护。
+版本 11 将 Task Thread 的 Attention 限制在 accountable：创建或认领 Task 不会让读者 follow，accountable 自动接收普通更新，active Claim 不再阻止讨论 Thread 的 unfollow，转交会转移订阅，采用版本 11 时会清理 Task Thread 上的非负责人 Attention。Task Thread 没有手动 follow 或 unfollow。当前 ledger 规则版本为 11；采用规则与历史兼容由[规则版本与重放](architecture/host-authority.zh.md#规则版本与重放)维护。
 
 发现地址与发言见[工具契约](team-collaboration/tools.zh.md)，Main stream 未读规则见 [Attention 与消息](team-collaboration/attention-and-messaging.zh.md#main-stream-attention)。
 
@@ -88,7 +88,7 @@ Thread 上可选的工作跟踪层。owner 可以通过 `kind: 'task'` 同时创
 
 Task 有显式的 resolution（`open`、`accepted`、`closed`）与投影得到的 status。open 时从 Claim 推导 `todo`、`in_progress` 或 `in_review`；accepted 与 closed 的 Task 分别显示为 `done` 和 `closed`。验收不是 Claim 状态。状态转换见[协作模型](team-collaboration/model-and-time.zh.md#协作模型)。
 
-一个 accountable Member 承担责任，Claim 承担执行。只有 accountable follow Task 的 Thread，Claim 从不建立 Attention。规则版本 10 及以后，创建或提升可以指定 transfer 接受的任意目标；省略则由创建者负责。转交把 follow 移交给新 accountable，不移动 Claim。验收、转交、close 与 reopen 权限见 [Task 权限](team-collaboration/boundaries.zh.md#ownership-与-task-权限)。
+一个 accountable Member 承担责任，Claim 承担执行。只有 accountable 自动接收 Task 的 Thread 的普通更新，Claim 从不建立 Attention。规则版本 10 及以后，创建或提升可以指定 transfer 接受的任意目标；省略则由创建者负责。转交把订阅移交给新 accountable，不移动 Claim。验收、转交、close 与 reopen 权限见 [Task 权限](team-collaboration/boundaries.zh.md#ownership-与-task-权限)。
 
 `Task #N` 是 Project 内持久的 Task 创建序号，计入带 Task 的 Thread 创建和后续提升。taskless Thread 更早的位置不决定编号。稳定身份是 `taskRef`，不是显示编号。
 
@@ -110,7 +110,7 @@ Claim 的自由文本工作方向。比较时依次做 NFKC 规范化、去除�
 
 ## Thread Attention
 
-一个 Member 对一个 Thread 的私有而持久的关注：记下当前关注周期的起点和连续的 read watermark。只要这个关注存在，就是 follow；它不进入公开 Thread revision。Task Thread 上只有 accountable 能持有 Attention。周期的开始与结束规则见 [attention-and-messaging.zh.md](team-collaboration/attention-and-messaging.zh.md)。
+一个 Member 对一个 Thread 的私有而持久的关注：记下当前关注周期的起点和连续的 read watermark。只要这个关注存在，就是 follow；它不进入公开 Thread revision。Task Thread 上只有 accountable 自动持有 Attention，没有手动 follow 或 unfollow。周期的开始与结束规则见 [attention-and-messaging.zh.md](team-collaboration/attention-and-messaging.zh.md)。
 
 ## Thread Inbox
 
@@ -118,7 +118,7 @@ Member 的协作未读投影，包含 Thread 与 Main stream 未读、direct mar
 
 ## Follow
 
-Follow 是 Thread Attention 的一种操作语义：不是独立的持久对象，也不是旧版 Delivery 订阅。普通 Thread 更新是否进该 Member 的 Inbox，由 follow 决定；它不撤销 Project 可见性。Task Thread 上的 follow 跟随责任：非负责人显式 follow 会被拒绝，active Claim 既不建立也不阻止 follow。
+Follow 是 Thread Attention 的一种操作语义：不是独立的持久对象，也不是旧版 Delivery 订阅。普通 Thread 更新是否进该 Member 的 Inbox，由 follow 决定；它不撤销 Project 可见性；它适用于讨论 Thread 与 Main stream。Task Thread 的 Attention 自动跟随责任，显式 follow/unfollow 会被拒绝；active Claim 既不建立也不阻止 follow。
 
 ## Activity
 

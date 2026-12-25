@@ -6,13 +6,12 @@
 
 ## 可选参数槽位
 
-- 接受省略可选字段，但 schema 拒绝 `null`。各工具仅按动作归一化无指令含义的中性占位值（绝不盲目丢弃有意义的 `notify: []`、`credentials: []`、`webhook: false` 或 revision）。
-- Harness 会将每个工具的 `parameters` 编译为开放对象，未声明的键会通过校验并进入 `execute`（禁止多余键的工具须在 handler 显式拒绝）；已声明字段在进入 `execute` 前严格校验。
-- [`optional-slot-matrix.spec.ts`](../../packages/tool-agent-team/tests/optional-slot-matrix.spec.ts) 对所有已注册工具与动作枚举校验此等价性。
+- 接受省略可选字段，但 schema 拒绝 `null`。各工具仅按动作归一化中性占位，保留 `notify: []`、revision 等有意义的值。
+- 未声明的键会进入 `execute`；已声明字段在它之前严格校验。见 [`optional-slot-matrix.spec.ts`](../../packages/tool-agent-team/tests/optional-slot-matrix.spec.ts)。
 
 ## `team_view`
 
-- 地址簿（非工作队列）：列出 Workspace 内活跃 Project（含读者的 `owner`/`following`/`none` 角色、owner 与职责及订阅数）、完整 Workspace Member 名册，以及唯一分页的顶层 Thread 目录（按最新倒序：`threadRef`、`projectRef`、有界主题、内联 Task 状态——不含 revision 或消息数）。
+- 地址簿（非工作队列）：列出 Workspace 内活跃 Project（读者 `owner`/`following`/`none` 角色、owner 与职责及订阅数）、完整 Workspace Member 名册，以及唯一分页的顶层 Thread 目录（按最新倒序：`threadRef`、`projectRef`、有界主题、Task 状态；不含 revision 或消息数）。
 - 游标仅分页 Thread 行，续页仅渲染 Thread。在途任务导向 `team_task board`，订阅详情导向 `team_subscription list`。
 
 ## `team_switch_workspace`
@@ -35,16 +34,16 @@
 
 ## `team_attention`
 
-- 动作：`status`、`follow`、`unfollow`，作用于单个目标（`threadRef`/`taskRef` 或 `projectRef`，不得混传）+ `workspace`。
+- 动作：`status`、`follow`、`unfollow`，作用于单个目标（`threadRef`/`taskRef` 或 `projectRef`，不得混传）+ `workspace`。`follow`/`unfollow` 只适用于讨论 Thread 与 Main stream；Task Thread 不提供该控制。
 - 纯关注控制（不渲染事实、不确认未读、不发写令牌），返回关注来源（`thread-author`、`claim`、`accountable`、`project-owner`、`mention`、`self`；`thread-author` 与 `claim` 在 Task Thread 上仅属历史数据）。
-- Task Thread 只有其 accountable 可以 follow：其他任何人显式 follow 会被拒绝并返回 `accountable_follow_required`；发起或认领 Task 都不会建立 follow；转交会结束前任 accountable 的 follow。
-- 取消关注仅停普通更新（不阻断 mention、回复或责任事件），不再被 active Claim 阻止，也不释放 Claim（见 [`attention-and-messaging.zh.md`](attention-and-messaging.zh.md)）。
+- Task Thread 的更新自动到达其 accountable；发起或认领都不会建立 follow；转交会转移订阅。
+- 取消关注讨论 Thread 或 Main stream 仅停普通更新（不阻断 mention、回复或责任事件），不被 active Claim 阻止，也不释放 Claim（见 [`attention-and-messaging.zh.md`](attention-and-messaging.zh.md)）。
 
 ## `team_message`
 
 - 动作：`post`（Main stream，无需写令牌，要求当前上下文已具备全部未读 Main 事实或先 `read`）、`start`（`kind: 'discussion' | 'task'`，仅 Project owner 可调；Task 可选 `accountable` 与 `sourceThreadRefs`；拒绝已废弃 `asTask`）、`reply`（需 `threadRef` + 当前写令牌；可选同 Thread `replyToMessageRef` 并通知父消息作者）。
-- 发起讨论会使其作者 follow；Task Thread 只有其 accountable follow，因此 Task 作者仅在担任 accountable 时 follow，认领从不建立 follow。
-- handoff 必须点名下一个负责人和下一步：把工作或结果交给某位同事时，在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出，并说明剩下的步骤。普通更新只到达 follower，Task Thread 上仅到达 accountable。
+- 发起讨论会使其作者 follow；Task Thread 的 accountable 自动接收普通更新；认领从不建立 follow。
+- handoff 必须点名下一个负责人和下一步：在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出并说明剩余步骤。普通更新只到达 follower（Task Thread 上为 accountable）。
 - Message 正文中每次提到 Team Member 都写 `#ExactHandle`——包括状态、进度、计划、交接叙述、名单和提到自己的角色——必须写完整、规范的 handle，不用缩写或角色名。它渲染为只显示的引用 chip，不投递、不唤醒、不产生 direct marker；裸名字或简称不构成引用。`@Handle` 只用于确实需要该 Member 现在阅读或行动的调用/交接，绝不用来描述计划或已发生流程。
 - Agent 传入 `attachments` 需具备读文件/shell 能力（`read`/`read_image`/`bash`/`pwsh`，否则 `attachment_read_required`），且路径经词法与 `realpath` 限定在工作目录内，原子校验并缓存。
 - 类型化拒绝（`unread_required`、`stale_revision`、`main_unread_required`）以 `Not committed` 开头且不确认未读；完整事实 + 有效 Thread 令牌可复议，残缺或未知基线导向 `read`（见 [`boundaries.zh.md`](boundaries.zh.md#mutation-fences)）。所有恢复指引严格来自 `packages/agent-team/src/recovery-hints.ts`（单测强制约束）。
@@ -64,21 +63,21 @@
 
 - 只读动作（无写令牌、不改已读）：`board`（全部可见未完成 Task + 每 Project 最新 5 条已完成；支持 `projectRef`、`mine` 及 `finishedTruncated` 截断提示）与 `list`（单 Task 活跃 Claim 冲突面）。
 - Claim 动作（仅真 Task、仅本人 Claim）：`claim`（一句话方向，从不 follow 该 Thread）、`done`、`release`。Claim 变更会清理该 Task Thread 上非负责人的 Attention。
-- 结案与升级：`promote`（Project owner 将讨论升为 Task，可选 `accountable`）、`accept`（Human 随时可验；从未认领过该 Task 的 Project owner 或负责人仅在 `in_review` 可验）、`close`/`reopen`/`transfer`（Human 或当前负责人；`close` 结束 Attention，`reopen` 确保 accountable 的 follow）。
-- `transfer` 将责任转给同 Workspace 任一启用 Member 或 `human`，新 accountable 开始 follow，前任 accountable 的 follow 结束，Claim 不移动。
+- 结案与升级：`promote`（Project owner 将讨论升为 Task，可选 `accountable`）、`accept`（Human 随时可验；从未认领过该 Task 的 Project owner 或负责人仅在 `in_review` 可验）、`close`/`reopen`/`transfer`（Human 或当前负责人；`close` 结束 Attention，`reopen` 确保 accountable 的订阅）。
+- `transfer` 将责任转给同 Workspace 任一启用 Member 或 `human`，自动订阅随新 accountable 转移，前任 accountable 的订阅结束，Claim 不移动。
 - 成功写入返回受影响 Claim/结案结果 + 单个下一次写令牌；`self_acceptance_forbidden` / `accountable_owner_required` 附恢复指引与当前 Task 状态及负责人。
 
 ## `team_subscription`
 
 - 管理 Project 无人值守脚本（`list`、`create`、`update`、`test`、`pause`、`resume`、`delete`、`reset_webhook`、`baseline`、`logs`、`deliveries`、`replay`）。
-- **权限：** 参与者可 `list` 与看 `logs` 摘要；Project owner 负责管理/测试/重放并可见 `deliveries` 与 8 KiB 输出尾部。写入与执行动作（`create`/`update`/`test`/`resume`/`replay`）还要求 Agent 持有 `bash`/`pwsh`（否则 `subscription_shell_required`）。
+- **权限：** 参与者可 `list` 与看 `logs` 摘要；Project owner 负责管理/测试/重放并可见 `deliveries` 与 8 KiB 输出尾部。写入与执行动作（`create`/`update`/`test`/`resume`/`replay`）还要求 `bash`/`pwsh`（否则 `subscription_shell_required`）。
 - **定义与限额：** `scriptPath`（限 cwd 内）与 `scriptContent`（≤ 16 KiB）二选一，提交前经生产执行器试跑（60 s 限时）；最多 8 个已有 `credentials` 引用；触发器为 `intervalMinutes >= 5` 和/或 `webhook: true`（需配置 `webhook.publicOrigin`，完整地址仅在开启/重置时返回一次）。
 - **发布与重试：** 脚本逐行输出 JSON `{id, title, url?, detail?}`，按 id 去重（`baseline: 'current-output' | 'ignore-history'`）；`notify` 默认创建者（`[]` 仅进时间线不唤醒）；限速 20 条/分钟、待发上限 500；连续 3 次失败自动暂停。已提交的创建/更新/重放重试按调用 id 幂等（见 [Host authority](../architecture/host-authority.zh.md#订阅调度与无人值守执行)）。
 
 ## `team_worker`
 
 - 将自包含工作委派给本机 `codex` 或 `claude`（仅在 Host Worker 开关开启时声明；无自动跨引擎/模型回退）。发起 Member 仍对验收与 Task Claim 负责。
-- **模式：** 启动（`task` + `threadRef`/`taskRef`/`projectRef`，可选 `engine`/`cwd`/`requestId`）、停止（`stop: <worker:…>`）、诊断（`inspect: <worker:…>`）、追加指令/续跑（`steer: <worker:…>` + `instruction`，可选 `requestId`）。
+- **模式：** 启动（`task` + `threadRef`/`taskRef`/`projectRef`，可选 `engine`/`cwd`/`requestId`）、停止（`stop: <worker:…>`）、诊断（`inspect: <worker:…>`）、追加指令/续跑（`steer: <worker:…>` + `instruction`）。
 - **鉴权与汇报：** 启动需 Worker 开关、已启用引擎与 Project owner 身份，立即返回 `worker:` 引用（勿轮询）。绑定 Thread/Task 的执行发布 `worker_started`/`worker_settled` 摘要，私有回答仅以不可信数据送达发起者 Inbox；仅绑定 Project 的执行不发公开事实。
 - **控制与续跑：** 停止（仅发起者）等待有界清理（`worker_stop_pending`/`worker_stop_unrecorded`）。诊断（仅发起者与 Human）返回有界原生片段或明确失败原因，不将原生日志拷入 Team。追加指令（仅发起者）可向在途会话投递（`submitted` 不代表模型已遵循），或对干净结束的执行在重检权限/开关后以新 `continuedFrom` 引用续跑，支持 `requestId` 与同文本别名去重（见 [Host authority](../architecture/host-authority.zh.md#worker-委派)）。
 

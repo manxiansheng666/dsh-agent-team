@@ -32,22 +32,14 @@ describe('Inbox notices present direct signals before ordinary work', () => {
     if (started.kind !== 'committed') throw new Error('first direct Message failed')
     await waitFor(() => adapter.requests.length === 1 ? true : undefined)
     await waitForIdle(ctx, agent)
-    await waitFor(() => ctx.agentTeam.threadHistory({ workspaceId, threadRef: started.thread.threadRef }).facts
-      .some(fact => fact.kind === 'message' && fact.message.sender === added.status.member.memberId
-        && fact.message.replyToMessageRef === started.message.messageRef) ? true : undefined)
-    const afterFirst = await ctx.agentTeam.readThread({ requestId: requestId('human-read-after-relay'), workspaceId,
-      threadRef: started.thread.threadRef })
     expect(latestNotice(agent)).toContain('first direct body')
 
     adapter.enqueue(textResponse('Noted the second direct Message.'))
     const replied = await ctx.agentTeam.reply({ requestId: requestId('second-direct'), workspaceId,
-      threadRef: started.thread.threadRef, body: '@builder second direct body', baseRevision: afterFirst.thread.revision })
+      threadRef: started.thread.threadRef, body: '@builder second direct body', baseRevision: started.thread.revision })
     if (replied.kind !== 'committed') throw new Error('second direct Message failed')
     await waitFor(() => adapter.requests.length === 2 ? true : undefined)
     await waitForIdle(ctx, agent)
-    await waitFor(() => ctx.agentTeam.threadHistory({ workspaceId, threadRef: started.thread.threadRef }).facts
-      .some(fact => fact.kind === 'message' && fact.message.sender === added.status.member.memberId
-        && fact.message.replyToMessageRef === replied.message.messageRef) ? true : undefined)
 
     const notice = latestNotice(agent)
     expect(notice).toContain('second direct body')
@@ -81,12 +73,8 @@ describe('Inbox notices present direct signals before ordinary work', () => {
     if (direct.kind !== 'committed') throw new Error('Thread direct failed')
     await waitFor(() => adapter.requests.length === 1 ? true : undefined)
     await waitForIdle(ctx, agent)
-    await waitFor(() => ctx.agentTeam.threadHistory({ workspaceId, threadRef }).facts
-      .some(fact => fact.kind === 'message' && fact.message.sender === added.status.member.memberId
-        && fact.message.replyToMessageRef === direct.message.messageRef) ? true : undefined)
-    const afterDirect = await ctx.agentTeam.readThread({ requestId: requestId('human-read-after-relay'), workspaceId, threadRef })
 
-    let revision = afterDirect.thread.revision
+    let revision = direct.thread.revision
     for (let index = 1; index <= 2; index += 1) {
       adapter.enqueue(textResponse(`Noted ordinary update ${index}.`))
       const ordinary = await ctx.agentTeam.reply({ requestId: requestId(`ordinary-${index}`), workspaceId,

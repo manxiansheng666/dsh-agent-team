@@ -159,7 +159,7 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     await expect(harness(storedPool([], 9))).rejects.toThrow(/stamped v9, descriptor wants v1/)
   })
 
-  it('creates a top-level Task, starts creator Attention, and returns no own unread work', async () => {
+  it('creates a top-level Task, starts creator Attention, and refuses manual Task unfollow', async () => {
     const test = await harness()
     const project = await test.ctx.agentTeam.createProject({ requestId: requestId('project'), workspaceId: alpha, name: 'engineering', description: 'Engineering work' })
     const sent = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression' })))
@@ -170,11 +170,10 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     // from its first Message on, with nobody else in it yet.
     expect(test.ctx.agentTeam.inbox({ workspaceId: alpha })).toMatchObject({ items: [], totalUnreadCount: 0, totalDirectCount: 0,
       recent: [expect.objectContaining({ thread: expect.objectContaining({ threadRef: sent.task.threadRef }) })] })
-    const attention = await test.ctx.agentTeam.changeAttention({ requestId: requestId('unfollow'), workspaceId: alpha, taskRef: sent.task.taskRef, action: 'unfollow' })
-    expect(attention.attention).toBeUndefined()
-    await expect(test.ctx.agentTeam.changeAttention({ requestId: requestId('again'), workspaceId: alpha, taskRef: sent.task.taskRef, action: 'unfollow' })).rejects.toThrow(/already unfollowed/)
-    // Unfollowing stops the notifications, not the record: the Thread stays in
-    // the tail of a reader who wrote in it.
+    await expect(test.ctx.agentTeam.changeAttention({ requestId: requestId('unfollow'), workspaceId: alpha, taskRef: sent.task.taskRef, action: 'unfollow' }))
+      .rejects.toThrow(/Task Thread Attention is managed by accountability/)
+    // A Task Thread's ordinary updates are automatic, so the accountable keeps
+    // the subscription and the Thread stays in the tail of a reader who wrote in it.
     expect(test.ctx.agentTeam.inbox({ workspaceId: alpha })).toMatchObject({ recent: [expect.objectContaining({ thread: expect.objectContaining({ threadRef: sent.task.threadRef }) })] })
   })
 
@@ -1134,27 +1133,26 @@ describe('AgentTeam durable Thread Attention ledger', () => {
   it('returns Human-only follow observations without changing public Thread facts or Inbox state', async () => {
     const test = await harness()
     const project = await test.ctx.agentTeam.createProject({ requestId: requestId('project'), workspaceId: alpha, name: 'engineering', description: 'Engineering work' })
-    const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Task' })))
-    await test.ctx.agentTeam.changeAttention({ requestId: requestId('unfollow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'unfollow' })
-    await test.ctx.agentTeam.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'follow' })
+    const started = committed(await test.ctx.agentTeam.startThread({ kind: 'discussion', requestId: requestId('start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Thread' }))
+    await test.ctx.agentTeam.changeAttention({ requestId: requestId('unfollow'), workspaceId: alpha, threadRef: started.thread.threadRef, action: 'unfollow' })
+    await test.ctx.agentTeam.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, threadRef: started.thread.threadRef, action: 'follow' })
 
-    expect(test.ctx.agentTeam.threadObservations({ workspaceId: alpha, taskRef: started.task.taskRef })).toEqual({
+    expect(test.ctx.agentTeam.threadObservations({ workspaceId: alpha, threadRef: started.thread.threadRef })).toEqual({
       items: [
-        expect.objectContaining({ memberId: AGENT_TEAM_HUMAN_MEMBER_ID, action: 'unfollow', taskRef: started.task.taskRef }),
-        expect.objectContaining({ memberId: AGENT_TEAM_HUMAN_MEMBER_ID, action: 'follow', taskRef: started.task.taskRef }),
+        expect.objectContaining({ memberId: AGENT_TEAM_HUMAN_MEMBER_ID, action: 'unfollow', threadRef: started.thread.threadRef }),
+        expect.objectContaining({ memberId: AGENT_TEAM_HUMAN_MEMBER_ID, action: 'follow', threadRef: started.thread.threadRef }),
       ],
       // The observation history keeps both transitions; followers is the current state they lead to.
       followers: [AGENT_TEAM_HUMAN_MEMBER_ID],
       // Both transitions fit the default window, so nothing older is hidden.
       hasMore: false,
     })
-    expect(test.ctx.agentTeam.view({ workspaceId: alpha, threadRef: started.thread.threadRef }).activities)
-      .toEqual([expect.objectContaining({ kind: 'promote', taskRef: started.task.taskRef })])
+    expect(test.ctx.agentTeam.view({ workspaceId: alpha, threadRef: started.thread.threadRef }).activities).toEqual([])
     // Observations are Inbox-invisible: they change who gets notified, never
     // which Threads a reader took part in, so the Thread the Human started is
     // still the tail's only row after the unfollow/follow pair.
     expect(test.ctx.agentTeam.inbox({ workspaceId: alpha })).toMatchObject({ items: [], totalUnreadCount: 0, totalDirectCount: 0,
-      recent: [expect.objectContaining({ thread: expect.objectContaining({ threadRef: started.task.threadRef }) })] })
+      recent: [expect.objectContaining({ thread: expect.objectContaining({ threadRef: started.thread.threadRef }) })] })
   })
 
   it('reports how much of a Thread a bounded read left behind, so a returning reader can size what it has not read', async () => {

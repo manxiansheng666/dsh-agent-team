@@ -61,7 +61,6 @@ const integrationSpecs = [
   'packages/agent-team/tests/member-model-legacy.spec.ts',
   'packages/agent-team/tests/member-model-route.spec.ts',
   'packages/agent-team/tests/member-presence-scope.spec.ts',
-  'packages/agent-team/tests/member-reply-relay.spec.ts',
   'packages/agent-team/tests/member-reminder-delivery.spec.ts',
   'packages/agent-team/tests/member-reminder-host.spec.ts',
   'packages/agent-team/tests/member-reminder-timer.spec.ts',

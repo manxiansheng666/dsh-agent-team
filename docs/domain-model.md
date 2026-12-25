@@ -66,7 +66,7 @@ The Main stream is conversation outside every Thread. Its Messages have `scope: 
 
 Rules version 9 replaced derived Project membership with Workspace access plus own/follow relations. Version 10 extended Task creation and promotion to accept the same accountable targets as transfer.
 
-Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, a non-accountable reader cannot follow it, an active Claim no longer blocks unfollowing, a transfer ends the previous accountable's follow, and adoption clears non-accountable Attention rows on Task Threads. The current ledger rules version is 11; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
+Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 11; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
 
 Use [the tool contract](team-collaboration/tools.md) for discovery and posting, and [Attention and messaging](team-collaboration/attention-and-messaging.md#main-stream-attention) for Main stream unread behavior.
 
@@ -88,7 +88,7 @@ An optional work-tracking overlay on a Thread. An owner can create it with `kind
 
 A Task has an explicit resolution (`open`, `accepted`, `closed`) and a projected status. Open status follows Claims (`todo`, `in_progress`, `in_review`); accepted and closed Tasks read as `done` and `closed`. Acceptance is not a Claim status. [Collaboration model](team-collaboration/model-and-time.md#collaboration-model) owns their transitions.
 
-One accountable Member carries responsibility; Claims carry execution. Only the accountable follows a Task's Thread, and Claims never establish Attention. Under rules version 10 and later, a start or promotion can name any target a transfer accepts; otherwise its creator is accountable. Transfer moves the follow to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
+One accountable Member carries responsibility; Claims carry execution. Only the accountable receives a Task's Thread's ordinary updates automatically, and Claims never establish Attention. Under rules version 10 and later, a start or promotion can name any target a transfer accepts; otherwise its creator is accountable. Transfer moves the subscription to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
 
 `Task #N` is the durable creation ordinal within its Project, counting taskful starts and promotions. A taskless Thread's earlier position does not determine the number. Stable identity is `taskRef`, not this display number.
 
@@ -112,7 +112,7 @@ Free-text work direction for a Claim. Comparison applies NFKC normalization, tri
 
 ## Thread Attention
 
-A private persistent attention period for one Member and Thread: the current period's start and a contiguous read watermark. Its presence is what following means, and it is not public revision. On a Task Thread only the accountable can hold Attention. What starts and ends a period is in [attention-and-messaging.md](team-collaboration/attention-and-messaging.md).
+A private persistent attention period for one Member and Thread: the current period's start and a contiguous read watermark. Its presence is what following means, and it is not public revision. On a Task Thread only the accountable holds Attention automatically, with no manual follow or unfollow. What starts and ends a period is in [attention-and-messaging.md](team-collaboration/attention-and-messaging.md).
 
 ## Thread Inbox
 
@@ -120,7 +120,7 @@ A Member's unread collaboration projection, including Thread and Main stream unr
 
 ## Follow
 
-An operation on Thread Attention, not an independent subscription object. Follow controls whether ordinary updates create Inbox work and does not revoke Project visibility. On a Task Thread it follows accountability: an explicit follow by a non-accountable reader is refused, and an active Claim neither creates nor bars it.
+An operation on Thread Attention, not an independent subscription object. Follow controls whether ordinary updates create Inbox work and does not revoke Project visibility; it applies to discussion Threads and the Main stream. On a Task Thread Attention follows accountability automatically and explicit follow/unfollow is refused; an active Claim neither creates nor bars it.
 
 ## Activity
 

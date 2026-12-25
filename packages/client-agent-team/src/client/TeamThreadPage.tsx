@@ -514,14 +514,14 @@ export function TeamThreadPage(props: TeamThreadPageProps) {
           <div className={css.actionGroup} data-team-action-group="thread">
             {/* Outline buttons do not style `aria-pressed`, so the band supplies the followed-state fill. */}
             {/* Keep the full action and pending state accessible even though the visible labels are shortened. */}
-            <Tooltip label={follow.following === true ? t('unfollowHint') : t('followHint')} side="bottom" delayMs={500} portal maxWidth={260}>
+            {task === undefined && <Tooltip label={follow.following === true ? t('unfollowHint') : t('followHint')} side="bottom" delayMs={500} portal maxWidth={260}>
               <Button size="sm" variant="outline" className={follow.following === true ? css.toggleOn : undefined}
                 disabled={follow.pending} aria-pressed={follow.following === true}
                 aria-label={follow.pending ? t('followPending') : follow.following === true ? t('unfollowThread') : t('followThread')}
                 onClick={() => { void follow.toggle(follow.following === true ? 'unfollow' : 'follow') }}>
                 {follow.pending ? t('followPendingLabel') : follow.following === true ? t('unfollowLabel') : t('followLabel')}
               </Button>
-            </Tooltip>
+            </Tooltip>}
             {/* Human transfers can repair responsibility even on a finished Task, so resolution must not hide this control. */}
             {task !== undefined && <Tooltip label={t('transferHint')} side="bottom" delayMs={500} portal maxWidth={260}>
               <Button size="sm" variant="outline" disabled={transfer.pending} aria-haspopup="dialog"

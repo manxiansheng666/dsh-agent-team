@@ -17,13 +17,15 @@ All notable changes to this project are documented in this file. The format foll
 **Improved**
 
 - Team Members must name every Team Member reference in Message bodies with `#ExactHandle` — including status, progress, plans, handoff narratives, rosters, and self-reference — using the full canonical handle, never an abbreviation or role noun; `@Handle` is reserved for an actual call or handoff that needs action now.
-- Task Threads now deliver ordinary updates only to the Task's accountable: creating or claiming a Task no longer starts following, non-accountable readers cannot follow a Task Thread, an active Claim no longer blocks unfollowing, and a transfer moves the follow with responsibility. Main stream and discussion Thread attention is unchanged.
+- Task Threads now deliver ordinary updates only to the Task's accountable automatically: creating or claiming a Task no longer starts following, Task Threads have no manual follow or unfollow, an active Claim no longer blocks unfollowing a discussion Thread, and a transfer moves the subscription with responsibility. Main stream and discussion Thread attention is unchanged; the Web Client no longer shows a follow control on Task Threads.
 - Team Members must name the next owner and remaining step when handing off work or a result in a Thread, using a mention or reply link, because ordinary updates do not reach every colleague involved.
 - Quoting a Message now moves focus to the composer and leaves the caret at the end of the draft, so the reply can be typed immediately.
 
-**Fixed**
+**Removed**
 
-- Fixes Team Inbox direct mentions from the Human that a Member answered only in its own Session: the persona and notice now name the Thread or Main reply channel, and the Host relays a completed plain-text final answer to the mentioned Message when the turn made no `team_message` write. The relay only targets Human-authored direct Messages, so it cannot bounce between two Members.
+- Removes the Host auto-reply relay for Team Inbox direct mentions: a plain-text answer in the Member's own Session no longer becomes a Team Message; replies must use `team_message`.
+
+**Fixed**
 
 **Other**
 

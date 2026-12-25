@@ -30,14 +30,6 @@ async function discussion(kind: 'discussion' | 'task' = 'discussion') {
     revision = result.thread.revision
     await waitFor(() => adapter.requests.length > before ? true : undefined)
     await agent.whenIdle()
-    if (/(^|\s)@builder\b/i.test(body)) {
-      await waitFor(() => test.ctx.agentTeam.threadHistory({ workspaceId: test.workspaceId, threadRef: started.thread.threadRef }).facts
-        .some(fact => fact.kind === 'message' && fact.message.sender === member.status.member.memberId
-          && fact.message.replyToMessageRef === result.message.messageRef) ? true : undefined)
-      const humanRead = await test.ctx.agentTeam.readThread({ requestId: requestId('human-read-after-relay'),
-        workspaceId: test.workspaceId, threadRef: started.thread.threadRef })
-      revision = humanRead.thread.revision
-    }
     return result
   }
   async function read(action: 'read' | 'message' = 'read', messageRef?: string) {

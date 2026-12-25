@@ -71,7 +71,7 @@ describe('Thread and Main addressing over the real Host', () => {
     expect(mainMessage).toMatchObject({ kind: 'message', message: { messageRef: posted.message.messageRef, body: 'Main hello' } })
   })
 
-  it('keeps Task follow tied to accountability and lets an active Claim unfollow', async () => {
+  it('keeps Task Attention implicit for the accountable and refuses manual follow or unfollow', async () => {
     const team = await boot()
     const peerMember = team.ctx.agentTeam.memberForAgent(team.peer.agent)
     if (peerMember === undefined) throw new Error('the peer Agent has no Member')
@@ -83,18 +83,19 @@ describe('Thread and Main addressing over the real Host', () => {
     expect(team.ctx.agentTeam.attentionStatusForAgent(team.peer.agent, { workspaceId: team.workspaceId, threadRef: ownedThread }).attention?.source).toBe('accountable')
     expect(team.ctx.agentTeam.attentionStatusForAgent(team.other.agent, { workspaceId: team.workspaceId, threadRef: ownedThread }).attention).toBeUndefined()
 
-    // Only the Task's accountable follows it: a non-accountable reader is refused.
+    // Task Threads have no manual follow or unfollow, for the accountable or anyone else.
     await expect(call('team_attention', { action: 'follow', threadRef: ownedThread }, team.other.agent))
-      .rejects.toThrow(/accountable_follow_required/)
+      .rejects.toThrow(/Task Thread Attention is managed by accountability/)
+    await expect(call('team_attention', { action: 'unfollow', threadRef: ownedThread }, team.peer.agent))
+      .rejects.toThrow(/Task Thread Attention is managed by accountability/)
 
-    // Claiming starts no Attention and no longer blocks the accountable from unfollowing.
+    // Claiming starts no Attention and leaves the accountable's automatic subscription intact.
     const peerRead = await team.ctx.agentTeam.readThreadForAgent(team.peer.agent, { requestId: requestId('peer-read'), workspaceId: team.workspaceId, threadRef: ownedThread })
     const claimed = await team.ctx.agentTeam.changeClaimForAgent(team.peer.agent, { requestId: requestId('peer-claim'), workspaceId: team.workspaceId,
       taskRef: owned.task.taskRef, action: 'claim', direction: 'peer owns the owned task', baseRevision: peerRead.thread.revision })
     expect(claimed.kind).toBe('committed')
-    const unfollowed = await call('team_attention', { action: 'unfollow', threadRef: ownedThread }, team.peer.agent)
-    expect(unfollowed).toMatchObject({ following: false, threadRef: ownedThread })
-    expect(team.ctx.agentTeam.attentionStatusForAgent(team.peer.agent, { workspaceId: team.workspaceId, threadRef: ownedThread }).attention).toBeUndefined()
+    expect(team.ctx.agentTeam.attentionStatusForAgent(team.peer.agent, { workspaceId: team.workspaceId, threadRef: ownedThread }).attention?.source).toBe('accountable')
+    expect(team.ctx.agentTeam.attentionStatusForAgent(team.other.agent, { workspaceId: team.workspaceId, threadRef: ownedThread }).attention).toBeUndefined()
     expect(team.ctx.agentTeam.listClaimsForAgent(team.peer.agent, { workspaceId: team.workspaceId, taskRef: owned.task.taskRef }).claims
       .some(claim => claim.state === 'active')).toBe(true)
 

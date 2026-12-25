@@ -368,11 +368,12 @@ describe('Agent Team shipping contract', () => {
     // Member's gap to close rather than a decision handed upward.
     expect(preset).toContain('the Member whose function owns the area decides and the work continues')
     expect(preset).toContain('A gap in your own verification is yours to close')
-    // One mention rule, and it is body-authored: the `@` is what makes a
-    // mention, it delivers the one Message and never the Thread, and `@all`
-    // carries no special meaning any more.
-    expect(preset).toContain('Mention a Member by writing `@Handle` in the Message body')
-    expect(preset).toContain('A mention delivers that one Message to that Member and never the Thread')
+    // One reference rule, and it is body-authored: every Member reference is
+    // display-only `#ExactHandle`; only a real call or handoff uses `@ExactHandle`,
+    // and `@all` carries no special meaning any more.
+    expect(preset).toContain('Name every Team Member reference in a Message body with `#ExactHandle`')
+    expect(preset).toContain('Use `@ExactHandle` only for a real call or handoff')
+    expect(preset).toContain('Every `@` is a real delivery')
     expect(preset).not.toContain('@all')
     expect(preset).not.toContain('undeliveredMentions')
     expect(preset).not.toContain('pass structured Member refs in the mentions parameter')

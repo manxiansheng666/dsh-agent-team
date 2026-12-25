@@ -6,14 +6,16 @@ import { runtimeWithTeam } from './harness.tsx'
 
 usePinnedBrowserLanguages('zh-CN')
 
-/** The Thread page with one open Task whose Thread the Human can follow or unfollow. */
-async function seedThreadPage(options?: { seedFollowers?: readonly string[] }) {
+/** A Thread page; by default one open Task, or a discussion Thread for follow tests. */
+async function seedThreadPage(options?: { seedFollowers?: readonly string[]; kind?: 'task' | 'discussion' }) {
+  const discussion = options?.kind === 'discussion'
   const b = await runtimeWithTeam({ mode: 'team', workspaceId: 'w1', initialProjects: true, seededMessages: [
     { body: '帮我看看这个方案', occurredAt: '2026-10-14T09:00:00.000Z' },
-  ], ...(options?.seedFollowers === undefined ? {} : { seedFollowers: options.seedFollowers }) })
+  ], ...(discussion ? { seedTaskless: true } : {}), ...(options?.seedFollowers === undefined ? {} : { seedFollowers: options.seedFollowers }) })
   fireEvent.click(await b.view.findByRole('button', { name: '# engineering' }))
-  fireEvent.click(await b.view.findByRole('button', { name: /^打开 Task #1：/ }))
-  expect(await b.view.findByRole('heading', { name: 'Task #1' })).toBeTruthy()
+  fireEvent.click(await b.view.findByRole('button', { name: discussion ? /^打开讨论：/ : /^打开 Task #1：/ }))
+  if (discussion) expect(await b.view.findByRole('complementary', { name: '讨论' })).toBeTruthy()
+  else expect(await b.view.findByRole('heading', { name: 'Task #1' })).toBeTruthy()
   return b
 }
 
@@ -50,24 +52,24 @@ function candidateLabels(dialog: HTMLElement): string[] {
 
 describe('Team Human Attention and Task transfer controls', () => {
   it('follows and unfollows from the Thread page, writing the Host Remote and re-reading its observation', async () => {
-    const b = await seedThreadPage({ seedFollowers: [] })
+    const b = await seedThreadPage({ seedFollowers: [], kind: 'discussion' })
     const followButton = await b.view.findByRole('button', { name: '关注此 Thread' })
     expect(followButton.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(followButton)
-    await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'follow', taskRef: 'task:1' })))
+    await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'follow', threadRef: 'thread:1' })))
     // The Host's answer is the display authority: the committed row carries the
     // Attention, and the re-read confirms the follower set from the Host side.
     await waitFor(() => expect(b.threadObservations.mock.calls.length).toBeGreaterThan(1))
     expect((await b.view.findByRole('button', { name: '取消关注此 Thread' })).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(b.view.getByRole('button', { name: '取消关注此 Thread' }))
-    await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'unfollow', taskRef: 'task:1' })))
+    await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'unfollow', threadRef: 'thread:1' })))
     // The unfollow lands on the same follower set the follow landed on, so the
     // Host's re-projected observation is what retires the button's pressed state.
     await waitFor(() => expect(b.view.queryByRole('button', { name: '取消关注此 Thread' })).toBeNull())
     expect((b.view.getByRole('button', { name: '关注此 Thread' })).getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('puts the Thread page actions in one band of two groups, with the pressed state only while followed', async () => {
+  it('puts the Thread page actions in one band of two groups, without a follow control on a Task', async () => {
     const b = await seedThreadPage({ seedFollowers: [] })
     // The transfer control stands on any Task, even with an empty offer: its dialog is where the empty
     // state lives, so the band does not change shape as followers come and go.
@@ -84,24 +86,16 @@ describe('Team Human Attention and Task transfer controls', () => {
     // state the hierarchy; a nested copy would keep two containers alive.
     expect(threadGroup!.parentElement).toBe(band)
     expect(lifecycleGroup!.parentElement).toBe(band)
-    // Following the Thread and moving its responsibility are the Thread's own actions; accepting and
-    // closing resolve it. Neither group may borrow the other's control.
+    // Moving responsibility is the Thread's own action; accepting and closing resolve it.
     const threadLabels = within(threadGroup! as HTMLElement).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)
-    expect(threadLabels).toEqual(['关注此 Thread', '转交负责人'])
+    expect(threadLabels).toEqual(['转交负责人'])
     const lifecycleLabels = within(lifecycleGroup! as HTMLElement).getAllByRole('button').map(button => button.textContent)
     expect(lifecycleLabels).toEqual(['验收', '关闭任务'])
-    // The pressed state is the control's own attribute carrying a class, so a followed Thread differs
-    // from an unfollowed one by more than the stroke: the shipped outline variant paints nothing for
-    // `aria-pressed`, and the visual review called that out.
-    const follow = within(threadGroup! as HTMLElement).getByRole('button', { name: '关注此 Thread' })
-    expect(hasClass(follow, 'toggleOn')).toBe(false)
-    fireEvent.click(follow)
-    const following = await within(threadGroup! as HTMLElement).findByRole('button', { name: '取消关注此 Thread' })
-    expect(following.getAttribute('aria-pressed')).toBe('true')
-    expect(hasClass(following, 'toggleOn')).toBe(true)
+    // A Task Thread's ordinary updates are managed by accountability, so it exposes no follow control.
+    expect(b.view.queryByRole('button', { name: '关注此 Thread' })).toBeNull()
+    expect(b.view.queryByRole('button', { name: '取消关注此 Thread' })).toBeNull()
     // The band's only primary is the one that resolves the Task.
     expect(hasClass(within(lifecycleGroup! as HTMLElement).getByRole('button', { name: '验收' }), 'primary')).toBe(true)
-    expect(hasClass(following, 'primary')).toBe(false)
   })
 
   it('states a committed transfer where the control stands and retires the receipt on the next move', async () => {
@@ -118,28 +112,19 @@ describe('Team Human Attention and Task transfer controls', () => {
     expect(await b.view.findByText(/把负责人从/)).toBeTruthy()
   })
 
-  it('keeps each refusing control\'s failure on its own line inside the band', async () => {
+  it('keeps a refusing transfer control\'s failure inside the band', async () => {
     const b = await seedThreadPage({ seedFollowers: ['member:builder'] })
-    // Two controls can fail in one render; each states its own cause, so the reader is not asked to
-    // work out which of two actions the one message belongs to.
-    b.failAttention('关注状态不可用')
     b.seedTransferOutcome('failure')
-    fireEvent.click(await b.view.findByRole('button', { name: '关注此 Thread' }))
-    await waitFor(() => expect(b.view.getByRole('alert').textContent).toContain('关注状态不可用'))
     const dialog = await openTransferDialog(b)
     fireEvent.click(within(dialog).getByRole('button', { name: '转交给 @builder' }))
     // A dialog states its own failure where the reader is looking, in the same in-place band line the
     // follow control uses rather than the whole-surface replacement that centres itself over the band.
     await waitFor(() => expect(within(dialog).getByRole('alert').textContent).toContain('transfer unavailable (spec)'))
     expect(hasClass(within(dialog).getByRole('alert'), 'actionError')).toBe(true)
-    // The band's own line stands behind the dialog, unchanged and still the same kind of line.
-    const bandAlert = b.view.getAllByRole('alert').find(node => node.textContent?.includes('关注状态不可用'))
-    expect(bandAlert).toBeTruthy()
-    expect(hasClass(bandAlert ?? null, 'actionError')).toBe(true)
   })
 
   it('keeps the previous follow standing and shows the failure when the write is refused', async () => {
-    const b = await seedThreadPage({ seedFollowers: [] })
+    const b = await seedThreadPage({ seedFollowers: [], kind: 'discussion' })
     fireEvent.click(await b.view.findByRole('button', { name: '关注此 Thread' }))
     await waitFor(() => expect(b.changeAttention).toHaveBeenCalled())
     expect(await b.view.findByRole('button', { name: '取消关注此 Thread' })).toBeTruthy()
@@ -153,7 +138,7 @@ describe('Team Human Attention and Task transfer controls', () => {
   })
 
   it('commits a fresh follow after an unfollow instead of replaying the first one', async () => {
-    const b = await seedThreadPage({ seedFollowers: [] })
+    const b = await seedThreadPage({ seedFollowers: [], kind: 'discussion' })
     fireEvent.click(await b.view.findByRole('button', { name: '关注此 Thread' }))
     await waitFor(() => expect(b.changeAttention).toHaveBeenCalledTimes(1))
     expect(await b.view.findByRole('button', { name: '取消关注此 Thread' })).toBeTruthy()
@@ -172,7 +157,7 @@ describe('Team Human Attention and Task transfer controls', () => {
   })
 
   it('follows the Host observation when another face changes the standing', async () => {
-    const b = await seedThreadPage({ seedFollowers: [] })
+    const b = await seedThreadPage({ seedFollowers: [], kind: 'discussion' })
     await b.view.findByRole('button', { name: '关注此 Thread' })
     // Another face — the discussion panel, or a second client — follows this Thread.
     // The Host projects it, and the subscription tick is what carries it here.
@@ -187,7 +172,7 @@ describe('Team Human Attention and Task transfer controls', () => {
   })
 
   it('keeps a confirmed follow when an older controller read returns after it', async () => {
-    const b = await seedThreadPage({ seedFollowers: [] })
+    const b = await seedThreadPage({ seedFollowers: [], kind: 'discussion' })
     await b.view.findByRole('button', { name: '关注此 Thread' })
 
     const stale = Promise.withResolvers<never>()
@@ -208,8 +193,8 @@ describe('Team Human Attention and Task transfer controls', () => {
       ok: true as const,
       value: {
         receipt: {},
-        thread: { threadRef: 'thread:1', taskRef: 'task:1', revision: 2 },
-        attention: { threadRef: 'thread:1', taskRef: 'task:1', memberId: 'member:human', action: 'follow' },
+        thread: { threadRef: 'thread:1', revision: 2 },
+        attention: { threadRef: 'thread:1', memberId: 'member:human', action: 'follow' },
       },
     }) as never)
     fireEvent.click(b.view.getByRole('button', { name: '关注此 Thread' }))
@@ -395,27 +380,9 @@ describe('Team Human Attention and Task transfer controls', () => {
     expect(within(dialog).getByRole('alert').textContent).toContain('transfer unavailable (spec)')
   })
 
-  it('announces a running write in the full phrase the shortened visible word cannot say', async () => {
+  it('announces a running transfer in the full phrase the shortened visible word cannot say', async () => {
     const b = await seedThreadPage({ seedFollowers: ['member:builder'] })
     await b.view.findByRole('button', { name: '转交负责人' })
-    // Both writes are held open, so the pending render is a state this spec can read rather than a
-    // frame that has already passed: the point under test is what the control says while it runs.
-    let releaseFollow!: () => void
-    const followGate = new Promise<void>(resolve => { releaseFollow = resolve })
-    const commitFollow = b.changeAttention.getMockImplementation()!
-    b.changeAttention.mockImplementationOnce(async request => { await followGate; return commitFollow(request) })
-    fireEvent.click(b.view.getByRole('button', { name: '关注此 Thread' }))
-    // The visible word shortens to fit the band; the accessible name does not, because a reader who
-    // cannot see the band still has to be told the write is running. A name frozen at the idle phrase
-    // would announce the action as if nothing were happening.
-    const pendingFollow = await b.view.findByRole('button', { name: '正在更新关注状态…' })
-    expect(pendingFollow.textContent).toBe('更新中…')
-    expect((pendingFollow as HTMLButtonElement).disabled).toBe(true)
-    releaseFollow()
-    // The long name is only the pending standing: the settled control announces its idle phrase again.
-    expect(await b.view.findByRole('button', { name: '取消关注此 Thread' })).toBeTruthy()
-    expect(b.view.queryByRole('button', { name: '正在更新关注状态…' })).toBeNull()
-
     let releaseTransfer!: () => void
     const transferGate = new Promise<void>(resolve => { releaseTransfer = resolve })
     const commitTransfer = b.transferTask.getMockImplementation()!
@@ -453,7 +420,7 @@ describe('Team Human Attention and Task transfer controls', () => {
   it('restores the follow standing a reload answers with, from the Host observation alone', async () => {
     // The Human followed before the reload; the projection that comes back says so,
     // which is the state a restored page must display rather than its own guess.
-    const b = await seedThreadPage({ seedFollowers: ['member:human'] })
+    const b = await seedThreadPage({ seedFollowers: ['member:human'], kind: 'discussion' })
     const following = await b.view.findByRole('button', { name: '取消关注此 Thread' })
     expect(following.getAttribute('aria-pressed')).toBe('true')
     // No write happened on this visit: the standing came from the observation read.
@@ -467,7 +434,7 @@ describe('Team Human Attention and Task transfer controls', () => {
     it('is not following when the set holds only other Members', async () => {
       // Two Agents follow, the Human does not. The set is non-empty, so a control that asks
       // "is anyone following?" reads this as followed — the wrong answer, in both directions.
-      const b = await seedThreadPage({ seedFollowers: ['member:builder', 'member:reviewer'] })
+      const b = await seedThreadPage({ seedFollowers: ['member:builder', 'member:reviewer'], kind: 'discussion' })
       const follow = await b.view.findByRole('button', { name: '关注此 Thread' })
       expect(follow.getAttribute('aria-pressed')).toBe('false')
       // The visible verb says the same thing the attribute does: a mismatch between the two is
@@ -476,7 +443,7 @@ describe('Team Human Attention and Task transfer controls', () => {
     })
 
     it('is following when the set holds the Human among other Members', async () => {
-      const b = await seedThreadPage({ seedFollowers: ['member:builder', 'member:human', 'member:reviewer'] })
+      const b = await seedThreadPage({ seedFollowers: ['member:builder', 'member:human', 'member:reviewer'], kind: 'discussion' })
       const follow = await b.view.findByRole('button', { name: '取消关注此 Thread' })
       expect(follow.getAttribute('aria-pressed')).toBe('true')
     })
@@ -484,9 +451,9 @@ describe('Team Human Attention and Task transfer controls', () => {
     it('stays unfollowed after the unfollow, even though other Members still follow', async () => {
       // The defect's own scenario: the Human unfollows, the Agents stay, and the re-read answers
       // with a non-empty set. The pressed state must come from the Human's row in that set.
-      const b = await seedThreadPage({ seedFollowers: ['member:builder', 'member:human', 'member:reviewer'] })
+      const b = await seedThreadPage({ seedFollowers: ['member:builder', 'member:human', 'member:reviewer'], kind: 'discussion' })
       fireEvent.click(await b.view.findByRole('button', { name: '取消关注此 Thread' }))
-      await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'unfollow', taskRef: 'task:1' })))
+      await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'unfollow', threadRef: 'thread:1' })))
       // The re-read that follows the write is what used to overwrite the standing with "someone follows".
       await waitFor(() => expect(b.threadObservations.mock.calls.length).toBeGreaterThan(1))
       const follow = b.view.getByRole('button', { name: '关注此 Thread' })
@@ -496,16 +463,16 @@ describe('Team Human Attention and Task transfer controls', () => {
       // The Human's unfollow did not touch the other Members' Attention, which is the set the
       // mention composer still ranks from — the fix must not clear it either. The read goes through
       // the Host double, so the set it answers with is the one the control also read.
-      const observation = await b.threadObservations.getMockImplementation()!({ taskRef: 'task:1' })
+      const observation = await b.threadObservations.getMockImplementation()!({ threadRef: 'thread:1' })
       expect(observation.value.followers).toEqual(['member:builder', 'member:reviewer'])
     })
 
     it('does not claim an existing follow when only other Members follow', async () => {
       // The other direction of the same defect: pressing follow here used to answer
       // "already following" from the Host, because the control thought it was followed already.
-      const b = await seedThreadPage({ seedFollowers: ['member:builder'] })
+      const b = await seedThreadPage({ seedFollowers: ['member:builder'], kind: 'discussion' })
       fireEvent.click(await b.view.findByRole('button', { name: '关注此 Thread' }))
-      await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'follow', taskRef: 'task:1' })))
+      await waitFor(() => expect(b.changeAttention).toHaveBeenCalledWith(expect.objectContaining({ action: 'follow', threadRef: 'thread:1' })))
       expect((await b.view.findByRole('button', { name: '取消关注此 Thread' })).getAttribute('aria-pressed')).toBe('true')
     })
   })

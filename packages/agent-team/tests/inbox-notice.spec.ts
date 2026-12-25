@@ -74,7 +74,6 @@ describe('Inbox notice output', () => {
       'Use team_thread read with the relevant workspace and projectRef for missing Main stream context and to acknowledge updates. Complete facts shown here can support a post, but do not mark them read.',
     ].join('\n\n'))
     expect(notice.messages).toEqual([{ projectRef, messageRef: 'message:2', body: '@builder review now' }])
-    expect(notice.directMessages).toEqual([{ workspaceId, projectRef, messageRef: 'message:2', sender, sequence: 2 }])
     expect(notice.deliveredReminders).toEqual([{ reminderRef, sequence: 3 }])
   })
 

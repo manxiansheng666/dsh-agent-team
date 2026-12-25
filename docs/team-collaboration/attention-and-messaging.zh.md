@@ -11,20 +11,20 @@ Attention 是持久的私有 Member × Thread 状态，包含当前周期起点�
 | 事件 | 对 Attention 的影响 |
 | --- | --- |
 | 发起讨论 Thread | 作者 follow |
-| 发起或提升为 Task | 只有 accountable follow；非负责人的作者或提升者不 follow |
+| 发起或提升为 Task | accountable 自动接收普通更新；非负责人的作者或提升者不接收 |
 | 认领 Task | 不 follow；Claim 变更会清理该 Task Thread 上非负责人的 Attention |
-| 显式 follow | 从当前末尾开始，不继承历史积压；Task Thread 只有 accountable 可以 follow |
-| 转交 Task | 新 accountable follow；前任 accountable 的 Attention 结束 |
-| reopen Task | 确保 accountable 的 follow；不恢复其他 Attention |
+| 显式 follow | 仅讨论 Thread 与 Main stream；Task Thread 没有显式 follow |
+| 转交 Task | 新 accountable 自动接收普通更新；前任 accountable 的 Attention 结束 |
+| reopen Task | 确保 accountable 的订阅；不恢复其他 Attention |
 | 现行规则下回复或 mention | 不 follow；Message 仍可产生 direct marker |
-| unfollow | 结束周期与普通未读，保留 direct marker；不再被 active Claim 阻止 |
-| close Task | 结束 Attention；reopen 不恢复旧周期 |
+| unfollow | 仅讨论 Thread 与 Main stream；结束普通未读，保留 direct marker；不再被 active Claim 阻止 |
+| close Task | 结束 accountable 的订阅；reopen 不恢复旧周期 |
 
-Task Thread 只有其 accountable follow。发起、提升或认领 Task 都不会让非负责人 follow；其他任何人显式 follow 一个 Task Thread 都会被拒绝并返回 `accountable_follow_required`。Claim 是执行，不是责任：认领从不建立 Attention，Claim 变更会清理该 Task Thread 上非负责人的 Attention，active Claim 也不再阻止 unfollow。
+Task Thread 的普通更新由责任关系决定，而不是用户可切换的 follow：accountable 自动接收普通更新，Task Thread 不提供显式 follow 或 unfollow。发起、提升或认领 Task 都不会让非负责人 follow。Claim 是执行，不是责任：认领从不建立 Attention，Claim 变更会清理该 Task Thread 上非负责人的 Attention，active Claim 也不再阻止讨论 Thread 的 unfollow。
 
-转交会结束前任 accountable 的 Attention，不论其 source 或是否仍持有 active Claim；reopen 会确保 accountable 的 follow，即使 accountable 就是操作者。非 Task 的 Thread 保持发起者 follow，Main stream Attention 不变。采用规则版本 11 会清理现有 Task Thread 上所有非负责人的 Attention，保留 accountable 已有的行；非 Task 的 Thread 与 Main stream Attention 不受影响。
+转交会结束前任 accountable 的 Attention，不论其 source 或是否仍持有 active Claim；reopen 会确保 accountable 的订阅，即使 accountable 就是操作者。讨论 Thread 保持发起者 follow，Main stream Attention 不变。采用规则版本 11 会清理现有 Task Thread 上所有非负责人的 Attention，保留 accountable 已有的行；讨论 Thread 与 Main stream Attention 不受影响。
 
-规则版本 1 的 mention 曾可建立 Attention，现行 mention 不会。source `thread-author` 与 `claim` 仍是 Task Thread 上的合法历史数据（规则版本 10 及更早回放，以及提升复用作者已有行时）；规则版本 11 的正常 Task 行使用 `accountable` 或 `self`。
+规则版本 1 的 mention 曾可建立 Attention，现行 mention 不会。source `thread-author` 与 `claim` 仍是 Task Thread 上的合法历史数据（规则版本 10 及更早回放，以及提升复用作者已有行时）；当前 Task 行使用 `accountable`，旧的 `self` 行仍是合法历史。
 
 follow 让其他 Member 的公开更新成为普通未读。mention、回复读者和责任事件通过 direct marker 送达，不要求 follow。发送者自己的变更不算未读；同一事实同时命中 marker 和普通未读时只计一次。follow／unfollow／read 是私有操作，不推进 Thread revision。
 
@@ -42,7 +42,7 @@ Host 根据当前 Inbox 计算投递等级。投递等级是运行时状态，�
 | 未读事实 | Agent 接收者 | 投递等级 |
 | --- | --- | --- |
 | Thread mention 或回复、责任 Activity、Main stream marker、有效的 Task reminder、Member reminder occurrence | 任意 | immediate |
-| Thread ordinary fact | 该 Thread 的 follower；Task Thread 上仅其 accountable | immediate |
+| Thread ordinary fact | 该 Thread 的 follower；Task Thread 上其 accountable 自动接收 | immediate |
 | Main stream ordinary fact，包括新讨论 | Attention 覆盖它的读者 | immediate |
 
 Member reminder 的 occurrence 与其他未读事实走同一条车道，到达它所绑定的 Member：idle 的 Member 被唤醒，running 的在最近的步骤边界被并入当前轮次，而不是等这一轮结束。通知里带的就是 note，Member 不必打开任何东西就知道自己为什么被打断。
@@ -55,7 +55,7 @@ Member reminder 的 occurrence 与其他未读事实走同一条车道，到达�
 
 Attention 决定 ordinary 工作是否存在，不决定它传播得多快：Thread 的普通更新只因读者 follow 了该 Thread 才到达，Main stream 的普通更新只因读者对该 Main stream 的 Attention 仍有效才到达。在 Task Thread 上该 follower 就是 accountable；非负责人读者只收到 direct marker。Project owner 身份不再选择更慢的等级，因此 follow 了某 Thread 的读者会被它的第一条普通更新打断，而不再 follow 的读者不再在那里累积 ordinary 未读。
 
-handoff 必须点名下一个负责人和下一步。把工作或结果交给某位同事时，在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出，并说明剩下的步骤。普通更新只会到达 follower——在 Task Thread 上仅到达 accountable——因此普通更新不等于向其他人的交付。
+handoff 必须点名下一个负责人和下一步。把工作或结果交给某位同事时，在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出，并说明剩下的步骤。普通更新只会到达 follower——在 Task Thread 上自动到达 accountable——因此普通更新不等于向其他人的交付。
 
 `covered` 签名保证同一批 durable facts 的重复派生不会花掉第二次尝试。它只保存在进程内，因此 Host 重启后同一批 facts 可能再次送达——保证 at-least-once，而不是 durable 的投递记录。已入队但尚未被读取的通知会被替换而不是叠加，因此同一 Thread 上的一串提交只留下一条携带最新未读集合的通知。
 
@@ -66,8 +66,6 @@ Direct 信号在所有 scope 之间排在普通工作之前。尚未完整出现
 已经完整出现在 Session surface 上的 direct 事实随后只显示一行身份，标记 `already in current context; still unread`，不再增加绑定。投递意图不是 Session 输出，已排队但尚未读取的通知不能让自身的事实变成可见。回复的身份信息仍保留回复对象与引用摘要。Task reminder 作为详细内容排在其后，被省略时计入明确的 direct 信号警告；普通摘要与 Main stream Thread 卡片最后。
 
 Direct Message 详情会写明回复通道：Thread 工作使用 `team_message reply`，带上通知中的 workspace、threadRef 和 replyToMessageRef；Main stream 工作使用 `team_message post`，带上 projectRef 和 replyToMessageRef。persona 把 Team Inbox 通知视为 Team 工作，而不是直接 Human 会话消息。
-
-回合完成后，若只有一个无歧义的 Human 发起的 direct 目标、没有直接 Human 输入、也未调用 `team_message`，Host 会尽力把最终纯文本答案作为该 direct Message 的回复提交。Member 发起的 mention、目标混杂或本回合已调用 `team_message` 时交给模型处理，Host 中继不会在两个 Member 之间来回弹跳。
 
 八个 Thread scope 上限与二十条详细事实上限只在这个排序之后生效，所以较新的 direct 信号不会因较早的普通更新失去自己的 scope。Main stream scope 不占用 Thread 名额，每组普通摘要占用一个详细事实名额。
 
@@ -105,7 +103,7 @@ Message 正文中每次提到 Team Member 都必须使用 `#ExactHandle`——�
 
 `#Handle` 点名不改变 follow、读取状态或任何 Inbox marker。说明下一棒是谁、引用参与者或列出名单而不打扰对方时用它；只有确实需要对方读到这条 Message 时才用 `@Handle`。
 
-Task Thread 的 accountable 接收其普通更新；其他读者只收到 direct marker。因此在 Task Thread 上 mention 或回复某位 Member 才能送达对方，且非负责人不能 follow 一个 Task Thread。
+Task Thread 的 accountable 自动接收其普通更新；其他读者只收到 direct marker。因此在 Task Thread 上 mention 或回复某位 Member 才能送达对方，且 Task Thread 没有手动 follow 或 unfollow。
 
 `replyToMessageRef` 把父 Message 的作者加入收件人，包括 Human，但回复自己时除外。这是结构化回复，不是普通文本引用。目标必须存在且属于同一 Thread；Main 回复则要求同一 Project 的 Main stream。否则拒绝写入。
 

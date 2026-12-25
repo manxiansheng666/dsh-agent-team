@@ -234,21 +234,21 @@ export const teamAttentionOutput = {
     const subject = value.scope === 'main' ? 'the Main stream' : `Thread ${value.threadRef}`
     const standing = value.scope === 'main' ? '' : taskStanding(value)
     const taskful = value.scope !== 'main' && value.taskRef !== undefined
-    // A Task Thread has one follower — its accountable. State the rules that
-    // differ from a taskless Thread on every Task render, including the two
-    // stale beliefs the old copy carried: claiming follows, and an active Claim
-    // blocks unfollowing.
-    const taskRule = 'Only this Task\'s accountable follows its Thread; claiming does not follow it and an active Claim never blocks unfollowing.'
-    const consequence = value.following
-      ? value.kind === 'follow'
-        ? `Ordinary updates from there will interrupt you from now on; earlier content remains available through team_thread read or history. Mentions, replies and responsibility events already did.${taskful ? ` ${taskRule}` : ''}`
-        : `Ordinary updates from there will interrupt you; mentions, replies and responsibility events already did.${taskful ? ` ${taskRule}` : ''}`
-      : value.kind === 'unfollow'
-        ? taskful
-          ? `Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will. ${taskRule}`
-          : 'Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will; follow again to resume.'
-        : taskful
-          ? `Ordinary updates do not interrupt you. Mentions, replies and responsibility events still reach you. ${taskRule}`
+    // A Task Thread's ordinary updates are tied to accountability, not to a
+    // user-controlled follow. State that on every Task render, including the
+    // two stale beliefs the old copy carried: claiming follows, and an active
+    // Claim blocks unfollowing.
+    const taskRule = 'This Task Thread\'s ordinary updates reach its accountable automatically; claiming does not follow it and Task Threads have no manual follow or unfollow.'
+    const consequence = taskful
+      ? value.following
+        ? `Ordinary updates from this Task Thread reach you as its accountable; mentions, replies and responsibility events reach you too. ${taskRule}`
+        : `Ordinary updates from this Task Thread do not reach you; only mentions, replies and responsibility events do. ${taskRule}`
+      : value.following
+        ? value.kind === 'follow'
+          ? 'Ordinary updates from there will interrupt you from now on; earlier content remains available through team_thread read or history. Mentions, replies and responsibility events already did.'
+          : 'Ordinary updates from there will interrupt you; mentions, replies and responsibility events already did.'
+        : value.kind === 'unfollow'
+          ? 'Ordinary updates will no longer interrupt you. Mentions, replies and responsibility events still will; follow again to resume.'
           : 'Ordinary updates do not interrupt you. Mentions, replies and responsibility events still will; follow to resume them.'
     const cause = value.following === false ? '' : causeOf(value.source)
     if (value.kind === 'follow' || value.kind === 'unfollow') {
@@ -306,14 +306,15 @@ export const teamMessageOutput = {
         [value.messageRef, value.threadRef, ...(value.taskRef === undefined ? [] : [value.taskRef])].join(' · '),
         ...(value.accountable === undefined ? [] : [`Accountable for ${value.taskRef}: ${value.accountable}.`]),
         ...(value.sourceThreadRefs === undefined || value.sourceThreadRefs.length === 0 ? [] : [`Derived from ${value.sourceThreadRefs.join(', ')} — its card renders there, not in the Main stream.`]),
-        // A discussion start follows its author; a Task start follows only its
-        // accountable. The result states the Attention it acquired, and names
-        // the limit when a Task author acquired none.
-        ...(value.action !== 'start' || value.source === undefined ? [] : [`You now follow this Thread ${causeOf(value.source)}. Ordinary updates from here will interrupt you; team_attention unfollow with threadRef stops them.`]),
-        ...(value.action === 'start' && value.taskRef !== undefined && value.following === false ? ['You do not follow this Thread: a Task Thread is followed only by its accountable. To make sure the accountable reads this, mention them with `@Handle` or reply to their Message with replyToMessageRef; ordinary updates will not reach you.'] : []),
+        // A discussion start follows its author; a Task's accountable receives
+        // its ordinary updates automatically, with no follow control.
+        ...(value.action !== 'start' || value.source === undefined ? [] : [value.taskRef === undefined
+          ? `You now follow this Thread ${causeOf(value.source)}. Ordinary updates from here will interrupt you; team_attention unfollow with threadRef stops them.`
+          : 'As the Task\'s accountable, you receive this Thread\'s ordinary updates automatically.']),
+        ...(value.action === 'start' && value.taskRef !== undefined && value.following === false ? ['You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, mention them with `@Handle` or reply to their Message with replyToMessageRef.'] : []),
         ...(value.action === 'reply' && value.following === false ? [value.taskRef === undefined
           ? `You do not follow this Thread: later ordinary updates will not wake you; to keep participating, team_attention follow with threadRef ${value.threadRef}`
-          : 'You do not follow this Thread: a Task Thread is followed only by its accountable, and team_attention follow is refused for anyone else. To make sure the accountable reads this, mention them with `@Handle` or link their Message with replyToMessageRef; ordinary updates will not reach you.'] : []),
+          : 'You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, mention them with `@Handle` or link their Message with replyToMessageRef.'] : []),
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
         nextWriteLine(value.revision),
       ].join('\n') }]
@@ -376,7 +377,7 @@ export const teamTaskOutput = {
       const followsAsAccountable = value.accountable !== undefined && value.accountable === value.claim.owner
       const followNote = value.action !== 'claim' ? []
         : followsAsAccountable
-          ? ['Claims carry execution, not Attention: claiming does not follow this Thread. As the Task\'s accountable, you already follow it and receive its ordinary updates.']
+          ? ['Claims carry execution, not Attention: claiming does not follow this Thread. As the Task\'s accountable, you receive its ordinary updates automatically.']
           : ['Claiming does not follow this Thread: only the Task\'s accountable receives its ordinary updates. Mention the accountable with `@Handle` or reply to their Message when your result needs them.']
       return [{ type: 'text', text: [
         `Committed — Claim ${value.action === 'claim' ? 'created' : value.action === 'done' ? 'completed' : 'released'}.`,
@@ -402,7 +403,7 @@ export const teamTaskOutput = {
         'Committed — Task transferred.',
         `${value.threadRef} · ${value.taskRef} · ${value.status}${value.accountable === undefined ? '' : ` · accountable ${value.accountable}`}`,
         ...(value.from === undefined || value.to === undefined ? [] : [`responsibility ${value.from} → ${value.to}; Claims stay with their owners.`]),
-        ...(value.to === undefined ? [] : ['The new accountable follows this Thread; the previous accountable\'s follow has ended.']),
+        ...(value.to === undefined ? [] : ['The new accountable receives this Thread\'s ordinary updates; the previous accountable\'s subscription has ended.']),
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
         nextWriteLine(value.revision!),
       ].join('\n') }]

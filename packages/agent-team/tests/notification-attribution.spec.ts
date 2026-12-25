@@ -136,10 +136,6 @@ describe('Main notices attribute ordinary facts and keep the reader relation', (
       body: '@builder first quoted reply', replyToMessageRef: anchor.message.messageRef, baseRevision: anchor.thread.revision })
     if (first.kind !== 'committed') throw new Error('first reply failed')
     await runTurn(agent, adapter, 1)
-    await waitFor(() => ctx.agentTeam.threadHistory({ workspaceId, threadRef }).facts
-      .some(fact => fact.kind === 'message' && fact.message.sender === added.status.member.memberId
-        && fact.message.replyToMessageRef === first.message.messageRef) ? true : undefined)
-    const afterFirst = await ctx.agentTeam.readThread({ requestId: requestId('human-read-after-relay'), workspaceId, threadRef })
 
     const original = agent.session.surface.nodes.slice(1)
     agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Previous notice removed.' }], source: { kind: 'user' } }), {
@@ -155,7 +151,7 @@ describe('Main notices attribute ordinary facts and keep the reader relation', (
 
     adapter.enqueue(textResponse('Noted the second direct.'))
     const second = await ctx.agentTeam.reply({ requestId: requestId('second'), workspaceId, threadRef,
-      body: '@builder second direct body', baseRevision: afterFirst.thread.revision })
+      body: '@builder second direct body', baseRevision: first.thread.revision })
     if (second.kind !== 'committed') throw new Error('second reply failed')
     await runTurn(agent, adapter, 4)
 
@@ -187,10 +183,6 @@ describe('Main notices attribute ordinary facts and keep the reader relation', (
       body: '@builder first Main quoted reply', replyToMessageRef: anchor.message.messageRef })
     if (first.kind !== 'committed') throw new Error('first Main reply failed')
     await runTurn(agent, adapter, 1)
-    await waitFor(() => ctx.agentTeam.mainStreamHistory({ workspaceId, projectRef }).entries
-      .some(entry => entry.kind === 'message' && entry.message.sender === added.status.member.memberId
-        && entry.message.replyToMessageRef === first.message.messageRef) ? true : undefined)
-    await ctx.agentTeam.readMainStream({ requestId: requestId('human-read-main-after-relay'), workspaceId, projectRef })
 
     const original = agent.session.surface.nodes.slice(1)
     agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Previous notice removed.' }], source: { kind: 'user' } }), {

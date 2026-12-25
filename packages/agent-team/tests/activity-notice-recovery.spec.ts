@@ -37,11 +37,6 @@ describe('complete Activity notices supply context without acknowledging it', ()
     if (update.kind !== 'committed') throw new Error('additional update failed')
     await waitFor(() => adapter.requests.length > before + 1 ? true : undefined)
     await waitForIdle(ctx, agent)
-    await waitFor(() => ctx.agentTeam.threadHistory({ workspaceId, threadRef: started.thread.threadRef }).facts
-      .some(fact => fact.kind === 'message' && fact.message.sender === member.status.member.memberId
-        && fact.message.replyToMessageRef === update.message.messageRef) ? true : undefined)
-    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('human-read-after-relay'), workspaceId,
-      threadRef: started.thread.threadRef })
     const latestNotice = agent.session.deriveMessages().filter(message => message.role === 'user'
       && message.source.kind === '@contexera/dsh-agent-team' && message.source['form'] === 'notice').at(-1)!
       .content.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n')
@@ -50,7 +45,7 @@ describe('complete Activity notices supply context without acknowledging it', ()
     expect(latestNotice).toContain('already in current context; still unread')
     expect(latestNotice).toContain('Also check the unsigned package.')
     const result = await ctx.agentTeam.replyForAgent(agent, { requestId: requestId('reply'), workspaceId,
-      threadRef: started.thread.threadRef, body: 'Checking the installer independently.', baseRevision: humanRead.thread.revision })
+      threadRef: started.thread.threadRef, body: 'Checking the installer independently.', baseRevision: update.thread.revision })
     expect(result.kind).toBe('committed')
     expect(ctx.agentTeam.inboxForAgent(agent, {}).items.find(item => item.thread.threadRef === started.thread.threadRef))
       .toMatchObject({ unreadCount: 2, directCount: 2 })

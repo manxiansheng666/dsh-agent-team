@@ -385,7 +385,7 @@ function renderThread(args: ThreadRenderArgs, raw: ThreadResultValue): ContentBl
     `${value.threadRef}${standing === '' ? '' : ` · ${standing}`} · ${value.following ? 'following' : 'not following'}`,
     ...(value.following ? [] : [value.taskRef === undefined
       ? 'Not following — ordinary updates here will not interrupt you. team_attention follow with threadRef starts them.'
-      : 'Not following — a Task Thread is followed only by its accountable; ordinary updates here will not interrupt you. Mention the accountable or reply to their Message to wake them.']),
+      : 'Not following — a Task Thread\'s ordinary updates reach only its accountable automatically; mention the accountable or reply to their Message to wake them.']),
   ]
   // The Host includes a missing anchor as background; the subject alone is enough when it is already visible.
   const anchorInFacts = facts.some(fact => fact.sequence === value.anchor.sequence)

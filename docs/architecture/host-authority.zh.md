@@ -28,9 +28,6 @@
 - Task 提醒（`team/reminder-raised`，事件触发）与 Member 提醒（`member-reminders.ts`，定时器+事件驱动）写入私有 Inbox 标记；消费需匹配标记序号以防旧通知误消新触发，消费写入失败则撤销覆盖状态做有界重试。
 - Task 提醒和 Member 提醒分别合并各自的评估请求。评估失败后，后续触发可重新启动评估。
 - 投递副作用（提交监听、Client 失效、唤醒）在提交后的容错边界内执行；影响 ≥ 8 个身份的提交改入每 Member 有序队列延迟派发。唤醒失败清除通知覆盖以便下次提交重试（不二次写账本）；DM 失败返回显式“已落账未送达”错误。
-- Human 发起的 Direct Team Inbox mention 另有 Host 尽力而为的回复中继：回合完成后，若只有一个无歧义的 direct Thread 或 Main 目标、没有直接 Human 输入、也未调用 `team_message`，Host 会把最终纯文本答案作为该 direct Message 的回复提交。中继状态仅存于进程内，不替代 persona 或通知中的回复通道指令；目标混杂或本回合已写入 Team 时跳过。
-- Host 中继只处理 Human 发起的 direct Message。Member 发起的 mention 交给模型处理，避免回复在两个 Member 之间来回弹跳。
-
 ## 哪些操作会唤醒 Member，以及 Member 卡住时怎么选
 
 | 原因 | 触发来源 |
@@ -65,7 +62,7 @@ Member 状态上的 `diagnostic` 仅由运行时派生（不落盘），Host 重
 
 ## Attention 与 Inbox 权威
 
-- Thread Attention 是私有 Member × Thread 状态；Host 是唯一 Inbox 权威。Task Thread 的 Attention 只保留给其 accountable；采用新版本、转交与 Claim 变更会清理非负责人行。`inbox` 对完整未读队列排序并保留全量计数，但仅对返回行物化预览；`threadObservations` 返回有界观察历史与完整当前关注者集合。
+- Thread Attention 是私有 Member × Thread 状态；Host 是唯一 Inbox 权威。Task Thread 的 Attention 只保留给其 accountable，且不受用户控制：Task Thread 拒绝 follow/unfollow；采用新版本、转交与 Claim 变更会清理非负责人行。`inbox` 对完整未读队列排序并保留全量计数，但仅对返回行物化预览；`threadObservations` 返回有界观察历史与完整当前关注者集合。
 
 ## Session 策略与上下文压力
 

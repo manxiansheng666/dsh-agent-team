@@ -110,7 +110,7 @@ export function TeamProjectPanel({ surface, workspaceId, projectRef, threadRef, 
 
   const {
     projection, task, thread, workerStates,
-    currentFacts, readFacts, olderFacts, taskCards, followerObservation, historyHasMore, loading, error, pending, pendingAction, autoReadExhausted,
+    currentFacts, readFacts, olderFacts, taskCards, followerObservation, invalidateFollowerReads, historyHasMore, loading, error, pending, pendingAction, autoReadExhausted,
     replyTarget, replyTo, pendingFiles, draftKey, flashedMessage, timelineRef,
     readCurrent, loadOlder, retryAutoRead, onTimelineScroll, setReplyTarget, setPendingFiles, sendReply, commit,
   } = controller
@@ -260,7 +260,7 @@ export function TeamProjectPanel({ surface, workspaceId, projectRef, threadRef, 
   // current observation and recovers from a failed write exactly like the other face. The
   // follower set the Host projects is every Member's Attention, so the control is told which
   // id is the Human's — another Member's follow must not read as the Human's own.
-  const follow = useThreadFollow(changeAttention, threadObservations, { workspaceId, threadRef }, undefined, humanMemberId)
+  const follow = useThreadFollow(changeAttention, threadObservations, { workspaceId, threadRef }, followerObservation, humanMemberId, invalidateFollowerReads)
 
   // The panel's only Task action; the promotion walks the reader into the Task's own Thread.
   const convertToTask = async (): Promise<void> => {
@@ -290,7 +290,7 @@ export function TeamProjectPanel({ surface, workspaceId, projectRef, threadRef, 
       {/* The same control the Thread page's band carries, in the head's own room: the visible verb is the
           short one and the accessible name keeps the full phrase — and, while the write runs, the long
           pending phrase, so the panel announces progress the shortened visible word cannot. */}
-      {thread !== undefined && <Tooltip label={follow.following === true ? t('unfollowHint') : t('followHint')} side="bottom" delayMs={500} portal maxWidth={260}>
+      {thread !== undefined && task === undefined && <Tooltip label={follow.following === true ? t('unfollowHint') : t('followHint')} side="bottom" delayMs={500} portal maxWidth={260}>
         <Button size="sm" variant="outline" className={follow.following === true ? css.toggleOn : undefined}
           disabled={follow.pending} aria-pressed={follow.following === true}
           aria-label={follow.pending ? t('followPending') : follow.following === true ? t('unfollowThread') : t('followThread')}
