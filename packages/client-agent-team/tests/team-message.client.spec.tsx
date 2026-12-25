@@ -160,7 +160,7 @@ describe('TeamMessage structured mention rendering', () => {
     expect(hasClassToken(chips[0]!.closest('div')!, 'messageText')).toBe(true)
   })
 
-  it('lists structured notify targets and only non-duplicate replies in the metadata row', () => {
+  it('lists structured notify targets in the metadata row without a quoted-author reference', () => {
     const { container } = render(
       <TeamMessage
         senderName="Builder"
@@ -179,8 +179,9 @@ describe('TeamMessage structured mention rendering', () => {
     expect(meta).not.toBeNull()
     expect(meta!.querySelector('[data-message-meta-notify]')!.textContent).toContain('@lead')
     expect(meta!.querySelector('[data-message-meta-notify]')!.textContent).toContain('@human')
-    expect(meta!.querySelector('[data-message-meta-reply]')!.textContent).toContain('@reviewer')
+    expect(meta!.querySelector('[data-message-meta-reply]')).toBeNull()
     expect(meta!.querySelector('[data-message-meta-refs]')).toBeNull()
+    expect(meta!.textContent).not.toContain('@reviewer')
   })
 
   it('renders resolved thread refs as titled chips in rich Markdown bodies', () => {
@@ -650,9 +651,7 @@ describe('TeamMessage quote line and card actions', () => {
     expect(quote.tagName).toBe('SPAN')
   })
 
-  it('does not repeat a quoted author already in the structured notify set', () => {
-    // The Host lists the quoted author among this Message's recipients, so a
-    // separate Reply entry would only duplicate the same delivery.
+  it('shows a quote only above the body and never as a metadata-row reference', () => {
     const mentions = [{ name: 'reviewer', also: [] }]
     const { container, rerender } = render(
       <TeamMessage senderName="Iris" memberId={'member:iris' as AgentTeamMemberId} human body="引用这条"
@@ -663,15 +662,14 @@ describe('TeamMessage quote line and card actions', () => {
     expect(meta?.textContent).toContain('@reviewer')
     expect(meta?.querySelector('[data-message-meta-notify]')?.textContent).toContain('@reviewer')
     expect(meta?.querySelector('[data-message-meta-reply]')).toBeNull()
-    expect(meta?.querySelector('[data-message-meta-notify]')?.textContent).not.toContain('通知')
 
-    // A quote that no longer resolves keeps the structured notify row.
+    // A quote alone is context above the body, not a metadata-row item.
     rerender(
-      <TeamMessage senderName="Iris" memberId={'member:iris' as AgentTeamMemberId} human body="引用这条" mentionNames={mentions} t={t} />,
+      <TeamMessage senderName="Iris" memberId={'member:iris' as AgentTeamMemberId} human body="引用这条"
+        replyTo={{ senderName: '@reviewer', excerpt: '离线期间的批量更新 一', messageRef: 'message:parent' as never }} t={t} />,
     )
-    const alone = container.querySelector('[data-message-meta]')
-    expect(alone?.textContent).toContain('@reviewer')
-    expect(alone?.querySelector('[data-message-meta-reply]')).toBeNull()
+    expect(container.querySelector('[data-quote-line]')!.textContent).toContain('@reviewer')
+    expect(container.querySelector('[data-message-meta]')).toBeNull()
   })
 
   it('offers copy and quote on the card, and marks the current target', () => {

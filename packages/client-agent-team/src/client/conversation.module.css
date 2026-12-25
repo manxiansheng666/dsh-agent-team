@@ -793,7 +793,7 @@
   padding: 0 4px;
 }
 
-/* Stable message metadata: every structured notify target, reply reference, and branded body ref. */
+/* Stable message metadata: every structured notify target only. */
 .messageMeta {
   align-items: center;
   color: var(--dsw-alias-label-secondary);
@@ -810,9 +810,6 @@
   flex-wrap: wrap;
   gap: 4px;
   max-width: 100%;
-}
-.messageMetaLabel {
-  color: var(--dsw-alias-label-tertiary);
 }
 .messageMetaValue {
   align-items: center;

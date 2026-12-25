@@ -144,10 +144,6 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
   // The marker follows the structured notify set, not prose `@` text.
   const mentionedInBody = useMemo(() => mentionsHuman(mentionNames, readerName), [mentionNames, readerName])
   const notifyNames = useMemo(() => [...new Set((mentionNames ?? []).map(mentionNameOf))], [mentionNames])
-  const quoteAuthor = replyTo === undefined ? undefined : replyTo.senderName.replace(/^@/, '')
-  const replyInNotify = quoteAuthor !== undefined
-    && notifyNames.some(name => name.replace(/^@/, '') === quoteAuthor)
-  const showReply = replyTo !== undefined && !replyInNotify
   const displayBody = plan.displayBody
   const { attachmentMenu, setAttachmentMenu, attachmentStatus, openAttachmentNow, revealAttachment, openAttachmentWith, openAttachmentMenu } = useAttachmentActions(openAttachment, t)
   const fileMentions = useMemo<MarkdownFileMentions | undefined>(() => {
@@ -262,22 +258,13 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
           </div>
         )}
         {chatStyle ? <div className={css.chatBubble} data-chat-bubble="">{messageContent}</div> : messageContent}
-        {(notifyNames.length > 0 || showReply) && (
+        {notifyNames.length > 0 && (
           <div className={css.messageMeta} data-message-meta="">
-            {notifyNames.length > 0 && (
-              <span className={css.messageMetaItem} data-message-meta-notify="">
-                {showReply && <span className={css.messageMetaLabel}>{t?.('messageNotifyLabel') ?? 'Notify'}</span>}
-                <span className={css.messageMetaValue}>
-                  {notifyNames.map(name => <span key={name} className={css.messageMetaTarget} data-notify-target="">@{name.replace(/^@/, '')}</span>)}
-                </span>
+            <span className={css.messageMetaItem} data-message-meta-notify="">
+              <span className={css.messageMetaValue}>
+                {notifyNames.map(name => <span key={name} className={css.messageMetaTarget} data-notify-target="">@{name.replace(/^@/, '')}</span>)}
               </span>
-            )}
-            {replyTo !== undefined && showReply && (
-              <span className={css.messageMetaItem} data-message-meta-reply="">
-                <span className={css.messageMetaLabel}>{t?.('messageReplyLabel') ?? 'Reply'}</span>
-                <span className={css.messageMetaValue} title={replyTo.messageRef}><span className={css.messageMetaTarget}>{replyTo.senderName}</span></span>
-              </span>
-            )}
+            </span>
           </div>
         )}
         {attachments !== undefined && attachments.length > 0 && <TeamAttachmentStrip

@@ -26,7 +26,7 @@
 ## Mention 与 Task ref 强调
 
 - `message-mentions.ts` 仅对结构化的 `mentions`（`notify`）集合渲染芯片；正文 `@` 保持字面。正文内联芯片只匹配正文里已经写出的名字。
-- 每条 Message 以稳定元信息行显示：**通知**列出全部结构化 notify 目标（包括当前读者），并沿用 mention 的蓝色高亮；只剩通知项时省略「通知」标签。**引用**只在被引用作者尚未出现在通知集合中时显示。正文 branded ref 保持内联链接，不在元信息行重复。
+- 有结构化 notify 目标的 Message 会显示稳定的元信息行，仅列出全部 notify 目标（包括当前读者），并沿用 mention 的蓝色高亮。引用关系仍由正文上方的引用行展示，不在元信息行重复；正文 branded ref 也保持内联，不在元信息行重复。
 - 所有 mention 芯片样式统一，自我通知强调落在行级（`data-mentions-me` + 操作卡提示）。
 - `refs.ts` 原位解析已知品牌引用（`task:*` → `Task #N`、`thread:*` → `讨论 · …` 上限 40 字、`project:*` → `项目 · …`/`Project · …`、`member:*` → `成员 · @…`/`Member · @…` 且不触发通知）。代码块/行内代码保持字面，未解析保持纯文本；`project:*`/`member:*` 基于已加载花名册解析，不额外请求 Host。
 

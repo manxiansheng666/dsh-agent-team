@@ -26,7 +26,7 @@ Start with each component's source, CSS module, and client specs (`packages/clie
 ## Mentions and Task refs
 
 - `message-mentions.ts` renders chips only for the structured `mentions` (notify) set; body `@` text stays literal. Inline chips match only names already present in the body.
-- Every Message renders a stable metadata row: **Notify** lists every structured notify target (including the reader) with the mention highlight; its label is omitted when Notify is the only item. **Reply** appears only when the quoted author is not already in Notify. Branded body refs stay inline and are not repeated in the row.
+- A Message with structured notify targets renders a stable metadata row listing only those targets (including the reader) with the mention highlight. Quote context stays above the body and is never repeated in the row; branded body refs also stay inline.
 - All mention chips share one style; self-notification emphasis lives on the row (`data-mentions-me` + action card notice).
 - `refs.ts` resolves known branded refs in place (`task:*` → `Task #N`, `thread:*` → `讨论 · …` capped at 40 chars, `project:*` → `项目 · …` / `Project · …`, `member:*` → `成员 · @…` / `Member · @…` without notifying). Code blocks/spans stay literal; unresolved refs stay plain text; `project:*`/`member:*` resolve from loaded rosters without extra Host calls.
 
