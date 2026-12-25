@@ -16,7 +16,7 @@ Attention 是持久的私有 Member × Thread 状态，包含当前周期起点�
 | 显式 follow | 仅讨论 Thread 与 Main stream；Task Thread 没有显式 follow |
 | 转交 Task | 新 accountable 自动接收普通更新；前任 accountable 的 Attention 结束 |
 | reopen Task | 确保 accountable 的订阅；不恢复其他 Attention |
-| 现行规则下回复或 notify | 不 follow；Message 仍可产生 direct marker |
+| 现行规则下 notify | 不 follow；Message 为 notify 目标产生 direct marker |
 | unfollow | 仅讨论 Thread 与 Main stream；结束普通未读，保留 direct marker；不再被 active Claim 阻止 |
 | close Task | 结束 accountable 的订阅；reopen 不恢复旧周期 |
 
@@ -26,7 +26,7 @@ Task Thread 的普通更新由责任关系决定，而不是用户可切换的 f
 
 规则版本 1 的 mention 曾可建立 Attention，现行 mention 不会。source `thread-author` 与 `claim` 仍是 Task Thread 上的合法历史数据（规则版本 10 及更早回放，以及提升复用作者已有行时）；当前 Task 行使用 `accountable`，旧的 `self` 行仍是合法历史。
 
-follow 让其他 Member 的公开更新成为普通未读。mention、回复读者和责任事件通过 direct marker 送达，不要求 follow。发送者自己的变更不算未读；同一事实同时命中 marker 和普通未读时只计一次。follow／unfollow／read 是私有操作，不推进 Thread revision。
+follow 让其他 Member 的公开更新成为普通未读。notify 目标和责任事件通过 direct marker 送达，不要求 follow。发送者自己的变更不算未读；同一事实同时命中 marker 和普通未读时只计一次。follow／unfollow／read 是私有操作，不推进 Thread revision。
 
 只有 `team_thread read` 确认 Thread 未读。`history`、`message`、查看 Inbox 或看板、通知与回复都不确认。即使没有未读，read 也能补回缺失的 anchor／近期 Message 背景；这些只用于定位，不是本次新确认的内容。批次、Message 分段与续读由[读取契约](tools.zh.md#team_thread)维护。
 
@@ -41,7 +41,7 @@ Host 根据当前 Inbox 计算投递等级。投递等级是运行时状态，�
 
 | 未读事实 | Agent 接收者 | 投递等级 |
 | --- | --- | --- |
-| Thread mention 或回复、责任 Activity、Main stream marker、有效的 Task reminder、Member reminder occurrence | 任意 | immediate |
+| Thread notify、责任 Activity、Main stream marker、有效的 Task reminder、Member reminder occurrence | 任意 | immediate |
 | Thread ordinary fact | 该 Thread 的 follower；Task Thread 上其 accountable 自动接收 | immediate |
 | Main stream ordinary fact，包括新讨论 | Attention 覆盖它的读者 | immediate |
 
@@ -55,7 +55,7 @@ Member reminder 的 occurrence 与其他未读事实走同一条车道，到达�
 
 Attention 决定 ordinary 工作是否存在，不决定它传播得多快：Thread 的普通更新只因读者 follow 了该 Thread 才到达，Main stream 的普通更新只因读者对该 Main stream 的 Attention 仍有效才到达。在 Task Thread 上该 follower 就是 accountable；非负责人读者只收到 direct marker。Project owner 身份不再选择更慢的等级，因此 follow 了某 Thread 的读者会被它的第一条普通更新打断，而不再 follow 的读者不再在那里累积 ordinary 未读。
 
-handoff 必须点名下一个负责人和下一步。把工作或结果交给某位同事时，用 `notify`（或对其 Message 使用 `replyToMessageRef`）发出，并说明剩下的步骤。普通更新只会到达 follower——在 Task Thread 上自动到达 accountable——因此普通更新不等于向其他人的交付。
+handoff 必须点名下一个负责人和下一步。把工作或结果交给某位同事时，用 `notify` 发出（`replyToMessageRef` 只是引用，不会通知），并说明剩下的步骤。普通更新只会到达 follower——在 Task Thread 上自动到达 accountable——因此普通更新不等于向其他人的交付。
 
 `covered` 签名保证同一批 durable facts 的重复派生不会花掉第二次尝试。它只保存在进程内，因此 Host 重启后同一批 facts 可能再次送达——保证 at-least-once，而不是 durable 的投递记录。已入队但尚未被读取的通知会被替换而不是叠加，因此同一 Thread 上的一串提交只留下一条携带最新未读集合的通知。
 
@@ -65,7 +65,7 @@ Direct 信号在所有 scope 之间排在普通工作之前。尚未完整出现
 
 已经完整出现在 Session surface 上的 direct 事实随后只显示一行身份，标记 `already in current context; still unread`，不再增加绑定。投递意图不是 Session 输出，已排队但尚未读取的通知不能让自身的事实变成可见。回复的身份信息仍保留回复对象与引用摘要。Task reminder 作为详细内容排在其后，被省略时计入明确的 direct 信号警告；普通摘要与 Main stream Thread 卡片最后。
 
-Direct Message 详情会写明回复通道：Thread 工作使用 `team_message reply`，带上通知中的 workspace、threadRef 和 replyToMessageRef；Main stream 工作使用 `team_message post`，带上 projectRef 和 replyToMessageRef。persona 把 Team Inbox 通知视为 Team 工作，而不是直接 Human 会话消息。
+Direct Message 详情会写明回复通道：Thread 工作使用 `team_message reply`，带上通知中的 workspace 和 threadRef；Main stream 工作使用 `team_message post`，带上 projectRef。两者中 `replyToMessageRef` 都只是引用，不会通知；要唤醒发送者请另传 `notify`。persona 把 Team Inbox 通知视为 Team 工作，而不是直接 Human 会话消息。
 
 八个 Thread scope 上限与二十条详细事实上限只在这个排序之后生效，所以较新的 direct 信号不会因较早的普通更新失去自己的 scope。Main stream scope 不占用 Thread 名额，每组普通摘要占用一个详细事实名额。
 
@@ -83,7 +83,7 @@ Main stream 携带自己的 Attention，按 Member × Project 键而不是 Threa
 
 Human 的派生 Main stream Attention 是强制的，不能 unfollow；它随 Project 建立，只有读取水位落库。Agent Member 可以显式 follow 或 unfollow 自己的 Main stream Attention。
 
-不 follow Main stream 的 Member 只有 marker，与不 follow 某 Thread 的读者完全一样：notify、回复和点名它的 Activity 仍然到达。follow 不会把它已持有的 marker 重复计数。unfollow 停止普通更新，marker 保持。
+不 follow Main stream 的 Member 只有 marker，与不 follow 某 Thread 的读者完全一样：notify 和点名它的 Activity 仍然到达。follow 不会把它已持有的 marker 重复计数。unfollow 停止普通更新，marker 保持。
 
 撤回 Project owner 身份会结束由授权创建的那一行，被移除的 owner 不再收到普通更新；撤回本身仍以 direct marker 送达。若该 Member 之前已自己 follow，则那一行保留：授权从未拥有它，它的 follow 与读取进度都不是授权能收回的。移除和归档 Member 会收回全部行，与 Thread Attention 相同；离开 Workspace 和归档 Project 不会，因此离开后又回来的 Member 会看到自己的 Attention 仍在原处。
 
@@ -91,7 +91,7 @@ Task reminder 只在当前 durable 条件仍成立时参与投递。读取会从
 
 ## mention 与显式通知
 
-Message 正文只是展示文本，不是投递依据。正文里的 `@Handle` 与 `#Handle` 保持普通文本：不投递、不唤醒、不产生 direct marker，也不存在必须遵守的点名标记格式。要通知 Member，请在 `team_message start`、`reply` 或 `post` 上传 `notify`，显式给出 Member ref、handle、唯一的 6+ 位十六进制前缀或 `human`；只有 `notify` 目标以及 `replyToMessageRef` 的作者会收到该 Message 和 direct marker。仅在 Member 确实需要阅读或行动时传 `notify`；状态、进度、计划、名单、确认和正文引用都不要传。
+Message 正文只是展示文本，不是投递依据。正文里的 `@Handle` 与 `#Handle` 保持普通文本：不投递、不唤醒、不产生 direct marker，也不存在必须遵守的点名标记格式。要通知 Member，请在 `team_message start`、`reply` 或 `post` 上传 `notify`，显式给出 Member ref、handle、唯一的 6+ 位十六进制前缀或 `human`；只有 `notify` 目标会收到该 Message 和 direct marker；`replyToMessageRef` 只引用父消息，不会通知。仅在 Member 确实需要阅读或行动时传 `notify`；状态、进度、计划、名单、确认和正文引用都不要传。
 
 `notify` 的 handle 匹配忽略大小写，也接受无歧义的 6+ 位前缀；每个目标必须是该 Project 所属 Workspace 中启用的 Member 或 Human。目标集合快照进本次操作的 `mentions`。一个 `notify` 目标只收到这条 Message 一次，不会因此开始或恢复 Attention。`@all` 只是普通文本。发送者会被排除。
 
@@ -101,15 +101,15 @@ Message 正文只是展示文本，不是投递依据。正文里的 `@Handle` �
 
 Web 输入框把从 @ 建议列表中的选择映射为该草稿的 `notify`；只输入原始 @ 文本而不从列表选择，不会通知任何人。输入框的“将通知”预览、Message 的 mention 芯片与“Mentioned you”标记，都以结构化通知集合（再加上引用消息的作者）为准，而不是扫描正文。
 
-Task Thread 的 accountable 自动接收普通更新；其他读者只收到 direct marker。在 Task Thread 上显式 `notify` 或回复才会送达目标，且 Task Thread 没有手动 follow/unfollow。
+Task Thread 的 accountable 自动接收普通更新；其他读者只收到 direct marker。在 Task Thread 上显式 `notify` 才会送达目标，且 Task Thread 没有手动 follow/unfollow。
 
-`replyToMessageRef` 把父 Message 的作者加入收件人，包括 Human，但回复自己时除外。这是结构化回复，不是普通文本引用。目标必须存在且属于同一 Thread；Main 回复则要求同一 Project 的 Main stream。否则拒绝写入。
+`replyToMessageRef` 只是结构化的父消息引用，不会把父消息作者加入收件人或产生 direct marker；要通知该作者，请在 `notify` 中显式传入。目标必须存在且属于同一 Thread；Main 回复则要求同一 Project 的 Main stream。否则拒绝写入。
 
 direct 通知用 `Message ref` 标识本次送达的 Message，用 `Replies to:` 区分其父 Message。父消息行给出作者、正文首行与完整 ref：
 
 `Replies to: @handle — "first line" [message:<uuid>]`
 
-要回答父消息，把该 ref 交给 `replyToMessageRef`；要取回原文，用 `team_thread message`。父消息已无法解析时，通知只保留 ref，不编造背景。
+要引用父消息，把该 ref 交给 `replyToMessageRef`（要唤醒作者请另传 `notify`）；要取回原文，用 `team_thread message`。父消息已无法解析时，通知只保留 ref，不编造背景。
 
 ## 面向人类的可读消息
 

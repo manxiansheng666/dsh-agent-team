@@ -47,7 +47,7 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'project_owner_required',
-    sentence: ({ projectRef }: RecoveryContext) => `Only a Project owner starts or promotes a Thread, and only a Project owner or that Task's own accountable accepts one — use team_message post to speak in ${projectRef === undefined ? 'the Project' : projectRef}'s Main stream, and mention an owner when the work needs one.`,
+    sentence: ({ projectRef }: RecoveryContext) => `Only a Project owner starts or promotes a Thread, and only a Project owner or that Task's own accountable accepts one — use team_message post to speak in ${projectRef === undefined ? 'the Project' : projectRef}'s Main stream, and notify an owner when the work needs one.`,
   },
   {
     kind: 'accountable_owner_required',
@@ -55,7 +55,7 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'accountable_follow_required',
-    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable follows its Thread${taskRef === undefined ? '' : ` (${taskRef})`} — ask the accountable to mention or reply to you in the Thread when your attention is needed.`,
+    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable follows its Thread${taskRef === undefined ? '' : ` (${taskRef})`} — ask the accountable to notify you in the Thread when your attention is needed.`,
   },
   {
     kind: 'self_acceptance_forbidden',

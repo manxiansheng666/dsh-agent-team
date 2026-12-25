@@ -293,7 +293,7 @@ function threadMessageDetail(item: InboxThreadUnread['item'], fact: Extract<Thre
   lookup: InboxNoticeLookup, onSurface: boolean): string {
   const sender = lookup.printableSender(fact.message.sender)
   const repliesTo = lookup.repliesToLine(fact.message, item.workspaceId)
-  const reply = `Reply after reading: team_message reply with workspace ${item.workspaceId}, threadRef ${item.thread.threadRef}, and replyToMessageRef ${fact.message.messageRef} (baseRevision from the read).`
+  const reply = `Reply after reading: team_message reply with workspace ${item.workspaceId}, threadRef ${item.thread.threadRef}, and notify the sender if they must act (replyToMessageRef ${fact.message.messageRef} only quotes; baseRevision from the read).`
   if (onSurface) {
     return ['Direct Team mention — already in current context; still unread', `From: ${sender}`, `Project: ${item.projectRef}`,
       ...(item.task === undefined ? [] : [`Task: ${item.task.taskRef}`]), `Thread: ${item.thread.threadRef}`,
@@ -416,7 +416,7 @@ function mainNotificationDetail(entry: AgentTeamMainTimelineEntry, project: Agen
   const repliesTo = entry.replyTo === undefined
     ? (message.replyToMessageRef === undefined ? undefined : `Replies to: ${message.replyToMessageRef}`)
     : `Replies to: @${entry.replyTo.sender} — "${entry.replyTo.excerpt}" [${message.replyToMessageRef}]`
-  const reply = `Reply after reading: team_message post with workspace ${project.workspaceId}, projectRef ${project.projectRef}, and replyToMessageRef ${message.messageRef}.`
+  const reply = `Reply after reading: team_message post with workspace ${project.workspaceId}, projectRef ${project.projectRef}, and notify the sender if they must act (replyToMessageRef ${message.messageRef} only quotes).`
   if (onSurface) {
     return ['Direct Main stream mention — already in current context; still unread', `From: ${lookup.printableSender(message.sender)}`,
       `Project: ${project.projectRef}`, `Message ref: ${message.messageRef}`,

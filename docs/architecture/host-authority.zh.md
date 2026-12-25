@@ -18,7 +18,7 @@
 
 - 可选的 `mainMarkers`、`mainAttention`（Member × Project，不进入 Thread 索引）及 Attention `source` 仅在变化时写入，确保历史段字节一致重放；缺失旧 `source` 在加载时推导后再做严格校验。
 - 所有未读事实（mention、关联回复、已关注 Thread/Main 的普通更新）走同一立即唤醒路径；进程内 `covered` 签名避免重复投递，排队中的未读通知采用替换而非堆叠。
-- `replyToMessageRef` 在提交前校验同 Thread/Main 存在性，将父消息作者加入直接接收者，并在读取时实时派生引用预览 `replyTo`（不重复落盘）。
+- `replyToMessageRef` 在提交前校验同 Thread/Main 存在性，只作为引用链接（不加入直接接收者），并在读取时实时派生引用预览 `replyTo`（不重复落盘）。
 
 ## Lifecycle 与通知
 

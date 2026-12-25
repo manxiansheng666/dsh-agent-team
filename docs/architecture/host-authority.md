@@ -17,8 +17,8 @@ Team is one collaboration domain per DSH home. Its append-only SQLite ledger (`l
 ### Inbox deltas and reply references
 
 - Optional `mainMarkers`, `mainAttention` (Member × Project, outside Thread indexes), and Attention `source` fields omit unchanged storage bytes so older segments replay byte-identically; missing legacy `source` values are derived on load before strict validation.
-- Every unread fact (mention, linked reply, ordinary followed Thread/Main update) interrupts immediately via the same wake path; process-local `covered` signatures suppress redundant delivery attempts, and queued unread notices replace rather than stack.
-- `replyToMessageRef` is validated against the same Thread/Main stream before commit, adds the parent's author as a direct recipient, and derives the quoted `replyTo` snippet at read time (never duplicated in storage).
+- Every unread fact (explicit notify, ordinary followed Thread/Main update) interrupts immediately via the same wake path; process-local `covered` signatures suppress redundant delivery attempts, and queued unread notices replace rather than stack.
+- `replyToMessageRef` is validated against the same Thread/Main stream before commit, is kept as a quote link only (it adds no direct recipient), and derives the quoted `replyTo` snippet at read time (never duplicated in storage).
 
 ## Lifecycle and notifications
 

@@ -37,14 +37,14 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 - Actions: `status`, `follow`, `unfollow` for one scope (`threadRef`/`taskRef` or `projectRef`, never both) + `workspace`. `follow`/`unfollow` apply only to discussion Threads and the Main stream; Task Threads have no such control.
 - Pure Attention control (never renders facts, acknowledges unread, or supplies a write token); names what established Attention (`thread-author`, `claim`, `accountable`, `project-owner`, `mention`, `self`).
 - A Task Thread's updates reach its accountable automatically; starting or claiming it never follows, and transfer moves the subscription.
-- Unfollowing a discussion Thread or Main stream stops ordinary updates only (never an explicit `notify`, replies, or responsibility events), is never blocked by an active Claim, and releases none ([`attention-and-messaging.md`](attention-and-messaging.md)).
+- Unfollowing a discussion Thread or Main stream stops ordinary updates only (never an explicit `notify` or responsibility events), is never blocked by an active Claim, and releases none ([`attention-and-messaging.md`](attention-and-messaging.md)).
 
 ## `team_message`
 
-- Actions: `post` (Main stream; requires complete unread Main context or `read`, no write token), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start optionally takes `accountable` and `sourceThreadRefs`; retired `asTask` is rejected), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` validated against same Thread and notifies parent author).
+- Actions: `post` (Main stream; requires complete unread Main context or `read`, no write token), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start optionally takes `accountable` and `sourceThreadRefs`; retired `asTask` is rejected), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` validated against same Thread and only quotes the parent, never notifies its author).
 - All three actions take optional `notify`: explicit Member refs/handles/`human` to deliver and wake; omit it for plans, status, or acknowledgments.
 - A discussion start follows its author; a Task Thread's accountable receives its updates automatically. Claiming never follows.
-- Handoffs name the next owner and step with `notify` (or `replyToMessageRef` on their Message); ordinary updates reach only followers (on a Task Thread, its accountable).
+- Handoffs name the next owner and step with `notify`; `replyToMessageRef` only quotes and does not notify. Ordinary updates reach only followers (on a Task Thread, its accountable).
 - Body `@Handle` and `#Handle` text is display-only and never delivers, wakes, or creates a direct marker; no naming markup is required. `notify` is snapshotted into the operation's `mentions`; a target gets one direct marker and never starts following.
 - Agent `attachments` require a file-read/shell capability (`read`/`read_image`/`bash`/`pwsh`, else `attachment_read_required`) and lexical + `realpath` confinement inside the Agent's cwd; validated and cached atomically.
 - Typed rejections (`unread_required`, `stale_revision`, `main_unread_required`) begin `Not committed` without acknowledging unread; complete Message/Activity facts + recognized Thread token enable reconsideration, partial/unknown route to `read` ([`boundaries.md`](boundaries.md#mutation-fences)). All recovery sentences come strictly from `packages/agent-team/src/recovery-hints.ts` (enforced by test).

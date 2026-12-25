@@ -3354,14 +3354,9 @@ export class AgentTeamLedger {
       if (body === '') throw new Error('message body must not be empty')
       const project = this.requireProject(request.workspaceId, projectRef)
       const parent = this.requireReplyParent(request, thread.threadRef)
-      // Answering a Member delivers to them the way a mention does: a reply the
-      // recipient never learns about is not a reply. Before version 2 the Human
-      // is skipped — they read the Thread directly — as is the author's own
-      // Message.
-      const answered = parent === undefined || parent.sender === actor.memberId || (!v2 && parent.sender === AGENT_TEAM_HUMAN_MEMBER_ID)
-        ? []
-        : [parent.sender]
-      const recipients = this.deliveryRecipientsFor(actor.memberId, projectRef, body, request.notify, answered)
+      // A reply link quotes the parent for context; it never delivers or wakes.
+      // Only explicit notify targets receive a direct marker.
+      const recipients = this.deliveryRecipientsFor(actor.memberId, projectRef, body, request.notify)
       const existing = this.state.byRequest.get(request.requestId)
       if (existing !== undefined) {
         this.assertSameReply(existing, request, recipients)
@@ -3410,8 +3405,7 @@ export class AgentTeamLedger {
       const body = request.body.trim()
       if (body === '') throw new Error('message body must not be empty')
       const parent = this.requireMainReplyParent(request.replyToMessageRef, project.projectRef)
-      const answered = parent === undefined || parent.sender === actor.memberId ? [] : [parent.sender]
-      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, request.notify, answered)
+      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, request.notify)
       const existing = this.state.byRequest.get(request.requestId)
       if (existing !== undefined) {
         this.assertSameMainMessage(existing, request, recipients)
@@ -3524,7 +3518,7 @@ export class AgentTeamLedger {
       const project = this.requireActiveProject(request.workspaceId, request.projectRef)
       const body = request.body.trim()
       if (body === '') throw new Error('message body must not be empty')
-      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, request.notify, [])
+      const recipients = this.deliveryRecipientsFor(actor.memberId, project.projectRef, body, request.notify)
       const existing = this.state.byRequest.get(request.requestId)
       if (existing !== undefined) {
         this.assertSameThreadStart(existing, request, recipients)
@@ -6304,8 +6298,7 @@ export class AgentTeamLedger {
         || message.sender !== actorMemberId() || message.sequence !== operation.sequence || message.occurredAt !== operation.occurredAt
         || (actor !== undefined && !this.canWriteProjectFrom(projection, project.projectRef, actor.memberId))) throw new Error('invalid Main stream Message')
       const parentSource = message.replyToMessageRef === undefined ? undefined : projection.mainSourceByRef.get(message.replyToMessageRef)
-      if (message.replyToMessageRef !== undefined && (parentSource?.kind !== 'message' || parentSource.message.projectRef !== project.projectRef
-        || (parentSource.message.sender !== message.sender && !mentions.includes(parentSource.message.sender)))) throw new Error('invalid Main stream reply target')
+      if (message.replyToMessageRef !== undefined && (parentSource?.kind !== 'message' || parentSource.message.projectRef !== project.projectRef)) throw new Error('invalid Main stream reply target')
       this.addRef(refs, message.messageRef)
       this.validateMentions(mentions, message, projection)
       if (!isDeepStrictEqual(operation.data.inbox, this.mainMessageInboxDelta(message, mentions))) throw new Error('invalid Main stream inbox projection')
@@ -7269,8 +7262,7 @@ export class AgentTeamLedger {
     }
     if (v2 && message.replyToMessageRef !== undefined) {
       const parent = projection.messagesByRef.get(message.replyToMessageRef)
-      if (parent === undefined || parent.threadRef !== message.threadRef
-        || (parent.sender !== message.sender && !mentions.includes(parent.sender))) throw new Error('invalid Message reply target')
+      if (parent === undefined || parent.threadRef !== message.threadRef) throw new Error('invalid Message reply target')
     }
     const started = v2 ? []
       : operation.kind === 'team/message-sent'
@@ -10151,26 +10143,26 @@ export class AgentTeamLedger {
   /**
    * The recipient set one write delivers to. A caller that supplies `notify`
    * (the tool and Web client always do, even when empty) takes exactly those
-   * targets plus `answered`, the parent Message's author; body `@Handle` text
-   * is display-only. Omitting `notify` is the pre-notify compatibility path and
-   * keeps the historical body scan; rules version 1 always uses that path.
+   * targets; body `@Handle` text is display-only, and a `replyToMessageRef`
+   * quote never adds its parent author. Omitting `notify` is the pre-notify
+   * compatibility path and keeps the historical body scan; rules version 1
+   * always uses that path.
    */
   private deliveryRecipientsFor(
     sender: AgentTeamMemberId,
     projectRef: AgentTeamProjectRef,
     body: string,
     notify: readonly AgentTeamMemberId[] | undefined,
-    answered: readonly AgentTeamMemberId[],
   ): readonly AgentTeamMemberId[] {
     if (this.state.rulesVersion < 2 || notify === undefined) {
       const candidates = this.mentionCandidatesFor(projectRef)
       const resolution = resolveBodyMentions(body, candidates, sender)
       const authored = resolution.all ? this.allRecipientsFor(projectRef) : resolution.memberIds
-      const merged = new Set([...answered, ...authored])
+      const merged = new Set(authored)
       merged.delete(sender)
       return Object.freeze([...merged].sort())
     }
-    const merged = new Set([...answered, ...(notify ?? [])])
+    const merged = new Set(notify ?? [])
     merged.delete(sender)
     return Object.freeze([...merged].sort())
   }

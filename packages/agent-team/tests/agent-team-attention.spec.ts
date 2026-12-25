@@ -621,7 +621,7 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     expect(ledgerAtBoot(test).inbox(actor, { workspaceId: alpha })).toMatchObject({ totalUnreadCount: 1, totalDirectCount: 1 })
   })
 
-  it('records the Message a reply answers and delivers to that Message author', async () => {
+  it('records the Message a reply answers without notifying that author', async () => {
     const test = await harness()
     const project = await test.ctx.agentTeam.createProject({ requestId: requestId('project'), workspaceId: alpha, name: 'engineering', description: 'Engineering work' })
     const ledger = ledgerAtBoot(test)
@@ -647,10 +647,11 @@ describe('AgentTeam durable Thread Attention ledger', () => {
       replyToMessageRef: builderReply.message.messageRef, actor: reviewerActor })).value)
     expect(reviewerReply.message.replyToMessageRef).toBe(builderReply.message.messageRef)
 
-    // Answering a Member reaches them without a hand-written `@handle`.
+    // A reply link is context only; the parent author is not notified unless
+    // they are passed explicitly in `notify`.
     const after = replayed.inbox(builderActor, { workspaceId: alpha })
-    expect(after.totalUnreadCount).toBe(before.totalUnreadCount + 1)
-    expect(after.totalDirectCount).toBe(before.totalDirectCount + 1)
+    expect(after.totalUnreadCount).toBe(before.totalUnreadCount)
+    expect(after.totalDirectCount).toBe(before.totalDirectCount)
 
     // The quote block's context is resolved from the ledger, so a parent far
     // outside the reader's loaded window still resolves; unknown refs are

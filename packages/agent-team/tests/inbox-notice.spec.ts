@@ -59,7 +59,7 @@ describe('Inbox notice output', () => {
         'Project: project:pack',
         'Message ref: message:2',
         'Message: @builder review now',
-        'Reply after reading: team_message post with workspace workspace-1, projectRef project:pack, and replyToMessageRef message:2.',
+        'Reply after reading: team_message post with workspace workspace-1, projectRef project:pack, and notify the sender if they must act (replyToMessageRef message:2 only quotes).',
       ].join('\n'),
       'Team reminder, private to you',
       [

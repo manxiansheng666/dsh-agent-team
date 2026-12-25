@@ -313,10 +313,10 @@ export const teamMessageOutput = {
         ...(value.action !== 'start' || value.source === undefined ? [] : [value.taskRef === undefined
           ? `You now follow this Thread ${causeOf(value.source)}. Ordinary updates from here will interrupt you; team_attention unfollow with threadRef stops them.`
           : 'As the Task\'s accountable, you receive this Thread\'s ordinary updates automatically.']),
-        ...(value.action === 'start' && value.taskRef !== undefined && value.following === false ? ['You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, include them in `notify` or reply to their Message with replyToMessageRef.'] : []),
+        ...(value.action === 'start' && value.taskRef !== undefined && value.following === false ? ['You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, include them in `notify`; a replyToMessageRef quote does not notify.'] : []),
         ...(value.action === 'reply' && value.following === false ? [value.taskRef === undefined
           ? `You do not follow this Thread: later ordinary updates will not wake you; to keep participating, team_attention follow with threadRef ${value.threadRef}`
-          : 'You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, include them in `notify` or link their Message with replyToMessageRef.'] : []),
+          : 'You do not receive this Task Thread\'s ordinary updates: they go only to its accountable. To make sure the accountable reads this, include them in `notify`; a replyToMessageRef quote does not notify.'] : []),
         ...(value.occurredAt === undefined ? [] : [`Committed at ${formatTeamTimestamp(value.occurredAt)}`]),
         nextWriteLine(value.revision),
       ].join('\n') }]

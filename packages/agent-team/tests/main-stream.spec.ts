@@ -69,7 +69,7 @@ async function seed(rulesVersion = 2) {
 type Seeded = Awaited<ReturnType<typeof seed>>
 type Poster = typeof human | AgentTeamMemberActor
 
-const post = (team: Seeded, actor: Poster, body: string, extra: { replyToMessageRef?: AgentTeamMessageRef } = {}) =>
+const post = (team: Seeded, actor: Poster, body: string, extra: { replyToMessageRef?: AgentTeamMessageRef; notify?: readonly AgentTeamMemberId[] } = {}) =>
   team.ledger.postMainMessage({ requestId: requestId('post'), actor, workspaceId: alpha, projectRef: team.projectRef, body, ...extra })
 const readMain = (team: Seeded, actor: Poster, readThroughSequence?: number) =>
   team.ledger.readMainStream({ requestId: requestId('read'), actor, workspaceId: alpha, projectRef: team.projectRef, ...(readThroughSequence === undefined ? {} : { readThroughSequence }) })
@@ -165,7 +165,7 @@ describe('Main stream posting and the unread gate', () => {
     await expect(readMain(team, team.outsider.actor)).rejects.toThrow(/not_project_member/)
   })
 
-  it('delivers a marker to a mentioned Member and to the author of the answered Message, the Human included', async () => {
+  it('delivers a marker to a mentioned Member but not to the author of a quoted Message', async () => {
     const team = await seed()
     const first = committedMessage(await post(team, team.writer.actor, 'Question for the Human and @outsider'))
     expect(first.scope).toBe('main')
@@ -175,9 +175,11 @@ describe('Main stream posting and the unread gate', () => {
     await readMain(team, human)
     const answered = committedMessage(await post(team, human, 'Answer', { replyToMessageRef: first.messageRef }))
     expect(answered.replyToMessageRef).toBe(first.messageRef)
-    expect(page(team, team.writer.actor).standing.markers).toMatchObject([{ messageRef: answered.messageRef }])
+    expect(page(team, team.writer.actor).standing.markers).toEqual([])
 
-    // A non-owner reads only to consume markers: no watermark, and an empty second read writes nothing.
+    // An explicit notify still delivers, and a non-owner read consumes only markers.
+    await post(team, human, 'Explicit follow-up', { notify: [team.writer.memberId] })
+    expect(page(team, team.writer.actor).standing.markers).toHaveLength(1)
     const before = storedRecords(team.pool).length
     const read = await readMain(team, team.writer.actor)
     expect(read.committed).toBe(true)
@@ -291,14 +293,14 @@ describe('Thread replies at rules version 2', () => {
     expect(human2.value.undeliveredMentions).toBeUndefined()
   })
 
-  it('answers the Human by marker and refuses a stranger', async () => {
+  it('answers the Human by quote without a marker and refuses a stranger', async () => {
     const team = await seed()
     const started = await start(team, human, 'discussion', 'open question')
     if (started.value.kind !== 'committed') throw new Error('start did not commit')
     const reply = await team.ledger.reply({ requestId: requestId('reply'), actor: team.writer.actor, workspaceId: alpha, threadRef: started.value.thread.threadRef,
       body: 'Answer', baseRevision: started.value.thread.revision, replyToMessageRef: started.value.message.messageRef })
     if (reply.value.kind !== 'committed') throw new Error('reply did not commit')
-    expect(reply.value.directMarkers.map(marker => marker.memberId)).toEqual([AGENT_TEAM_HUMAN_MEMBER_ID])
+    expect(reply.value.directMarkers).toEqual([])
     await expect(team.ledger.reply({ requestId: requestId('reply'), actor: team.outsider.actor, workspaceId: alpha, threadRef: started.value.thread.threadRef,
       body: 'Me too', baseRevision: reply.value.thread.revision })).rejects.toThrow(/not_project_member/)
   })

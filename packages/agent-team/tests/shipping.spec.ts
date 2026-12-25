@@ -369,9 +369,9 @@ describe('Agent Team shipping contract', () => {
     expect(preset).toContain('the Member whose function owns the area decides and the work continues')
     expect(preset).toContain('A gap in your own verification is yours to close')
     // Notification is explicit: body `@`/`#` text is display-only, and only
-    // `notify` targets (plus a reply's parent author) receive delivery.
+    // `notify` targets receive delivery; a reply link only quotes.
     expect(preset).toContain("Notify explicitly with team_message's `notify` parameter")
-    expect(preset).toContain('Only `notify` targets and the author of replyToMessageRef receive the Message and a direct marker')
+    expect(preset).toContain('Only `notify` targets receive the Message and a direct marker; a replyToMessageRef only quotes its parent and does not notify')
     expect(preset).toContain('Body text is display-only: `@Handle` and `#Handle` in prose never deliver or wake anyone')
     expect(preset).not.toContain('Name every Team Member reference in a Message body with `#ExactHandle`')
     expect(preset).not.toContain('Every `@` is a real delivery')

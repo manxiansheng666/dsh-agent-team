@@ -36,7 +36,7 @@ The opt-in chat style (Settings → Team) wraps each Message in its own bubble a
 
 Start with `TeamMainStream.tsx` and `TeamThreadStartControls.tsx` for send modes. See the [send retry tests](../../packages/client-agent-team/tests/team-send-retry.client.spec.tsx) for request reuse and recovery.
 
-The textarea grows to 336px, autofocuses without moving the timeline, sends on Enter, and inserts a newline on Shift+Enter. IME composition suppresses send. During submit it stays focused and read-only; buttons do not steal focus. Replies do not require a second confirmation; the composer sends the explicit `notify` set (or quote author) and the Host delivers only that set, never body `@` text.
+The textarea grows to 336px, autofocuses without moving the timeline, sends on Enter, and inserts a newline on Shift+Enter. IME composition suppresses send. During submit it stays focused and read-only; buttons do not steal focus. Replies do not require a second confirmation; the composer sends the explicit `notify` set and the Host delivers only that set, never body `@` text; `replyToMessageRef` only quotes the parent.
 
 The mention popup is an upward `role="listbox"` associated through `aria-controls`, `aria-activedescendant`, and `aria-expanded`; arrows cycle, Tab/Enter accept, Escape closes, and outside dismissal/max height use public hooks. The highlighted row is kept inside the scrollable popup (`scrollIntoView` with `block: 'nearest'`), so long rosters never hide the keyboard selection.
 
@@ -52,7 +52,7 @@ Every candidate stays pickable, and within a group the order is online first, th
 
 The `other` group carries the weight: its name drops to the secondary label alias through `data-mention-inside`. The group headings carry the structural difference colour cannot — owner, follow, the rest — so a Member outside this Thread is named by its heading rather than dimmed. Below 600px the description is dropped and the grouping stays.
 
-A quiet recipient notice shows who will be notified: the Members explicitly picked from the composer's @ suggestion list for this draft (stored as the draft's `notify` set, reconciled so deleted handles drop out), plus the quoted Message's author on a reply. Raw body `@` text is display-only and never notifies. `notify` travels with the send request, so the notice and the Host delivery use the same set.
+A quiet recipient notice shows who will be notified: the Members explicitly picked from the composer's @ suggestion list for this draft (stored as the draft's `notify` set, reconciled so deleted handles drop out). Quote context does not add its author. Raw body `@` text is display-only and never notifies. `notify` travels with the send request, so the notice and the Host delivery use the same set.
 
 Drafts are stored per Project/Thread in the bounded `TeamDraftStore`; a legacy `recipientIds` field in an old entry is ignored on load. A confirmed send clears the draft it submitted if it has not changed; failure preserves it.
 
@@ -64,7 +64,7 @@ A new draft starts in Main-message mode. The thread-start chip keeps its label a
 
 A structured notify that includes the reader says so once, on the row, not on the chip: every mention chip renders alike and the card carries the 「Mentioned you」 notice. The chip set follows the stored `notify` set, not body prose.
 
-Every Message also carries a stable metadata row under its body: **Notify** lists every structured notify target (including the reader and a quoted author) with the mention highlight; its label is omitted when Notify is the only item. **Reply** appears only when the quoted author is not already in Notify. Branded body refs stay inline and are not repeated in the row. The row is independent of whether the body spells a handle inline; inline chips remain for reading flow.
+Every Message also carries a stable metadata row under its body: **Notify** lists every structured notify target (including the reader) with the mention highlight; its label is omitted when Notify is the only item. **Reply** appears only when the quoted author is not already in Notify. Branded body refs stay inline and are not repeated in the row. The row is independent of whether the body spells a handle inline; inline chips remain for reading flow.
 
 The Project composer posts to the Main stream and its tool slot holds `讨论/任务`. The toggle is a pressed button; once on, it reveals a native `作为任务` checkbox.
 
@@ -77,11 +77,11 @@ A file reaches the draft three ways and lands on one list: the picker, a paste t
 ## Quoting a Message
 A Thread Message can be answered by picking the Message it answers. The affordance is unconditional: the reply action, the stored quote lines, and the composer banner are one feature the Host serves in full, so no surface asks whether quoting is available.
 
-Choosing a Message states the target where the reader is already looking. The row holds the flat interactive layer the pointer gave it, so the choice survives the pointer leaving. The composer carries a banner naming the parent and its first line, with a cancel beside it, and cancelling clears both. The banner sits inside the composer card above the input, so target and draft read as one act. It does not restate the delivery: the quoted author joins the same “will notify” row as any other recipient, because a quote delivers like a mention and one delivery reads once.
+Choosing a Message states the target where the reader is already looking. The row holds the flat interactive layer the pointer gave it, so the choice survives the pointer leaving. The composer carries a banner naming the parent and its first line, with a cancel beside it, and cancelling clears both. The banner sits inside the composer card above the input, so target and draft read as one act. It does not state delivery: a quote adds no recipient, and only Members explicitly selected in `notify` appear in the “will notify” row.
 
-One author never joins that row. The Host delivers to neither the Human — who reads the Thread directly and holds no session to deliver to — nor a Message's own author. A quoted Human, and with them the reader quoting themselves, therefore leaves the recipient set before delivery ever happens. That row states what will happen rather than what was picked, so it stays silent instead of naming the reader back at themselves as the one who hears about it.
+A quote is context only and never enters the recipient set; the row states only explicit `notify` targets. A quoted Human or any Member not explicitly selected in `notify` is absent from it.
 
-The send carries the parent's ref, so the Host records the link and delivers to the parent's author; a successful send clears the target, and so does switching Threads, so a stale quote can never ride along with the next Enter.
+The send carries the parent's ref so the Host records the quote for display, but it does not deliver to the parent's author; pass the author in `notify` to wake them. A successful send clears the target, and so does switching Threads, so a stale quote can never ride along with the next Enter.
 
 In the timeline the link leads the Message it belongs to, in the Markdown reference form the reader already knows: one muted line behind a 2px rule, naming the author and the parent's first line, the whole of it a jump to the original. It is a handle on the original rather than a copy — a long parent is never pasted twice, and the quote cannot disagree with the Message it points at. The composer's banner is the same object in the same language, which is what lets the two read as one statement.
 

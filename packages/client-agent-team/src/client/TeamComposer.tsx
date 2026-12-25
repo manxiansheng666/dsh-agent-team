@@ -9,21 +9,15 @@ import { TeamPresenceDot } from './TeamPresenceDot.tsx'
 import { mentionSurfaceOf, type MentionGroupKey } from './mention-presentation.ts'
 import { useComposerFiles } from './composer-files.ts'
 import { useComposerMentions } from './composer-mentions.ts'
-import { HUMAN_MEMBER_ID, selectedNotifyIds } from './message-mentions.ts'
+import { selectedNotifyIds } from './message-mentions.ts'
 import { plainGist } from './text-gist.ts'
 import css from './composer.module.css'
 import { formatByteSize } from './attachment-preview.ts'
 import { DraftImagePreview } from './DraftImagePreview.tsx'
 
-/** The Human is never delivered to (they read the Thread directly), so quoting them, even oneself, joins no row. */
-function deliverableRecipients(
-  selectedIds: readonly AgentTeamMemberId[],
-  replyTo: ReplyTarget | undefined,
-): readonly AgentTeamMemberId[] {
-  return [...new Set<AgentTeamMemberId>([
-    ...selectedIds,
-    ...(replyTo?.memberId === undefined || replyTo.memberId === HUMAN_MEMBER_ID ? [] : [replyTo.memberId]),
-  ])].sort()
+/** Only explicitly selected notify targets are delivered to; quoting a Message does not add its author. */
+function deliverableRecipients(selectedIds: readonly AgentTeamMemberId[]): readonly AgentTeamMemberId[] {
+  return [...new Set(selectedIds)].sort()
 }
 
 export function TeamComposer({ members, followerMemberIds, projectMemberIds, ownerMemberIds, drafts, draftKey, pending, notice, error, onEdit, onSubmit, placeholder, pendingFiles, onFilesChange, replyTo, onCancelReply, toolbarExtra, t }: {
@@ -120,8 +114,7 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
 
   const notifiedIds = useMemo(() => deliverableRecipients(
     selectedNotifyIds(draft, drafts.notifyIdsFor(draftKey), members),
-    replyTo,
-  ), [draft, drafts, draftKey, members, notifyRevision, replyTo])
+  ), [draft, drafts, draftKey, members, notifyRevision])
 
   const groupLabel = (key: MentionGroupKey): string =>
     key === 'owner' ? t('mentionGroupOwner')

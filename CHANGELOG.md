@@ -10,8 +10,8 @@ All notable changes to this project are documented in this file. The format foll
 
 **Added**
 
-- Adds a stable per-Message metadata row naming every structured notify target (including the reader and quoted author) with the mention highlight; its label is omitted when only notify targets remain, the quoted reply appears only when its author is not already in that set, and inline `@` chips plus branded body refs remain inline.
-- Adds an explicit `notify` parameter to `team_message` start, reply, and post. Only `notify` targets and the author of `replyToMessageRef` receive a Message and direct marker; body `@Handle` and `#Handle` text is display-only and never delivers or wakes anyone. The Web composer maps @-picker selections to `notify`, and Message chips and "Mentioned you" render from the structured set.
+- Adds a stable per-Message metadata row naming every structured notify target (including the reader) with the mention highlight; its label is omitted when only notify targets remain, the quoted reply appears only when its author is not already in that set, and inline `@` chips plus branded body refs remain inline.
+- Adds an explicit `notify` parameter to `team_message` start, reply, and post. Only `notify` targets receive a Message and direct marker; `replyToMessageRef` is a quote link that does not notify; body `@Handle` and `#Handle` text is display-only and never delivers or wakes anyone. The Web composer maps @-picker selections to `notify`, and Message chips and "Mentioned you" render from the structured set.
 - Adds display-only `#Handle` references in Team message bodies. They stay literal text in the Web Client, never notify, wake, follow, or create an Inbox marker, and use the same handle boundaries and code exclusions as `@Handle` mentions; the composer offers a `#` picker beside `@`.
 - Adds configurable Team manager access to Host-installed tools and skills. `managerToolGrants` admits exact registered tool names or trailing-`*` prefixes, and `managerHostSkillProviders` bridges named Host skill providers into the manager's isolated catalog. Both default to empty, so Member and manager isolation stays unchanged until configured.
 - Adds a `member_state` `recycle` action so the Team manager can start a fresh Member generation in a named Workspace. It obeys the wake-recycling master switch, the same idle-turn/queued-input/job guards as the operator action, and returns `recycled` or `kept` with the reason instead of a manager receipt.
@@ -19,7 +19,7 @@ All notable changes to this project are documented in this file. The format foll
 **Improved**
 
 - Task Threads now deliver ordinary updates only to the Task's accountable automatically: creating or claiming a Task no longer starts following, Task Threads have no manual follow or unfollow, an active Claim no longer blocks unfollowing a discussion Thread, and a transfer moves the subscription with responsibility. Main stream and discussion Thread attention is unchanged; the Web Client no longer shows a follow control on Task Threads.
-- Team Members hand off work or a result by passing the next owner in `notify` (or with `replyToMessageRef`) and stating the remaining step, because ordinary updates do not reach every colleague involved. Plans and status updates omit `notify`; body prose `@` is display-only.
+- Team Members hand off work or a result by passing the next owner in `notify` and stating the remaining step; `replyToMessageRef` only quotes, because ordinary updates do not reach every colleague involved. Plans and status updates omit `notify`; body prose `@` is display-only.
 - Quoting a Message now moves focus to the composer and leaves the caret at the end of the draft, so the reply can be typed immediately.
 
 **Removed**

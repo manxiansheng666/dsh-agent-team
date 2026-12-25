@@ -245,7 +245,7 @@ describe('Team conversation surfaces', () => {
     expect(b.changeTask).toHaveBeenCalledWith(expect.objectContaining({ action: 'accept' }))
   })
 
-  it('quotes an author the Host delivers to, and nobody when the reader quotes themselves', async () => {
+  it('quotes a Message for context without adding its author to notify', async () => {
     const b = await runtimeWithTeam({
       mode: 'team', workspaceId: 'w1', initialProjects: true,
       seededMessages: [{ body: 'human opener', occurredAt: '2026-08-21T09:00:00.000Z', sender: 'human' }],
@@ -267,15 +267,13 @@ describe('Team conversation surfaces', () => {
       return within(row).getByRole('button', { name: '引用这条消息' })
     }
 
-    // Quoting an Agent is a delivery, and the composer states it exactly once:
-    // the banner names what is answered, the notify row names who hears about it.
+    // Quoting an Agent is context only: the banner names what is answered,
+    // while the notify row stays absent until a Member is explicitly picked.
     fireEvent.click(await waitFor(() => quoteButton('agent reply')))
-    await waitFor(() => expect(b.view.getByText(/将通知/).textContent).toContain('@builder'))
+    await waitFor(() => expect(b.view.container.querySelector('[data-reply-banner]')?.textContent).toContain('agent reply'))
+    expect(b.view.container.querySelector('[data-team-notify]')).toBeNull()
 
-    // Quoting the reader's own Message is not: the Host refuses to deliver a
-    // Message to its own author, and the Human is never a delivery target at all.
-    // The row is the promise, so it has to say nothing — it used to name the
-    // reader back at themselves, spelled as the raw `member:human` ref.
+    // Quoting the reader's own Message is also context only.
     fireEvent.click(await waitFor(() => quoteButton('human opener')))
     // Wait for the quote to land before reading the silence. The banner carries
     // the author and the gist only once the Host has answered the lookup, so

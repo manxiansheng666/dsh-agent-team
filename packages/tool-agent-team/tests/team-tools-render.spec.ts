@@ -953,7 +953,7 @@ describe('an Attention result names what established it', () => {
       kind: 'committed', action: 'start', taskRef: TASK, accountable: 'Tars', threadRef: THREAD, messageRef: 'message:1', revision: 12, following: false,
     })
     expect(taskOther).toContain('You do not receive this Task Thread\'s ordinary updates: they go only to its accountable')
-    expect(taskOther).toContain('include them in `notify` or reply to their Message with replyToMessageRef')
+    expect(taskOther).toContain('include them in `notify`; a replyToMessageRef quote does not notify')
     // A reply never starts Attention, so it carries no cause.
     const reply = renderText(teamTools().get('team_message')!, {}, {
       kind: 'committed', action: 'reply', threadRef: THREAD, messageRef: 'message:2', revision: 13,
@@ -963,7 +963,7 @@ describe('an Attention result names what established it', () => {
       kind: 'committed', action: 'reply', taskRef: TASK, threadRef: THREAD, messageRef: 'message:2', revision: 13, following: false,
     })
     expect(taskReply).toContain('You do not receive this Task Thread\'s ordinary updates')
-    expect(taskReply).toContain('include them in `notify` or link their Message with replyToMessageRef')
+    expect(taskReply).toContain('include them in `notify`; a replyToMessageRef quote does not notify')
   })
 })
 

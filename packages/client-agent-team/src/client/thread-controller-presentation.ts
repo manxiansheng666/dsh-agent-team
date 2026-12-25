@@ -89,7 +89,7 @@ export function useThreadPresentation({
   const replyTo = useMemo((): ReplyTarget | undefined => {
     if (replyTarget === undefined) return undefined
     const target = cachedResolvedMessageRef(replyTarget)
-    // The member id lets the author join the composer's "will notify" row; an unresolved parent cannot name one, and the Host still delivers.
+    // The member id lets the composer name the quote's author; it does not enter the "will notify" row.
     return target === undefined
       ? { messageRef: replyTarget, senderName: t('memberUnknown'), excerpt: '' }
       : { messageRef: replyTarget, memberId: target.sender, senderName: options.memberName(target.sender), excerpt: target.excerpt }
