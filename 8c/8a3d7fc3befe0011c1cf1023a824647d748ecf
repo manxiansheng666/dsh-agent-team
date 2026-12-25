@@ -1,0 +1,40 @@
+CHANGELOG.md
+  h_6325129ab49717 13
+docs/frontend-design/components.md
+  h_6325129ab49717 13,28-30
+docs/frontend-design/components.zh.md
+  h_6325129ab49717 13,28-30
+docs/frontend-design/layout-and-typography.md
+  h_6325129ab49717 57
+docs/frontend-design/thread-and-composer.md
+  h_6325129ab49717 67-68
+docs/frontend-design/thread-and-composer.zh.md
+  h_6325129ab49717 51
+packages/client-agent-team/src/client/TeamMessage.tsx
+  h_6325129ab49717 12,146,176,261-284,376,381,383,456-475
+packages/client-agent-team/src/client/conversation.module.css
+  h_6325129ab49717 796-799,801-810,812-825
+packages/client-agent-team/src/client/locales.ts
+  h_6325129ab49717 139-141,726-728
+packages/client-agent-team/src/client/message-body.ts
+  h_6325129ab49717 2,34-35,39-40,54,63
+packages/client-agent-team/tests/human-profile-seats.client.spec.tsx
+  h_6325129ab49717 117-119,122-123
+packages/client-agent-team/tests/message-body.spec.ts
+  h_6325129ab49717 31,46,54,57,61,71,77,80,85
+packages/client-agent-team/tests/team-message.client.spec.tsx
+  h_6325129ab49717 23-24,32,39,99,110-111,113,128-130,133-134,158,163-185,212,429,575-577,590,606,608,653,655-656,663-666,668,672,674
+packages/client-agent-team/tests/team-mode-conversation.client.spec.tsx
+  h_6325129ab49717 357-358,362,385,395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8c8a3d7fc3befe0011c1cf1023a824647d748ecf",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
