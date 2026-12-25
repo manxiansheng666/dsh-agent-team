@@ -1,0 +1,30 @@
+CHANGELOG.md
+  h_6325129ab49717 13
+docs/frontend-design/components.md
+  h_6325129ab49717 29
+docs/frontend-design/components.zh.md
+  h_6325129ab49717 29
+docs/frontend-design/thread-and-composer.md
+  h_6325129ab49717 67
+docs/frontend-design/thread-and-composer.zh.md
+  h_6325129ab49717 51
+packages/client-agent-team/src/client/TeamMessage.tsx
+  h_6325129ab49717 147-150,180,265,269,275,278,451
+packages/client-agent-team/src/client/conversation.module.css
+  h_6325129ab49717 825-830
+packages/client-agent-team/src/client/message-body.ts
+  h_6325129ab49717 34
+packages/client-agent-team/tests/team-message.client.spec.tsx
+  h_6325129ab49717 163,183,653-655,665-666
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c26f1d2e8c55e9d900c9233cb77d68d997a44b4f",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
