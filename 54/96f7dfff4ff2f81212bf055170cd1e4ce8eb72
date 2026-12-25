@@ -1,0 +1,70 @@
+CHANGELOG.md
+  h_6325129ab49717 20,24-26,28
+cordis.patch.yml
+  h_6325129ab49717 66-67,74,76,104,111
+docs/architecture/host-authority.md
+  h_6325129ab49717 65
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 65
+docs/domain-model.md
+  h_6325129ab49717 69,91,115,123
+docs/domain-model.zh.md
+  h_6325129ab49717 69,91,113,121
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 14,16-18,20-21,23,25,27,45,58,106
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 14,16-18,20-21,23,25,27,45,58,106
+docs/team-collaboration/boundaries.md
+  h_6325129ab49717 18,20,22,37,45,51
+docs/team-collaboration/boundaries.zh.md
+  h_6325129ab49717 18,20,22,35,41,47
+docs/team-collaboration/tools.md
+  h_6325129ab49717 9-10,14,37,39-40,45-46,65-67,73,80
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 9-10,14,37,39-40,45-46,66-67,73,80
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 3,15,52-53,68
+packages/agent-team/src/inbox-notice.ts
+  h_6325129ab49717 256,264-266
+packages/agent-team/src/index.ts
+  h_6325129ab49717 4110-4119
+packages/agent-team/tests/activity-notice-recovery.spec.ts
+  h_6325129ab49717 48
+packages/agent-team/tests/agent-team-attention.spec.ts
+  h_6325129ab49717 162,173-176,1136-1138,1140,1142-1143,1150,1155
+packages/agent-team/tests/notification-attribution.spec.ts
+  h_6325129ab49717 154
+packages/agent-team/tests/notification-context.spec.ts
+  h_6325129ab49717 39,77
+packages/agent-team/tests/notification-recovery-context.spec.ts
+  h_6325129ab49717 22
+packages/agent-team/tests/shipping.spec.ts
+  h_6325129ab49717 371-376
+packages/client-agent-team/src/client/TeamProjectPanel.tsx
+  h_6325129ab49717 113,263,293
+packages/client-agent-team/src/client/TeamThreadPage.tsx
+  h_6325129ab49717 517,524
+packages/client-agent-team/tests/team-human-attention.client.spec.tsx
+  h_6325129ab49717 9-11,14,16-18,55,59,65,72,89,91,94-96,115,127,141,160,175,196-197,383,423,437,446,454,456,466,473,475
+packages/tool-agent-team/src/member-output.ts
+  h_6325129ab49717 237-251,309-314,317,380,406
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 86,334,339,461
+packages/tool-agent-team/src/thread-output.ts
+  h_6325129ab49717 388
+packages/tool-agent-team/tests/team-addressing.spec.ts
+  h_6325129ab49717 74,86,88-90,92,97-98
+packages/tool-agent-team/tests/team-tools-render.spec.ts
+  h_6325129ab49717 233,235,237,241,248,686,720-722,726,733-734,932,944,948,958
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5496f7dfff4ff2f81212bf055170cd1e4ce8eb72",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
