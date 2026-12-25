@@ -9,7 +9,7 @@ import { cachedAttachmentDataUrl, formatByteSize, invalidateAttachmentDataUrl, l
 import { copyText } from './clipboard.ts'
 import { cachedResolvedTaskRef, resolveUnknownTaskRefs, useResolvedTaskRefVersion, type ResolvedTaskRef } from './refs.ts'
 import { cachedResolvedThreadRef, resolveUnknownThreadRefs, useResolvedThreadRefVersion, type ResolvedThreadRef } from './refs.ts'
-import { bodyMentionsHuman, splitMentionAndReferenceNames, unshownMentionNames, type MentionHandle } from './message-mentions.ts'
+import { bodyMentionsHuman, splitMentionNames, unshownMentionNames, type MentionHandle } from './message-mentions.ts'
 import { formatAbsoluteTime, formatClockTime, formatMessageTime } from './team-time.ts'
 import { identityInitial, memberHue } from './team-formatters.ts'
 import { isSingleBrandedRef, splitBrandedRefs } from './branded-refs.ts'
@@ -31,8 +31,6 @@ export interface TeamMessageProps {
   readonly occurredAt?: string
   /** Structured mention handles of this Message; the only names that render as chips. */
   readonly mentionNames?: readonly MentionHandle[]
-  /** Known Member handles for display-only `#References` in the body; these never notify. */
-  readonly referenceNames?: readonly MentionHandle[]
   readonly senderTitle?: string
   /** Continuation of one same-sender run: suppress repeated identity chrome. */
   readonly grouped?: boolean
@@ -113,7 +111,7 @@ function areMessagePropsEqual(previous: TeamMessageProps, next: TeamMessageProps
   const keys = Object.keys(next) as (keyof TeamMessageProps)[]
   if (keys.length !== Object.keys(previous).length) return false
   for (const key of keys) {
-    if (key === 'mentionNames' || key === 'referenceNames') {
+    if (key === 'mentionNames') {
       if (!sameMentionNames(previous[key], next[key])) return false
       continue
     }
@@ -130,7 +128,7 @@ function areMessagePropsEqual(previous: TeamMessageProps, next: TeamMessageProps
  * Ref-cache subscriptions live in the memoized row so cache updates can render it independently.
  * Callers must keep mention names and ref callbacks identity-stable.
  */
-export const TeamMessage = memo(function TeamMessage({ senderName, memberId, human, avatarUrl, body, occurredAt, mentionNames, referenceNames, senderTitle, grouped, readerName, replyTo, onReply, onOpenReplyTo, rowActions, messageRef, replyTarget, replyFlash, showGroupedTime, cardOpen, onToggleCard, attachments, loadAttachment, openAttachment, loadAttachmentApplications, t, onOpenRef, onResolveTaskRefs, onResolveThreadRefs, projectNameOf, memberOf, onOpenMemberSession, children }: TeamMessageProps) {
+export const TeamMessage = memo(function TeamMessage({ senderName, memberId, human, avatarUrl, body, occurredAt, mentionNames, senderTitle, grouped, readerName, replyTo, onReply, onOpenReplyTo, rowActions, messageRef, replyTarget, replyFlash, showGroupedTime, cardOpen, onToggleCard, attachments, loadAttachment, openAttachment, loadAttachmentApplications, t, onOpenRef, onResolveTaskRefs, onResolveThreadRefs, projectNameOf, memberOf, onOpenMemberSession, children }: TeamMessageProps) {
   const avatarStyle = human ? undefined : { '--team-avatar-hue': memberHue(memberId) } as CSSProperties
   const identityImage = useAvatarImage(human ? avatarUrl : undefined)
   // Chat style is a local reading preference: it turns off run grouping so every Message
@@ -140,8 +138,8 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
   const canOpenRefs = onOpenRef !== undefined
   // The stored body carries machine-facing `[attachment] <path>` prompt lines; the attachment strip renders from message metadata instead.
   const plan = useMemo(
-    () => planMessageBody(body, { human, ...(mentionNames === undefined ? {} : { mentionNames }), ...(referenceNames === undefined ? {} : { referenceNames }), canOpenRefs }),
-    [body, human, mentionNames, referenceNames, canOpenRefs],
+    () => planMessageBody(body, { human, ...(mentionNames === undefined ? {} : { mentionNames }), canOpenRefs }),
+    [body, human, mentionNames, canOpenRefs],
   )
   // The chip names what the body names, not what the Host delivered to: a Thread reaches its Human in every row.
   const mentionedInBody = useMemo(() => bodyMentionsHuman(body, readerName), [body, readerName])
@@ -180,7 +178,6 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
   const { markdownRef, markdownLabels, taskLabel, renderRefs } = useResolvedBodyRefs({
     plan,
     mentionNames,
-    referenceNames,
     onOpenRef,
     onOpenMemberSession,
     onResolveTaskRefs,
@@ -211,11 +208,9 @@ export const TeamMessage = memo(function TeamMessage({ senderName, memberId, hum
   const clamped = clampable && !expanded
   const bodyNode = plan.render === 'inline' && plan.inline !== undefined
     ? <div className={css.messageText}>
-        {plan.inline.segments.map((segment, index) => segment.reference === true
-          ? <span key={index} className={css.reference} data-reference-chip="">{segment.text}</span>
-          : segment.mention
-            ? <span key={index} className={css.mention} data-mention-chip="">{segment.text}</span>
-            : <Fragment key={index}>{renderRefs(segment.text)}</Fragment>)}
+        {plan.inline.segments.map((segment, index) => segment.mention
+          ? <span key={index} className={css.mention} data-mention-chip="">{segment.text}</span>
+          : <Fragment key={index}>{renderRefs(segment.text)}</Fragment>)}
       </div>
     : plan.render === 'literal'
       ? <div className={css.messageText}>{onOpenRef === undefined ? displayBody : renderRefs(displayBody)}</div>
@@ -349,10 +344,9 @@ function useAttachmentActions(openAttachment: TeamMessageProps['openAttachment']
   return { attachmentMenu, setAttachmentMenu, attachmentStatus, openAttachmentNow, revealAttachment, openAttachmentWith, openAttachmentMenu }
 }
 
-function useResolvedBodyRefs({ plan, mentionNames, referenceNames, onOpenRef, onOpenMemberSession, onResolveTaskRefs, onResolveThreadRefs, projectNameOf, memberOf, t }: {
+function useResolvedBodyRefs({ plan, mentionNames, onOpenRef, onOpenMemberSession, onResolveTaskRefs, onResolveThreadRefs, projectNameOf, memberOf, t }: {
   readonly plan: PlannedMessageBody
   readonly mentionNames?: readonly MentionHandle[] | undefined
-  readonly referenceNames?: readonly MentionHandle[] | undefined
   readonly onOpenRef: ((ref: string) => void) | undefined
   readonly onOpenMemberSession: ((sessionId: SessionId) => void) | undefined
   readonly onResolveTaskRefs: ((taskRefs: readonly AgentTeamTaskRef[]) => Promise<readonly ResolvedTaskRef[]>) | undefined
@@ -408,7 +402,7 @@ function useResolvedBodyRefs({ plan, mentionNames, referenceNames, onOpenRef, on
     if (onResolveTaskRefs !== undefined && taskRefs.length > 0) void resolveUnknownTaskRefs(taskRefs, onResolveTaskRefs)
     if (onResolveThreadRefs !== undefined && threadRefs.length > 0) void resolveUnknownThreadRefs(threadRefs, onResolveThreadRefs)
     for (const code of styledRefCodes) renderResolvedMarkdownCodeRef(code, taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf)
-    for (const node of textNodes) renderResolvedMarkdownText(node, mentionNames ?? [], referenceNames ?? [], taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf)
+    for (const node of textNodes) renderResolvedMarkdownText(node, mentionNames ?? [], taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf)
     for (const button of root.querySelectorAll<HTMLButtonElement>('button[data-task-ref]')) {
       const taskRef = button.dataset.taskRef as AgentTeamTaskRef | undefined
       const hit = taskRef === undefined ? undefined : cachedResolvedTaskRef(taskRef)
@@ -419,7 +413,7 @@ function useResolvedBodyRefs({ plan, mentionNames, referenceNames, onOpenRef, on
       const hit = threadRef === undefined ? undefined : cachedResolvedThreadRef(threadRef)
       if (threadRef !== undefined && hit !== undefined) button.textContent = threadChipLabel(hit.title)
     }
-  }, [richAgentBody, onOpenRef, onResolveTaskRefs, onResolveThreadRefs, taskRefVersion, threadRefVersion, taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf, mentionNames, referenceNames])
+  }, [richAgentBody, onOpenRef, onResolveTaskRefs, onResolveThreadRefs, taskRefVersion, threadRefVersion, taskLabel, threadChipLabel, projectChipLabel, memberChipLabel, projectNameOf, memberOf, mentionNames])
   useEffect(() => {
     const root = markdownRef.current
     if (!richAgentBody || root === null || onOpenRef === undefined) return
@@ -455,8 +449,7 @@ function markdownProseTextNodes(root: HTMLElement): Text[] {
     if (parent === null) continue
     if (parent.closest('code, pre, a, button') !== null) continue
     // Skip text already chipped by an earlier pass, or each rerun wraps another chip around the last.
-    if ((css.mention !== undefined && parent.closest(`[class~="${css.mention}"]`) !== null)
-      || (css.reference !== undefined && parent.closest(`[class~="${css.reference}"]`) !== null)) continue
+    if (css.mention !== undefined && parent.closest(`[class~="${css.mention}"]`) !== null) continue
     nodes.push(node as Text)
   }
   return nodes
@@ -550,25 +543,20 @@ function renderResolvedMarkdownCodeRef(code: HTMLElement, taskLabel: (taskNumber
   }
 }
 
-function renderResolvedMarkdownText(node: Text, mentionNames: readonly MentionHandle[], referenceNames: readonly MentionHandle[], taskLabel: (taskNumber: number) => string, threadChipLabel: (title: string) => string, projectChipLabel: (name: string) => string, memberChipLabel: (name: string) => string, projectNameOf: ((ref: AgentTeamProjectRef) => string | undefined) | undefined, memberOf: ((ref: AgentTeamMemberId) => ResolvedMemberRef | undefined) | undefined): void {
+function renderResolvedMarkdownText(node: Text, mentionNames: readonly MentionHandle[], taskLabel: (taskNumber: number) => string, threadChipLabel: (title: string) => string, projectChipLabel: (name: string) => string, memberChipLabel: (name: string) => string, projectNameOf: ((ref: AgentTeamProjectRef) => string | undefined) | undefined, memberOf: ((ref: AgentTeamMemberId) => ResolvedMemberRef | undefined) | undefined): void {
   let changed = false
   const fragment = document.createDocumentFragment()
   for (const refSegment of splitBrandedRefs(node.data)) {
     if (refSegment.ref === undefined) {
-      for (const mentionSegment of splitMentionAndReferenceNames(refSegment.text, mentionNames, referenceNames).segments) {
-        if (!mentionSegment.mention && mentionSegment.reference !== true) {
+      for (const mentionSegment of splitMentionNames(refSegment.text, mentionNames).segments) {
+        if (!mentionSegment.mention) {
           fragment.append(mentionSegment.text)
           continue
         }
         changed = true
         const chip = document.createElement('span')
-        if (mentionSegment.reference === true) {
-          if (css.reference !== undefined) chip.className = css.reference
-          chip.setAttribute('data-reference-chip', '')
-        } else {
-          if (css.mention !== undefined) chip.className = css.mention
-          chip.setAttribute('data-mention-chip', '')
-        }
+        if (css.mention !== undefined) chip.className = css.mention
+        chip.setAttribute('data-mention-chip', '')
         chip.textContent = mentionSegment.text
         fragment.append(chip)
       }

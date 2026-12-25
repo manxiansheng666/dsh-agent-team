@@ -37,7 +37,7 @@ interface EntryContext {
   readonly onOpenDiscussion: (threadRef: AgentTeamThreadRef) => void
   readonly onOpenTask: (threadRef: AgentTeamThreadRef, taskRef: AgentTeamTaskRef, taskNumber: number) => void
   readonly messageProps: Pick<TeamMessageProps,
-    'referenceNames' | 'avatarUrl' | 'loadAttachment' | 'openAttachment' | 'loadAttachmentApplications' | 'onOpenRef'
+    'avatarUrl' | 'loadAttachment' | 'openAttachment' | 'loadAttachmentApplications' | 'onOpenRef'
     | 'onResolveTaskRefs' | 'onResolveThreadRefs' | 'projectNameOf' | 'memberOf' | 'onOpenMemberSession'
     | 'onToggleCard' | 'onReply' | 'onOpenReplyTo'>
 }

@@ -31,7 +31,6 @@ import { useTaskTransfer, useThreadFollow } from './thread-actions.ts'
 import { useTeamThreadController } from './thread-controller.ts'
 import { cachedResolvedMessageRef, useResolvedMessageRefVersion } from './refs.ts'
 import { factKey, firstUnreadMention, mergeFacts, messageFact, stableMentionNames, type ThreadFactKey } from './thread-facts.ts'
-import { stableReferenceNames } from './message-mentions.ts'
 import { hostTaskRefLookup, jumpToTaskThread } from './refs.ts'
 import { hostThreadRefLookup, jumpToThread, resolvedThreadDestination } from './refs.ts'
 import { rosterAccountableOwner, rosterProjectName, rosterMember } from './refs.ts'
@@ -201,7 +200,6 @@ export function TeamThreadPage(props: TeamThreadPageProps) {
   const projectMemberIds = useMemo(() => new Set(projectView?.members.filter(item => item.projectRef === effectiveProjectRef).map(item => item.memberId) ?? []), [projectView, effectiveProjectRef])
   const projectOwnerIds = useMemo(() => new Set((projectView?.owners ?? []).filter(item => item.projectRef === effectiveProjectRef).map(item => item.memberId)), [projectView, effectiveProjectRef])
   const mentionHandlesMap = useMemo(() => new Map(members.map(status => [status.member.memberId, status.member.handle.replace(/^@/, '')])), [members])
-  const referenceNames = stableReferenceNames(members, humanName)
   const humanIdentity: TeamAvatarHuman | undefined = projectView?.humanMemberId === undefined
     ? undefined
     : { memberId: projectView.humanMemberId, name: humanName, ...(humanAvatarUrl === undefined ? {} : { avatarUrl: humanAvatarUrl }) }
@@ -324,7 +322,6 @@ export function TeamThreadPage(props: TeamThreadPageProps) {
         t={t}
         occurredAt={fact.message.occurredAt}
         mentionNames={stableMentionNames(fact.mentions, mentionHandlesMap, humanName)}
-        referenceNames={referenceNames}
         onOpenRef={openRef}
         onResolveTaskRefs={lookupTaskRefs}
         onResolveThreadRefs={lookupThreadRefs}

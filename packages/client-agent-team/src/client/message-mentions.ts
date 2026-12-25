@@ -1,11 +1,9 @@
 import type { AgentTeamClientMemberStatus, AgentTeamMemberId } from '@contexera/dsh-agent-team/types'
-import { resolveBodyMentions, scanBodyHandles, scanBodyReferenceHandles } from '@contexera/dsh-agent-team/mentions'
+import { resolveBodyMentions, scanBodyHandles } from '@contexera/dsh-agent-team/mentions'
 
 interface MentionSegment {
   readonly text: string
   readonly mention: boolean
-  /** A `#Handle` reference: display-only, never a delivery. */
-  readonly reference?: boolean
   readonly name?: string
 }
 
@@ -59,8 +57,6 @@ export function mentionNameOf(mention: MentionHandle): string {
   return typeof mention === 'string' ? mention : mention.name
 }
 
-type MarkedNameKind = 'mention' | 'reference'
-
 interface MarkedNameEntry {
   readonly name: string
   readonly handles: readonly string[]
@@ -71,22 +67,18 @@ interface MarkedNameMatch {
   readonly end: number
   readonly text: string
   readonly mention: boolean
-  readonly reference?: boolean
   readonly name: string
 }
 
-function scanNameMatches(text: string, entries: readonly MarkedNameEntry[], marker: '@' | '#', kind: MarkedNameKind): { matches: MarkedNameMatch[]; matched: Set<string> } {
-  const scan = marker === '@' ? scanBodyHandles : scanBodyReferenceHandles
+function scanNameMatches(text: string, entries: readonly MarkedNameEntry[]): { matches: MarkedNameMatch[]; matched: Set<string> } {
   const matched = new Set<string>()
   const matches: MarkedNameMatch[] = []
-  for (const match of scan(text, entries.flatMap(entry => entry.handles))) {
+  for (const match of scanBodyHandles(text, entries.flatMap(entry => entry.handles))) {
     const handle = match.handle.toLowerCase()
     const owner = entries.find(entry => entry.handles.some(candidate => candidate.toLowerCase() === handle))
     const printed = owner === undefined || owner.name.toLowerCase() === handle ? match.handle : owner.name
     if (owner !== undefined) matched.add(owner.name.toLowerCase())
-    matches.push(kind === 'mention'
-      ? { start: match.start, end: match.end, text: `@${printed}`, mention: true, name: printed }
-      : { start: match.start, end: match.end, text: `#${printed}`, mention: false, reference: true, name: printed })
+    matches.push({ start: match.start, end: match.end, text: `@${printed}`, mention: true, name: printed })
   }
   return { matches, matched }
 }
@@ -96,9 +88,7 @@ function buildNameSegments(text: string, matches: readonly MarkedNameMatch[]): M
   let cursor = 0
   for (const match of matches) {
     if (match.start > cursor) segments.push({ text: text.slice(cursor, match.start), mention: false })
-    segments.push(match.reference === true
-      ? { text: match.text, mention: false, reference: true, name: match.name }
-      : { text: match.text, mention: true, name: match.name })
+    segments.push({ text: match.text, mention: true, name: match.name })
     cursor = match.end
   }
   if (cursor < text.length) segments.push({ text: text.slice(cursor), mention: false })
@@ -123,30 +113,8 @@ function unmatchedFor(entries: readonly MarkedNameEntry[], matched: ReadonlySet<
 export function splitMentionNames(text: string, mentions: readonly MentionHandle[]): { segments: MentionSegment[]; unmatched: readonly string[] } {
   if (mentions.length === 0) return { segments: [{ text, mention: false }], unmatched: [] }
   const entries = mentions.map(mentionHandlesOf)
-  const scan = scanNameMatches(text, entries, '@', 'mention')
+  const scan = scanNameMatches(text, entries)
   return { segments: buildNameSegments(text, scan.matches), unmatched: unmatchedFor(entries, scan.matched) }
-}
-
-/** Locate `#Handle` references for display; they are not mentions and carry no fallback row. */
-export function splitReferenceNames(text: string, references: readonly MentionHandle[]): { segments: MentionSegment[]; unmatched: readonly string[] } {
-  if (references.length === 0) return { segments: [{ text, mention: false }], unmatched: [] }
-  const entries = references.map(mentionHandlesOf)
-  const scan = scanNameMatches(text, entries, '#', 'reference')
-  return { segments: buildNameSegments(text, scan.matches), unmatched: [] }
-}
-
-/** Locate both authored `@` mentions and `#` references in one body, preserving body order. */
-export function splitMentionAndReferenceNames(text: string, mentions: readonly MentionHandle[], references: readonly MentionHandle[]): { segments: MentionSegment[]; unmatched: readonly string[] } {
-  if (mentions.length === 0 && references.length === 0) return { segments: [{ text, mention: false }], unmatched: [] }
-  const mentionEntries = mentions.map(mentionHandlesOf)
-  const referenceEntries = references.map(mentionHandlesOf)
-  const mentionScan = scanNameMatches(text, mentionEntries, '@', 'mention')
-  const referenceScan = scanNameMatches(text, referenceEntries, '#', 'reference')
-  const matches = [...mentionScan.matches, ...referenceScan.matches].sort((left, right) => left.start - right.start)
-  return {
-    segments: buildNameSegments(text, matches),
-    unmatched: unmatchedFor(mentionEntries, mentionScan.matched),
-  }
 }
 
 /** Uses the shared delivery scan so the composer agrees with the Host on what a draft mentions. */
@@ -184,35 +152,6 @@ export function mentionNamesOf(
       ? humanMentionHandle(humanName)
       : handles.get(memberId))
     .filter((name): name is MentionHandle => name !== undefined)
-}
-
-/** Every known Agent handle plus the Human, for rendering display-only `#References`. */
-export function referenceNamesOf(members: readonly AgentTeamClientMemberStatus[], humanName: string): readonly MentionHandle[] {
-  const byKey = new Map<string, MentionHandle>()
-  for (const status of members) {
-    const handle = status.member.handle.replace(/^@/, '')
-    if (handle.trim() === '') continue
-    const key = handle.toLowerCase()
-    if (!byKey.has(key)) byKey.set(key, handle)
-  }
-  if (humanName.trim() !== '') {
-    const human = humanMentionHandle(humanName)
-    const key = mentionNameOf(human).toLowerCase()
-    if (!byKey.has(key)) byKey.set(key, human)
-  }
-  return [...byKey.values()]
-}
-
-/** Keep the reference-name array identity stable across roster refreshes with the same handles. */
-const referenceNamesCache = new Map<string, readonly MentionHandle[]>()
-
-export function stableReferenceNames(members: readonly AgentTeamClientMemberStatus[], humanName: string): readonly MentionHandle[] {
-  const key = `${humanName}\u0000${members.map(status => status.member.handle).join('\u0000')}`
-  const cached = referenceNamesCache.get(key)
-  if (cached !== undefined) return cached
-  const names = referenceNamesOf(members, humanName)
-  referenceNamesCache.set(key, names)
-  return names
 }
 
 /**

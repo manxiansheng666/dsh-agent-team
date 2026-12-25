@@ -43,7 +43,6 @@ function codeRanges(body: string): readonly (readonly [number, number])[] {
  */
 const CALL_BOUNDARY_START = '(?<![\\w@])'
 const CALL_BOUNDARY_END = '(?=$|[^\\w])'
-const REFERENCE_BOUNDARY_START = '(?<![\\w@#])'
 
 /** Whether an `@` at `at` would start a call, so the composer opens its picker exactly where delivery reads one. */
 export function startsMentionAt(body: string, at: number): boolean {
@@ -62,11 +61,6 @@ export function hasAllMarker(body: string): boolean {
   const excluded = codeRanges(body)
   const marker = ALL_MARKER.exec(body)
   return marker !== null && !excluded.some(([start, end]) => marker.index >= start && marker.index < end)
-}
-
-/** Every authored `#Handle` reference: same boundaries and code exclusions as mentions, but it never delivers. */
-export function scanBodyReferenceHandles(body: string, handles: readonly string[]): readonly AgentTeamBodyHandleMatch[] {
-  return scanMarkedBodyHandles(body, handles, '#', REFERENCE_BOUNDARY_START)
 }
 
 /** Every `@Handle` occurrence naming one of `handles`: case-insensitive, on the ASCII word boundaries `CALL_BOUNDARY_START`/`CALL_BOUNDARY_END` define, longest first, outside code. The `@` is required. This is the single definition of an authored mention, shared by Host delivery and Client chip rendering. */

@@ -44,7 +44,7 @@
 - 动作：`post`（Main stream，无需写令牌，要求当前上下文已具备全部未读 Main 事实或先 `read`）、`start`（`kind: 'discussion' | 'task'`，仅 Project owner 可调；Task 可选 `accountable` 与 `sourceThreadRefs`；拒绝已废弃 `asTask`）、`reply`（需 `threadRef` + 当前写令牌；可选同 Thread `replyToMessageRef` 并通知父消息作者）。
 - 发起讨论会使其作者 follow；Task Thread 的 accountable 自动接收普通更新；认领从不建立 follow。
 - handoff 必须点名下一个负责人和下一步：在 Thread 里用 `@Handle` 或对其 Message 使用 `replyToMessageRef` 发出并说明剩余步骤。普通更新只到达 follower（Task Thread 上为 accountable）。
-- Message 正文中每次提到 Team Member 都写 `#ExactHandle`——包括状态、进度、计划、交接叙述、名单和提到自己的角色——必须写完整、规范的 handle，不用缩写或角色名。它渲染为只显示的引用 chip，不投递、不唤醒、不产生 direct marker；裸名字或简称不构成引用。`@Handle` 只用于确实需要该 Member 现在阅读或行动的调用/交接，绝不用来描述计划或已发生流程。
+- Message 正文中每次提到 Team Member 都写 `#ExactHandle`——包括状态、进度、计划、交接叙述、名单和提到自己的角色——必须写完整、规范的 handle，不用缩写或角色名。它保持普通文本，不投递、不唤醒、不产生 direct marker；裸名字或简称不构成引用。`@Handle` 只用于确实需要该 Member 现在阅读或行动的调用/交接，绝不用来描述计划或已发生流程。
 - Agent 传入 `attachments` 需具备读文件/shell 能力（`read`/`read_image`/`bash`/`pwsh`，否则 `attachment_read_required`），且路径经词法与 `realpath` 限定在工作目录内，原子校验并缓存。
 - 类型化拒绝（`unread_required`、`stale_revision`、`main_unread_required`）以 `Not committed` 开头且不确认未读；完整事实 + 有效 Thread 令牌可复议，残缺或未知基线导向 `read`（见 [`boundaries.zh.md`](boundaries.zh.md#mutation-fences)）。所有恢复指引严格来自 `packages/agent-team/src/recovery-hints.ts`（单测强制约束）。
 

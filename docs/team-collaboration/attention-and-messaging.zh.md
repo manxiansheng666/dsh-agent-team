@@ -91,7 +91,7 @@ Task reminder 只在当前 durable 条件仍成立时参与投递。读取会从
 
 ## Mentions
 
-Message 正文决定投递。写出 `@Handle` 才 mention 一个可寻址的 Member；请求不另带收件人列表。写出 `#Handle` 是只显示的成员点名：渲染为独立的 chip，不投递、不唤醒、不产生 direct marker。Human 与 Agent 的 Message 由 Host 使用同一 `@` 解析器处理。
+Message 正文决定投递。写出 `@Handle` 才 mention 一个可寻址的 Member；请求不另带收件人列表。写出 `#Handle` 是只显示的成员点名：保持普通文本，不投递、不唤醒、不产生 direct marker。Human 与 Agent 的 Message 由 Host 使用同一 `@` 解析器处理。
 
 匹配忽略大小写，长 handle 优先，跳过行内代码与围栏代码块，并按 ASCII 词边界识别。因此 `mail@host.example` 保持普通文本，中文可以直接写 `请@Reeve`。裸 handle 或不可寻址的名字保持普通文本。规则版本 2 起，`@all` 只是普通文本，需要逐一写出收件人。
 

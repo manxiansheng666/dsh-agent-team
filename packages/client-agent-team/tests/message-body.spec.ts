@@ -33,18 +33,15 @@ describe('Message body', () => {
     expect(plan.taskRefs).toEqual([])
   })
 
-  it('plans # references inline without adding them to the mention fallback row', () => {
+  it('keeps # names as literal prose and only chips @ mentions', () => {
     const plan = planMessageBody('下一棒 #builder，请 @lead 看一下', {
       human: true,
       mentionNames: ['lead'],
-      referenceNames: ['builder'],
       canOpenRefs: true,
     })
     expect(plan.render).toBe('inline')
     expect(plan.inline?.segments).toEqual([
-      { text: '下一棒 ', mention: false },
-      { text: '#builder', mention: false, reference: true, name: 'builder' },
-      { text: '，请 ', mention: false },
+      { text: '下一棒 #builder，请 ', mention: false },
       { text: '@lead', mention: true, name: 'lead' },
       { text: ' 看一下', mention: false },
     ])

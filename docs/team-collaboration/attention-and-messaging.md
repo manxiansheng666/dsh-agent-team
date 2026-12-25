@@ -91,7 +91,7 @@ A Task reminder participates only while its current durable conditions still hol
 
 ## Mentions
 
-The Message body is the delivery authority. Write `@Handle` to mention a reachable Member; the request carries no separate recipient list. Write `#Handle` for a display-only reference: it renders as a distinct chip and never delivers, wakes, or creates a direct marker. The Host applies the same `@` parser to Human and Agent Messages.
+The Message body is the delivery authority. Write `@Handle` to mention a reachable Member; the request carries no separate recipient list. Write `#Handle` for a display-only reference: it stays literal text and never delivers, wakes, or creates a direct marker. The Host applies the same `@` parser to Human and Agent Messages.
 
 Matching is case-insensitive, longest handle first, outside code spans and fenced code blocks, on ASCII word boundaries. Thus `mail@host.example` stays prose while CJK prose can call `请@Reeve` directly. A bare handle or an unreachable name stays prose. `@all` is plain text from rules version 2 onward; name each recipient.
 

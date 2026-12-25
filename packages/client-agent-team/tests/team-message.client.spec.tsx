@@ -39,7 +39,7 @@ describe('TeamMessage structured mention rendering', () => {
     expect([...container.querySelectorAll('div')].some(div => hasClassToken(div, 'mentionsRow'))).toBe(false)
   })
 
-  it('renders # references as distinct display-only chips', () => {
+  it('keeps # names as literal text instead of chips', () => {
     const { container } = render(
       <TeamMessage
         senderName="Builder"
@@ -47,12 +47,10 @@ describe('TeamMessage structured mention rendering', () => {
         human={false}
         body="下一棒 #lead，请 @builder 看一下"
         mentionNames={['builder']}
-        referenceNames={['lead']}
       />,
     )
-    const references = [...container.querySelectorAll('[data-reference-chip]')]
-    expect(references.map(chip => chip.textContent)).toEqual(['#lead'])
-    expect(hasClassToken(references[0]!, 'reference')).toBe(true)
+    expect(container.querySelector('[data-reference-chip]')).toBeNull()
+    expect(container.textContent).toContain('#lead')
     const mentions = [...container.querySelectorAll('[data-mention-chip]')]
     expect(mentions.map(chip => chip.textContent)).toEqual(['@builder'])
     expect(container.querySelector('[data-mentions-me]')).toBeNull()
@@ -136,7 +134,7 @@ describe('TeamMessage structured mention rendering', () => {
     expect(row?.textContent).not.toContain('@lead')
   })
 
-  it('renders # reference chips in rich markdown once ref navigation exists', () => {
+  it('keeps # names literal in rich markdown', () => {
     const { container } = render(
       <TeamMessage
         senderName="Builder"
@@ -144,13 +142,11 @@ describe('TeamMessage structured mention rendering', () => {
         human={false}
         body={'**计划**\n\n下一棒 #lead，请 @builder'}
         mentionNames={['builder']}
-        referenceNames={['lead']}
         onOpenRef={() => {}}
       />,
     )
-    const references = [...container.querySelectorAll('[data-reference-chip]')]
-    expect(references.map(chip => chip.textContent)).toEqual(['#lead'])
-    expect(hasClassToken(references[0]!, 'reference')).toBe(true)
+    expect(container.querySelector('[data-reference-chip]')).toBeNull()
+    expect(container.textContent).toContain('#lead')
     expect(container.querySelectorAll('[data-mention-chip]')).toHaveLength(1)
   })
 
