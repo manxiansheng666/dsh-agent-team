@@ -1,0 +1,28 @@
+CHANGELOG.md
+  h_6325129ab49717 31-32
+cordis.patch.yml
+  h_6325129ab49717 52,117
+docs/team-collaboration/tools.md
+  h_6325129ab49717 48
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 8,28,36,51,53-55,81
+packages/agent-team/src/recovery-hints.ts
+  h_6325129ab49717 122
+packages/agent-team/tests/member-skills.spec.ts
+  h_6325129ab49717 227
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 334,474
+packages/tool-agent-team/tests/team-task-actions.spec.ts
+  h_6325129ab49717 68-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e11f6660ee61f8716e978a6c2534fe33d743e96b",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
