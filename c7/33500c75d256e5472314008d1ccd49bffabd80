@@ -1,0 +1,38 @@
+CHANGELOG.md
+  h_6325129ab49717 13
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 94
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 94
+docs/team-collaboration/tools.md
+  h_6325129ab49717 47
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 47
+packages/agent-team/tests/mentions.spec.ts
+  h_6325129ab49717 2
+packages/client-agent-team/src/client/TeamMessage.tsx
+  h_6325129ab49717 12,114,131,141-142,211-213,347,405,416,452,546,551-552,558-559
+packages/client-agent-team/src/client/main-stream-entries.tsx
+  h_6325129ab49717 40
+packages/client-agent-team/src/client/message-body.ts
+  h_6325129ab49717 3,34,54,56
+packages/client-agent-team/src/client/message-mentions.ts
+  h_6325129ab49717 2,73,76,81,91,116
+packages/client-agent-team/tests/message-body.spec.ts
+  h_6325129ab49717 36,44
+packages/client-agent-team/tests/message-mentions.spec.ts
+  h_6325129ab49717 5,128
+packages/client-agent-team/tests/team-message.client.spec.tsx
+  h_6325129ab49717 42,52-53,137,148-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c733500c75d256e5472314008d1ccd49bffabd80",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
