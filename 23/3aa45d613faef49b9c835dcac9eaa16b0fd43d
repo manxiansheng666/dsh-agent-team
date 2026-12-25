@@ -1,0 +1,84 @@
+CHANGELOG.md
+  h_6325129ab49717 13,21
+cordis.patch.yml
+  h_6325129ab49717 39,41,43-44,50,52-53,58,60,65,74,84,87,96-97,111,120
+docs/frontend-design/components.md
+  h_6325129ab49717 11,28
+docs/frontend-design/components.zh.md
+  h_6325129ab49717 28
+docs/frontend-design/thread-and-composer.md
+  h_6325129ab49717 39,47,51,55,65
+docs/frontend-design/thread-and-composer.zh.md
+  h_6325129ab49717 40,42-43,49-50
+docs/team-collaboration/attention-and-messaging.md
+  h_6325129ab49717 19,29,44,58,86,92,94,96,98,100,102,104,120
+docs/team-collaboration/attention-and-messaging.zh.md
+  h_6325129ab49717 19,58,86,92,94,96,98,100,102,104,120
+docs/team-collaboration/tools.md
+  h_6325129ab49717 40,45,47-48
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 40,44,46-47
+packages/agent-team/src/inbox-notice.ts
+  h_6325129ab49717 266
+packages/agent-team/src/index.ts
+  h_6325129ab49717 4117
+packages/agent-team/src/ledger.ts
+  h_6325129ab49717 254,3364,3414,3527,10152-10156,10162,10165-10173
+packages/agent-team/src/mentions.ts
+  h_6325129ab49717 17,66
+packages/agent-team/src/types/collaboration-requests.ts
+  h_6325129ab49717 50-51,174-175,245-246
+packages/agent-team/tests/body-authored-mentions.spec.ts
+  h_6325129ab49717 11,13,26,28,38,45-57,68,83,86,97,119,121,132,148,193,207,213,218
+packages/agent-team/tests/member-lifecycle-core.spec.ts
+  h_6325129ab49717 1089,1098,1145,1457
+packages/agent-team/tests/shipping.spec.ts
+  h_6325129ab49717 347,371-377
+packages/client-agent-team/src/client/TeamComposer.tsx
+  h_6325129ab49717 1,12,20,24,66,76-80,121-124
+packages/client-agent-team/src/client/TeamMainStream.tsx
+  h_6325129ab49717 23,198,202,218
+packages/client-agent-team/src/client/TeamMessage.tsx
+  h_6325129ab49717 12,144-145
+packages/client-agent-team/src/client/TeamProjectPanel.tsx
+  h_6325129ab49717 98
+packages/client-agent-team/src/client/TeamThreadPage.tsx
+  h_6325129ab49717 106
+packages/client-agent-team/src/client/composer-mentions.ts
+  h_6325129ab49717 36,39,79
+packages/client-agent-team/src/client/drafts.ts
+  h_6325129ab49717 1,50,84-85,106-119,123
+packages/client-agent-team/src/client/message-mentions.ts
+  h_6325129ab49717 2,27-29,31,33,95-101,110,116-128
+packages/client-agent-team/src/client/thread-controller-write.ts
+  h_6325129ab49717 3,109,114,124-125,130-133
+packages/client-agent-team/src/client/thread-facts.ts
+  h_6325129ab49717 2,30,33
+packages/client-agent-team/tests/message-mentions.spec.ts
+  h_6325129ab49717 5,117-126,129,134-138,140-141
+packages/client-agent-team/tests/team-composer-mention.client.spec.tsx
+  h_6325129ab49717 127-128
+packages/client-agent-team/tests/team-message.client.spec.tsx
+  h_6325129ab49717 461,469
+packages/client-agent-team/tests/team-mode-conversation.client.spec.tsx
+  h_6325129ab49717 85-86,94,289,299-300,302,306,310
+packages/tool-agent-team/src/member-output.ts
+  h_6325129ab49717 281,296,310,316,319,383
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 334,343-346,356-359,371,375-376,388,392,411-412,421-426,437-438
+packages/tool-agent-team/tests/team-notify.spec.ts
+  h_6325129ab49717 1-19
+packages/tool-agent-team/tests/team-tools-render.spec.ts
+  h_6325129ab49717 476-482,732,929,956,966
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "233aa45d613faef49b9c835dcac9eaa16b0fd43d",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
