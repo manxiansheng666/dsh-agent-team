@@ -22,6 +22,7 @@ import { TeamThreadCard } from './TeamThreadCard.tsx'
 import type { TeamAvatarHuman } from './TeamAvatarStack.tsx'
 import { formatActivity } from './activity-copy.ts'
 import { factKey, firstUnreadMention, mergeFacts, messageFact, stableMentionNames } from './thread-facts.ts'
+import { stableReferenceNames } from './message-mentions.ts'
 import { chunkTimeline, placeCards, type TimelineNode } from './team-separators.ts'
 import { cachedResolvedMessageRef, useResolvedMessageRefVersion } from './refs.ts'
 import { hostTaskRefLookup, hostThreadRefLookup, jumpToTaskThread, jumpToThread, resolvedThreadDestination, rosterAccountableOwner, type ResolvedMemberRef } from './refs.ts'
@@ -116,6 +117,7 @@ export function TeamProjectPanel({ surface, workspaceId, projectRef, threadRef, 
   const followerIds = followerObservation.ids
 
   const mentionHandlesMap = useMemo(() => new Map(members.map(status => [status.member.memberId, status.member.handle.replace(/^@/, '')])), [members])
+  const referenceNames = stableReferenceNames(members, humanName)
 
   // Stable: it is a dependency of the memoized ref opener below, and TeamMessage is memoized on that.
   // A resolved ref carries its own Project: a discussion may cite one in a sibling Project, and the panel opens there.
@@ -185,6 +187,7 @@ export function TeamProjectPanel({ surface, workspaceId, projectRef, threadRef, 
         t={t}
         occurredAt={fact.message.occurredAt}
         mentionNames={stableMentionNames(fact.mentions, mentionHandlesMap, humanName)}
+        referenceNames={referenceNames}
         onOpenRef={openRef}
         onResolveTaskRefs={lookupTaskRefs}
         onResolveThreadRefs={lookupThreadRefs}

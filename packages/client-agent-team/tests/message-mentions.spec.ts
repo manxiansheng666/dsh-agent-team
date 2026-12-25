@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AgentTeamClientMemberStatus, AgentTeamMemberId } from '@contexera/dsh-agent-team/types'
 import { AGENT_TEAM_HUMAN_HANDLE } from '@contexera/dsh-agent-team/host'
 import { MENTION_BODY_FIXTURE } from '../../agent-team/tests/fixtures/mention-bodies.ts'
-import { bodyMentionsHuman, containsMention, HUMAN_HISTORIC_HANDLE, HUMAN_MEMBER_ID, mentionNamesOf, mentionedMemberIds, splitMentionNames } from '../src/client/message-mentions.ts'
+import { bodyMentionsHuman, containsMention, HUMAN_HISTORIC_HANDLE, HUMAN_MEMBER_ID, mentionNamesOf, mentionedMemberIds, referenceNamesOf, splitMentionAndReferenceNames, splitMentionNames, splitReferenceNames } from '../src/client/message-mentions.ts'
 
 /** One Client roster row: the fields the mention preview reads — handle, state, presence. */
 function memberStatus(memberId: string, handle: string, extra: { readonly presence?: 'available' | 'working' | 'error' | 'unavailable'; readonly state?: 'enabled' | 'suspended' | 'inactive' | 'archived' } = {}): AgentTeamClientMemberStatus {
@@ -123,6 +123,27 @@ describe('Message mentions', () => {
     expect(mentionedMemberIds('builder please review', members)).toEqual([])
     expect(mentionedMemberIds('mail a@builder.com', members)).toEqual([])
     expect(mentionedMemberIds('', members)).toEqual([])
+  })
+
+  it('renders # references as display-only names and never as notifications', () => {
+    expect(splitReferenceNames('下一棒 #builder，请 @lead', ['builder']).segments).toEqual([
+      { text: '下一棒 ', mention: false },
+      { text: '#builder', mention: false, reference: true, name: 'builder' },
+      { text: '，请 @lead', mention: false },
+    ])
+    expect(splitMentionAndReferenceNames('下一棒 #builder，请 @lead', ['lead'], ['builder']).segments).toEqual([
+      { text: '下一棒 ', mention: false },
+      { text: '#builder', mention: false, reference: true, name: 'builder' },
+      { text: '，请 ', mention: false },
+      { text: '@lead', mention: true, name: 'lead' },
+    ])
+    expect(splitReferenceNames('`#builder` and mail#builder', ['builder']).segments).toEqual([
+      { text: '`#builder` and mail#builder', mention: false },
+    ])
+    const members = [memberStatus('member:builder', 'builder')]
+    expect(mentionedMemberIds('下一棒 #builder', members)).toEqual([])
+    expect(mentionedMemberIds('下一棒 #builder，请 @builder', members)).toEqual(['member:builder'])
+    expect(referenceNamesOf(members, 'Ada')).toEqual(['builder', { name: 'Ada', also: [HUMAN_HISTORIC_HANDLE] }])
   })
 
   it('reads a typed @all as plain text and a written handle as its Member', () => {

@@ -93,13 +93,15 @@ Task reminder 只在当前 durable 条件仍成立时参与投递。读取会从
 
 ## Mentions
 
-Message 正文决定投递。写出 `@Handle` 才 mention 一个可寻址的 Member；请求不另带收件人列表。Human 与 Agent 的 Message 由 Host 使用同一解析器处理。
+Message 正文决定投递。写出 `@Handle` 才 mention 一个可寻址的 Member；请求不另带收件人列表。写出 `#Handle` 是只显示的成员点名：渲染为独立的 chip，不投递、不唤醒、不产生 direct marker。Human 与 Agent 的 Message 由 Host 使用同一 `@` 解析器处理。
 
 匹配忽略大小写，长 handle 优先，跳过行内代码与围栏代码块，并按 ASCII 词边界识别。因此 `mail@host.example` 保持普通文本，中文可以直接写 `请@Reeve`。裸 handle 或不可寻址的名字保持普通文本。规则版本 2 起，`@all` 只是普通文本，需要逐一写出收件人。
 
 `@human` 是跨改名有效的 Human 永久别名，不能分配给 Agent。mention Human 会通知它，但不让它 follow。mention 收件人排除发送者自己。
 
 创建、回复或 Main stream 发言中的 mention 只产生一次 direct marker，不开始或恢复 Attention。现行规则下，可寻址集合来自 Project 所属 Workspace，不要求加入 Project 或接受邀请。
+
+`#Handle` 点名不改变 follow、读取状态或任何 Inbox marker。说明下一棒是谁、引用参与者或列出名单而不打扰对方时用它；只有确实需要对方读到这条 Message 时才用 `@Handle`。
 
 Task Thread 的 accountable 接收其普通更新；其他读者只收到 direct marker。因此在 Task Thread 上 mention 或回复某位 Member 才能送达对方，且非负责人不能 follow 一个 Task Thread。
 

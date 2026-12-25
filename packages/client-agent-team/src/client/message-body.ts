@@ -1,6 +1,6 @@
 import type { AgentTeamTaskRef, AgentTeamThreadRef } from '@contexera/dsh-agent-team/types'
 import { splitBrandedRefs } from './branded-refs.ts'
-import { mentionNameOf, splitMentionNames, type MentionHandle } from './message-mentions.ts'
+import { mentionNameOf, splitMentionAndReferenceNames, splitMentionNames, type MentionHandle } from './message-mentions.ts'
 
 const MARKDOWN_BLOCK_CONSTRUCT = /(^|\n)[ \t]{0,3}(?:#{1,6}[ \t]|>[ \t]|[-*+][ \t]|\d+[.)][ \t])|^[ \t]*\|.+\|/m
 const MARKDOWN_INLINE_CONSTRUCT = /[`*_[\]!]|~~~|```/
@@ -31,7 +31,7 @@ export interface PlannedMessageBody {
   /** Rich Agent Markdown: only such bodies get the post-render chipify pass. */
   readonly richAgentBody: boolean
   readonly render: MessageBodyRender
-  readonly inline?: ReturnType<typeof splitMentionNames>
+  readonly inline?: ReturnType<typeof splitMentionAndReferenceNames>
   readonly fallbackNames: readonly string[]
   /** Non-Task branded refs for the trailing fallback row; rich Agent bodies keep the legacy row. */
   readonly fallbackRefs: readonly string[]
@@ -46,13 +46,15 @@ export interface PlannedMessageBody {
 export function planMessageBody(body: string, options: {
   readonly human: boolean
   readonly mentionNames?: readonly MentionHandle[]
+  readonly referenceNames?: readonly MentionHandle[]
   readonly canOpenRefs: boolean
 }): PlannedMessageBody {
   const stripped = stripAttachmentLines(body)
   const displayBody = stripped === '' ? body : stripped
   const richAgentBody = !options.human && !isPlainTextBody(displayBody)
-  const inline = (options.human || isPlainTextBody(displayBody)) && options.mentionNames !== undefined && options.mentionNames.length > 0
-    ? splitMentionNames(displayBody, options.mentionNames)
+  const hasInlineNames = (options.mentionNames?.length ?? 0) > 0 || (options.referenceNames?.length ?? 0) > 0
+  const inline = (options.human || isPlainTextBody(displayBody)) && hasInlineNames
+    ? splitMentionAndReferenceNames(displayBody, options.mentionNames ?? [], options.referenceNames ?? [])
     : undefined
   const fallbackNames = inline !== undefined ? inline.unmatched
     : richAgentBody && options.canOpenRefs && options.mentionNames !== undefined

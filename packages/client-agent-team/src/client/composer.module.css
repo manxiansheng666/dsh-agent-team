@@ -162,6 +162,10 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.mentionOption[data-reference='true'] .mentionName {
+  color: var(--dsw-alias-label-secondary);
+}
+
 .mentionDescription {
   min-width: 0;
   overflow: hidden;

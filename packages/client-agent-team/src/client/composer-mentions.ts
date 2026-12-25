@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
-import { startsMentionAt } from '@contexera/dsh-agent-team/mentions'
+import { startsMentionAt, startsReferenceAt } from '@contexera/dsh-agent-team/mentions'
 import type { AgentTeamClientMemberStatus } from '@contexera/dsh-agent-team/types'
 import { useAnchoredMaxHeight, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
 import { buildMentionGroups, type MentionRoster, type MentionSurface } from './mention-presentation.ts'
@@ -9,6 +9,7 @@ interface MentionMatch {
   readonly start: number
   readonly end: number
   readonly query: string
+  readonly marker: '@' | '#'
 }
 
 function findMention(draft: string, caret: number): MentionMatch | undefined {
@@ -16,11 +17,12 @@ function findMention(draft: string, caret: number): MentionMatch | undefined {
   if (beforeCaret.length === 0 || /\s/u.test(beforeCaret.at(-1) ?? '')) return undefined
   let tokenStart = beforeCaret.length
   while (tokenStart > 0 && !/\s/u.test(beforeCaret[tokenStart - 1]!)) tokenStart -= 1
-  const at = beforeCaret.lastIndexOf('@')
+  const at = Math.max(beforeCaret.lastIndexOf('@'), beforeCaret.lastIndexOf('#'))
   if (at < tokenStart) return undefined
-  // A pick must land where the Host reads a call, not where it keeps prose.
-  if (!startsMentionAt(draft, at)) return undefined
-  return { start: at, end: caret, query: beforeCaret.slice(at + 1) }
+  const marker = draft[at] === '#' ? '#' : '@'
+  // A pick must land where the body scan reads a name, not where it keeps prose.
+  if (marker === '@' ? !startsMentionAt(draft, at) : !startsReferenceAt(draft, at)) return undefined
+  return { start: at, end: caret, query: beforeCaret.slice(at + 1), marker }
 }
 
 interface ComposerMentionInput {
@@ -69,7 +71,7 @@ export function useComposerMentions({ draft, surface, members, roster, rootRef, 
 
   const selectOption = (status: AgentTeamClientMemberStatus): void => {
     if (mention === undefined) return
-    const inserted = `@${status.member.handle} `
+    const inserted = `${mention.marker}${status.member.handle} `
     const nextDraft = `${draft.slice(0, mention.start)}${inserted}${draft.slice(mention.end)}`
     const nextCaret = mention.start + inserted.length
     writeDraft(nextDraft)
@@ -105,5 +107,5 @@ export function useComposerMentions({ draft, surface, members, roster, rootRef, 
     return false
   }
 
-  return { menuRef, menuMaxHeight, menuOpen, groups, options, activeOption, activeOptionRef, optionIndexById, highlight, updateMention, selectOption, handleKeyDown }
+  return { menuRef, menuMaxHeight, menuOpen, mentionMarker: mention?.marker, groups, options, activeOption, activeOptionRef, optionIndexById, highlight, updateMention, selectOption, handleKeyDown }
 }

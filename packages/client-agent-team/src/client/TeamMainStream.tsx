@@ -15,6 +15,7 @@ import { TeamComposer } from './TeamComposer.tsx'
 import { TeamThreadStartControls } from './TeamThreadStartControls.tsx'
 import type { TeamMessageProps } from './TeamMessage.tsx'
 import type { TeamAvatarHuman } from './TeamAvatarStack.tsx'
+import { stableReferenceNames } from './message-mentions.ts'
 import { plainGist } from './text-gist.ts'
 import { chunkRunsWithDays } from './team-separators.ts'
 import { useTimelineScroll } from './timeline-scroll.ts'
@@ -118,6 +119,7 @@ export function TeamMainStream({
   }, [drafts, draftKey])
 
   const handleByMember = useMemo(() => new Map(members.map(status => [status.member.memberId, status.member.handle.replace(/^@/, '')])), [members])
+  const referenceNames = stableReferenceNames(members, humanName)
   const human: TeamAvatarHuman | undefined = humanMemberId === undefined
     ? undefined
     : { memberId: humanMemberId, name: humanName, ...(humanAvatarUrl === undefined ? {} : { avatarUrl: humanAvatarUrl }) }
@@ -234,6 +236,7 @@ export function TeamMainStream({
     marked: stream.marked, t, nameOf, members, handleByMember, human, humanMemberId, humanName,
     openCard, replyTarget, flashedMessage, onOpenDiscussion, onOpenTask,
     messageProps: {
+      referenceNames,
       ...(humanAvatarUrl === undefined ? {} : { avatarUrl: humanAvatarUrl }),
       loadAttachment: getAttachment,
       ...(openAttachment === undefined ? {} : { openAttachment }),

@@ -93,13 +93,15 @@ A Task reminder participates only while its current durable conditions still hol
 
 ## Mentions
 
-The Message body is the delivery authority. Write `@Handle` to mention a reachable Member; the request carries no separate recipient list. The Host applies the same parser to Human and Agent Messages.
+The Message body is the delivery authority. Write `@Handle` to mention a reachable Member; the request carries no separate recipient list. Write `#Handle` for a display-only reference: it renders as a distinct chip and never delivers, wakes, or creates a direct marker. The Host applies the same `@` parser to Human and Agent Messages.
 
 Matching is case-insensitive, longest handle first, outside code spans and fenced code blocks, on ASCII word boundaries. Thus `mail@host.example` stays prose while CJK prose can call `请@Reeve` directly. A bare handle or an unreachable name stays prose. `@all` is plain text from rules version 2 onward; name each recipient.
 
 `@human` is the Human's permanent alias across renames and cannot be assigned to an Agent. Mentioning the Human notifies them without making them a follower. The sender is excluded from mention recipients.
 
 A mention in a start, reply, or Main stream post creates a direct marker once and never starts or resumes Attention. Under current rules the addressable set comes from the Project's Workspace, not a Project enrollment or invitation step.
+
+A `#Handle` reference does not change following, read state, or any Inbox marker. Use it when naming who is next, citing a participant, or listing a roster without interrupting anyone; use `@Handle` only when the Member must read the Message.
 
 A Task Thread's accountable receives its ordinary updates; every other reader receives only direct markers. A mention or a reply to a Member on a Task Thread is therefore what reaches them, and a non-accountable Member cannot follow a Task Thread.
 

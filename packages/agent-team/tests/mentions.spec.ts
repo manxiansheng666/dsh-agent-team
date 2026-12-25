@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasAllMarker, resolveBodyMentions, scanBodyHandles, startsMentionAt } from '../src/mentions.ts'
+import { hasAllMarker, resolveBodyMentions, scanBodyHandles, scanBodyReferenceHandles, startsMentionAt, startsReferenceAt } from '../src/mentions.ts'
 import type { AgentTeamBodyMentionCandidate } from '../src/mentions.ts'
 import type { AgentTeamMemberId } from '../src/types.ts'
 import { MENTION_BODY_FIXTURE } from './fixtures/mention-bodies.ts'
@@ -144,5 +144,29 @@ describe('scanBodyHandles reports ranges in body order', () => {
 
   it('reads nothing outside the roster and nothing inside code', () => {
     expect(scanBodyHandles('`@tars` and @stranger', ['tars'])).toEqual([])
+  })
+})
+
+describe('display-only # references', () => {
+  it('never becomes a mention or an @all delivery', () => {
+    expect(resolve('#tars and #Reeve are next')).toEqual({ names: [], all: false })
+    expect(resolve('#tars @Reeve')).toEqual({ names: ['Reeve'], all: false })
+    expect(resolve('#all')).toEqual({ names: [], all: false })
+  })
+
+  it('scans the same boundaries, longest handle first, outside code', () => {
+    expect(scanBodyReferenceHandles('下一棒 #Reeve，然后 #reeves', ['Reeve', 'reeves'])).toEqual([
+      { handle: 'Reeve', start: 4, end: 10 },
+      { handle: 'reeves', start: 14, end: 21 },
+    ])
+    expect(scanBodyReferenceHandles('mail#tars and `#tars`', ['tars'])).toEqual([])
+    expect(scanBodyReferenceHandles('#tars-like work', ['tars'])).toEqual([{ handle: 'tars', start: 0, end: 5 }])
+  })
+
+  it('only starts where the picker may offer a reference', () => {
+    expect(startsReferenceAt('#tars', 0)).toBe(true)
+    expect(startsReferenceAt('请#tars', 1)).toBe(true)
+    expect(startsReferenceAt('a#tars', 1)).toBe(false)
+    expect(startsReferenceAt('##tars', 1)).toBe(false)
   })
 })

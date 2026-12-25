@@ -64,7 +64,7 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
     drafts.writeDraft(draftKey, nextDraft)
     onEdit?.()
   }
-  const { menuRef, menuMaxHeight, menuOpen, groups, options, activeOption, activeOptionRef, optionIndexById, highlight, updateMention, selectOption, handleKeyDown } =
+  const { menuRef, menuMaxHeight, menuOpen, mentionMarker, groups, options, activeOption, activeOptionRef, optionIndexById, highlight, updateMention, selectOption, handleKeyDown } =
     useComposerMentions({
       draft,
       surface: mentionSurfaceOf(draftKey),
@@ -75,6 +75,7 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
       writeDraft,
     })
   const listId = 'team-mention-suggestions'
+  const mentionMarkerChar = mentionMarker ?? '@'
 
   useLayoutEffect(() => {
     const input = inputRef.current
@@ -144,7 +145,7 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
           aria-label={t('cancelReply')} title={t('cancelReply')}>×</button>}
       </div>}
       <div className={css.inputArea}>
-        {menuOpen && <div id={listId} ref={menuRef} className={css.mentionMenu} role="listbox" aria-label={t('mentionSuggestions')} style={{ maxHeight: menuMaxHeight }}>
+        {menuOpen && <div id={listId} ref={menuRef} className={css.mentionMenu} role="listbox" aria-label={t(mentionMarker === '#' ? 'referenceSuggestions' : 'mentionSuggestions')} style={{ maxHeight: menuMaxHeight }}>
           {options.length === 0
             ? <p className={css.mentionEmpty} role="presentation">{t('mentionNoMatch')}</p>
             : groups.map(group => (
@@ -165,9 +166,10 @@ export function TeamComposer({ members, followerMemberIds, projectMemberIds, own
                     onClick={() => { selectOption(status) }}
                     data-mention-group={group.key}
                     data-mention-inside={String(group.key !== 'other')}
+                    data-reference={mentionMarker === '#' ? 'true' : undefined}
                   >
                     <TeamPresenceDot status={status} t={t} />
-                    <span className={css.mentionName}>@{status.member.handle}</span>
+                    <span className={css.mentionName}>{mentionMarkerChar}{status.member.handle}</span>
                     <span className={css.mentionDescription}>{status.member.description}</span>
                   </button>
                 })}

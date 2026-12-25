@@ -43,10 +43,16 @@ function codeRanges(body: string): readonly (readonly [number, number])[] {
  */
 const CALL_BOUNDARY_START = '(?<![\\w@])'
 const CALL_BOUNDARY_END = '(?=$|[^\\w])'
+const REFERENCE_BOUNDARY_START = '(?<![\\w@#])'
 
 /** Whether an `@` at `at` would start a call, so the composer opens its picker exactly where delivery reads one. */
 export function startsMentionAt(body: string, at: number): boolean {
   return !/[\w@]/u.test(body.slice(at - 1, at))
+}
+
+/** Whether a `#` at `at` starts a reference, so the Client opens its picker where the chip scanner reads one. */
+export function startsReferenceAt(body: string, at: number): boolean {
+  return !/[\w@#]/u.test(body.slice(at - 1, at))
 }
 
 const ALL_MARKER = new RegExp(`${CALL_BOUNDARY_START}@all${CALL_BOUNDARY_END}`, 'iu')
@@ -58,8 +64,17 @@ export function hasAllMarker(body: string): boolean {
   return marker !== null && !excluded.some(([start, end]) => marker.index >= start && marker.index < end)
 }
 
+/** Every authored `#Handle` reference: same boundaries and code exclusions as mentions, but it never delivers. */
+export function scanBodyReferenceHandles(body: string, handles: readonly string[]): readonly AgentTeamBodyHandleMatch[] {
+  return scanMarkedBodyHandles(body, handles, '#', REFERENCE_BOUNDARY_START)
+}
+
 /** Every `@Handle` occurrence naming one of `handles`: case-insensitive, on the ASCII word boundaries `CALL_BOUNDARY_START`/`CALL_BOUNDARY_END` define, longest first, outside code. The `@` is required. This is the single definition of an authored mention, shared by Host delivery and Client chip rendering. */
 export function scanBodyHandles(body: string, handles: readonly string[]): readonly AgentTeamBodyHandleMatch[] {
+  return scanMarkedBodyHandles(body, handles, '@', CALL_BOUNDARY_START)
+}
+
+function scanMarkedBodyHandles(body: string, handles: readonly string[], marker: '@' | '#', boundaryStart: string): readonly AgentTeamBodyHandleMatch[] {
   const seen = new Set<string>()
   const usable: string[] = []
   for (const handle of handles) {
@@ -72,7 +87,7 @@ export function scanBodyHandles(body: string, handles: readonly string[]): reado
   const excluded = codeRanges(body)
   const ordered = [...usable].sort((left, right) => right.length - left.length)
   const pattern = new RegExp(
-    `${CALL_BOUNDARY_START}@(?:${ordered.map(handle => escapeRegExp(handle)).join('|')})${CALL_BOUNDARY_END}`,
+    `${boundaryStart}${escapeRegExp(marker)}(?:${ordered.map(handle => escapeRegExp(handle)).join('|')})${CALL_BOUNDARY_END}`,
     'giu',
   )
   const matches: AgentTeamBodyHandleMatch[] = []

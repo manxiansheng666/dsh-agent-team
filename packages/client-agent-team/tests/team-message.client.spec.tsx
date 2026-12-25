@@ -39,6 +39,25 @@ describe('TeamMessage structured mention rendering', () => {
     expect([...container.querySelectorAll('div')].some(div => hasClassToken(div, 'mentionsRow'))).toBe(false)
   })
 
+  it('renders # references as distinct display-only chips', () => {
+    const { container } = render(
+      <TeamMessage
+        senderName="Builder"
+        memberId={'member:builder' as AgentTeamMemberId}
+        human={false}
+        body="下一棒 #lead，请 @builder 看一下"
+        mentionNames={['builder']}
+        referenceNames={['lead']}
+      />,
+    )
+    const references = [...container.querySelectorAll('[data-reference-chip]')]
+    expect(references.map(chip => chip.textContent)).toEqual(['#lead'])
+    expect(hasClassToken(references[0]!, 'reference')).toBe(true)
+    const mentions = [...container.querySelectorAll('[data-mention-chip]')]
+    expect(mentions.map(chip => chip.textContent)).toEqual(['@builder'])
+    expect(container.querySelector('[data-mentions-me]')).toBeNull()
+  })
+
   it('chips every handle alike and states "this one is you" on the row, not on the chip', () => {
     const { container } = render(
       <TeamMessage
@@ -115,6 +134,24 @@ describe('TeamMessage structured mention rendering', () => {
     const row = [...container.querySelectorAll('div')].find(div => hasClassToken(div, 'mentionsRow'))
     expect(row?.textContent).toContain('@builder')
     expect(row?.textContent).not.toContain('@lead')
+  })
+
+  it('renders # reference chips in rich markdown once ref navigation exists', () => {
+    const { container } = render(
+      <TeamMessage
+        senderName="Builder"
+        memberId={'member:builder' as AgentTeamMemberId}
+        human={false}
+        body={'**计划**\n\n下一棒 #lead，请 @builder'}
+        mentionNames={['builder']}
+        referenceNames={['lead']}
+        onOpenRef={() => {}}
+      />,
+    )
+    const references = [...container.querySelectorAll('[data-reference-chip]')]
+    expect(references.map(chip => chip.textContent)).toEqual(['#lead'])
+    expect(hasClassToken(references[0]!, 'reference')).toBe(true)
+    expect(container.querySelectorAll('[data-mention-chip]')).toHaveLength(1)
   })
 
   it('keeps human literal bodies on the inline flow', () => {

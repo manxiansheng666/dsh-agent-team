@@ -132,6 +132,24 @@ describe('TeamComposer mention menu', () => {
     expect(ui.queryByRole('listbox')).toBeNull()
   })
 
+  it('offers # references as display-only picks with no notify preview', () => {
+    const insider = status('insider', 'member:insider-reference')
+    const drafts = new TeamDraftStore()
+    const ui = render(<TeamComposer members={[insider]} projectMemberIds={new Set([insider.member.memberId])} drafts={drafts}
+      draftKey={'project:project:one' as never} pending={false} onSubmit={() => {}} t={t} />)
+
+    openMenu(ui, '下一棒 #ins')
+    expect(ui.getByRole('listbox', { name: zh.referenceSuggestions })).toBeTruthy()
+    expect(optionTexts(ui).some(text => text.includes('#insider'))).toBe(true)
+
+    fireEvent.click(ui.getByRole('option', { name: /#insider/ }))
+    const textarea = ui.container.querySelector('textarea') as HTMLTextAreaElement
+    expect(textarea.value).toBe('下一棒 #insider ')
+    expect(ui.queryByRole('listbox')).toBeNull()
+    expect(ui.container.querySelector('[data-team-notify]')).toBeNull()
+    expect(mentionedMemberIds(textarea.value, [insider])).toEqual([])
+  })
+
   it('shows an empty-state line when a query matches nobody, rather than closing', () => {
     const drafts = new TeamDraftStore()
     const ui = render(<TeamComposer members={[inside]} projectMemberIds={new Set([inside.member.memberId])} drafts={drafts}

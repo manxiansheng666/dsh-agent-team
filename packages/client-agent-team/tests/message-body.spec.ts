@@ -33,6 +33,24 @@ describe('Message body', () => {
     expect(plan.taskRefs).toEqual([])
   })
 
+  it('plans # references inline without adding them to the mention fallback row', () => {
+    const plan = planMessageBody('下一棒 #builder，请 @lead 看一下', {
+      human: true,
+      mentionNames: ['lead'],
+      referenceNames: ['builder'],
+      canOpenRefs: true,
+    })
+    expect(plan.render).toBe('inline')
+    expect(plan.inline?.segments).toEqual([
+      { text: '下一棒 ', mention: false },
+      { text: '#builder', mention: false, reference: true, name: 'builder' },
+      { text: '，请 ', mention: false },
+      { text: '@lead', mention: true, name: 'lead' },
+      { text: ' 看一下', mention: false },
+    ])
+    expect(plan.fallbackNames).toEqual([])
+  })
+
   it('keeps a plain Agent body literal only when it carries navigable refs', () => {
     const plain = planMessageBody('纯文本回复', { human: false, canOpenRefs: true })
     expect(plain.render).toBe('markdown')
