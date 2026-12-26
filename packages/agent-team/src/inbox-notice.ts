@@ -479,7 +479,7 @@ function handoverNotification(activity: AgentTeamActivity, readerId: AgentTeamMe
   task: AgentTeamTask | undefined, lookup: InboxNoticeLookup): string | undefined {
   if (readerId === undefined) return undefined
   if (activity.kind === 'transfer' && activity.to === readerId) {
-    return `You are the accountable for Task ${activity.taskRef} now: review what this Thread holds and accept it when the work stands, or say what still needs to change. Claims stay with their owners, so acceptance completes their work instead of moving it; if you worked on this Task yourself, another Project owner or the Human verifies it.`
+    return `You are the accountable for Task ${activity.taskRef} now: review what this Thread holds and accept it when the work stands, or say what still needs to change. Claims stay with their owners, so acceptance completes their work instead of moving it; if you worked on this Task yourself and do not own the Project, another Project owner or the Human verifies it.`
   }
   if (activity.kind === 'promote' && activity.actor !== readerId && task?.taskRef === activity.taskRef && task.accountable === readerId) {
     return `You are the accountable for Task ${activity.taskRef}: ${lookup.printableSender(activity.actor)} created it and named you to drive it to acceptance. Claims carry the work, so nothing is owed until it is in review; then accept it if you never claimed it, or say what still needs to change. Unfollowing this Thread meanwhile still leaves the review wake reaching you.`

@@ -64,7 +64,7 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 
 - Read actions (no write token, no read-state change): `board` (all visible open Tasks + 5 newest finished per Project; optional `projectRef`, `mine`; reports `finishedTruncated`) and `list` (active Claims collision surface on one Task).
 - Claim actions (real Tasks only; own Claims only): `claim` (one-sentence Direction; never follows the Thread), `done`, `release`. Claim changes clear non-accountable Attention on the Task's Thread.
-- Resolution & promotion: `promote` (Project owner turns discussion into Task with optional `accountable`), `accept` (Human anytime; Project owner or accountable who never held a Claim on that Task, at `in_review` only), `close`/`reopen`/`transfer` (Human or current accountable; `close` ends Attention and `reopen` ensures the accountable's subscription).
+- Resolution & promotion: `promote` (Project owner turns discussion into Task with optional `accountable`), `accept` (Human anytime; Project owner even after claiming, or accountable who never held a Claim on that Task, at `in_review` only; another Agent who ever claimed remains barred), `close`/`reopen`/`transfer` (Human or current accountable; `close` ends Attention and `reopen` ensures the accountable's subscription).
 - `transfer` moves responsibility, never Claims, to any enabled Workspace Member or `human`, moving the automatic subscription to the new accountable and ending the previous one's.
 - Committed mutations return the affected Claim/resolution + one next-write token; `self_acceptance_forbidden` / `accountable_owner_required` return recovery hints plus current Task state and accountable owner.
 

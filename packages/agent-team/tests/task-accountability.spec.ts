@@ -3,7 +3,7 @@ import { SessionId } from '@deepseek-ai/dsh-session'
 import { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { MemoryMediaPool } from './helpers/memory-backend.ts'
 import { openTestLedger, openTestTable } from './helpers/ledger-harness.ts'
-import { AGENT_TEAM_HUMAN_MEMBER_ID, AgentTeamLedger, TASK_BOARD_FINISHED_PER_PROJECT, agentTeamHumanActor } from '../src/ledger.ts'
+import { AGENT_TEAM_HUMAN_MEMBER_ID, AGENT_TEAM_RULES_VERSION, AgentTeamLedger, TASK_BOARD_FINISHED_PER_PROJECT, agentTeamHumanActor } from '../src/ledger.ts'
 import { agentTeamDomainSpec } from '../src/spec.ts'
 import type { AgentTeamHumanActor, AgentTeamMemberActor, AgentTeamMemberId, AgentTeamOperation, AgentTeamOperationId, AgentTeamRequestId, AgentTeamTask } from '../src/types.ts'
 
@@ -12,9 +12,9 @@ const human = agentTeamHumanActor()
 let counter = 0
 const requestId = (label: string) => `test:accountability:${label}:${++counter}` as AgentTeamRequestId
 
-async function seed(options?: { readonly validateLedger?: boolean }) {
+async function seed(options?: { readonly validateLedger?: boolean; readonly rulesVersion?: number }) {
   const { pool, table, ledger } = await openTestLedger({
-    ledgerOptions: { rulesVersion: 2 },
+    ledgerOptions: { rulesVersion: options?.rulesVersion ?? 2 },
     initialize: true,
     ...(options?.validateLedger !== undefined ? { validateLedger: options.validateLedger } : {}),
   })
@@ -412,5 +412,58 @@ describe('Task accountability in final rules version 2', () => {
     if (foreign.value.kind !== 'committed') throw new Error('discussion did not commit')
     await expect(team.ledger.startThread({ requestId: requestId('cross-source'), actor: team.owner.actor, workspaceId: alpha,
       projectRef: team.projectRef, kind: 'task', body: 'Cross-source', sourceThreadRefs: [foreign.value.thread.threadRef] })).rejects.toThrow(/must be a discussion/)
+  })
+})
+
+describe('Project owner self-acceptance under rules version 12', () => {
+  it('lets a Project owner accept a Task it claimed and marked done', async () => {
+    const team = await seed({ rulesVersion: AGENT_TEAM_RULES_VERSION })
+    const started = await startTask(team, team.owner.actor)
+    const done = await claim(team, started.task, team.owner.actor, 'done')
+    expect(done.task.status).toBe('in_review')
+    expect(team.ledger.taskBoard(team.owner.actor, { workspaceId: alpha }).open
+      .find(item => item.task.taskRef === started.task.taskRef)?.needsAcceptance).toBe(true)
+    const accepted = await team.ledger.changeTask({ requestId: requestId('owner-self-accept'), actor: team.owner.actor,
+      workspaceId: alpha, taskRef: started.task.taskRef, action: 'accept', baseRevision: done.thread.revision })
+    expect(accepted.value).toMatchObject({ kind: 'committed', task: { status: 'done', resolution: 'accepted' } })
+    expect(() => new AgentTeamLedger(team.table).validate()).not.toThrow()
+  })
+
+  it('lets a Project owner accept after a released Claim and another executor finished', async () => {
+    const team = await seed({ rulesVersion: AGENT_TEAM_RULES_VERSION })
+    const started = await startTask(team, team.owner.actor)
+    await claim(team, started.task, team.owner.actor, 'released')
+    const done = await claim(team, started.task, team.reviewer.actor, 'done')
+    expect(done.task.status).toBe('in_review')
+    const read = await readTask(team, done.task, team.owner.actor)
+    const accepted = await team.ledger.changeTask({ requestId: requestId('owner-released-accept'), actor: team.owner.actor,
+      workspaceId: alpha, taskRef: started.task.taskRef, action: 'accept', baseRevision: read.thread.revision })
+    expect(accepted.value).toMatchObject({ kind: 'committed', task: { status: 'done', resolution: 'accepted' } })
+  })
+
+  it('keeps another accountable who ever claimed barred from self-acceptance', async () => {
+    const team = await seed({ rulesVersion: AGENT_TEAM_RULES_VERSION })
+    const executorId = 'member:executor' as AgentTeamMemberId
+    await team.ledger.addMember({ requestId: requestId('add-executor'), actor: human, workspaceId: alpha,
+      member: { memberId: executorId, sessionId: SessionId('session:executor'), workspaceId: alpha, handle: 'executor',
+        description: '', presetId: 'team-member', model: { provider: 'mock', model: 'mock' }, privateMemoryPath: '/tmp/executor', state: 'enabled' },
+      handle: 'executor', description: '', presetId: 'team-member', projectRefs: [team.projectRef], model: { provider: 'mock', model: 'mock' } })
+    const executor = { kind: 'member', memberId: executorId, handle: 'executor' } as AgentTeamMemberActor
+    const started = await startTask(team, human, executorId)
+    const done = await claim(team, started.task, executor, 'done')
+    expect(done.task.status).toBe('in_review')
+    await expect(team.ledger.changeTask({ requestId: requestId('non-owner-self-accept'), actor: executor,
+      workspaceId: alpha, taskRef: started.task.taskRef, action: 'accept', baseRevision: done.thread.revision }))
+      .rejects.toThrow(/self_acceptance_forbidden/)
+  })
+
+  it('still requires a Project owner to wait for in_review before accepting', async () => {
+    const team = await seed({ rulesVersion: AGENT_TEAM_RULES_VERSION })
+    const started = await startTask(team, team.owner.actor)
+    const active = await claim(team, started.task, team.owner.actor, 'active')
+    expect(active.task.status).toBe('in_progress')
+    await expect(team.ledger.changeTask({ requestId: requestId('owner-early-accept'), actor: team.owner.actor,
+      workspaceId: alpha, taskRef: started.task.taskRef, action: 'accept', baseRevision: active.thread.revision }))
+      .rejects.toThrow(/accept_requires_in_review/)
   })
 })

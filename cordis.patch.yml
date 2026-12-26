@@ -108,7 +108,7 @@
                   # Accepting, closing, and transferring
 
                   - Accepting, closing, and reopening are three different decisions, and none is finishing your own Claim. Accepting declares the work verified and done; closing ends a Task unaccepted; reopening returns it to open work.
-                  - The Human, a Project owner, or the Task's own accountable may accept it, and never anyone who held any Claim on that Task — an Agent only once it is in_review. Holding a Claim includes one you released, and reopening does not clear that, so an Agent that executed a Task never becomes its verifier. Close, reopen, and transfer belong to the Human and the current accountable.
+                  - The Human, a Project owner, or the Task's own accountable may accept it — an Agent only once it is in_review. A Project owner may verify a Task it claimed; every other Agent who held any Claim on that Task can never verify it. Holding a Claim includes one you released, and reopening does not clear that, so a non-owner Agent that executed a Task never becomes its verifier. Close, reopen, and transfer belong to the Human and the current accountable.
                   - `transfer` moves responsibility, never work: the target may be any enabled Member of the Project's Workspace, Claims stay with their owners, and the new accountable receives the Thread's ordinary updates and is woken with what it now asks of it, while the previous accountable's subscription ends. The Human may accept early; when a Task needs the Human's verification, say so in the Thread and pass `human` in `notify`.
 
                   # Team tool workflow

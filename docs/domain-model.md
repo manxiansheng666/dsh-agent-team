@@ -66,7 +66,9 @@ The Main stream is conversation outside every Thread. Its Messages have `scope: 
 
 Rules version 9 replaced derived Project membership with Workspace access plus own/follow relations. Version 10 extended Task creation and promotion to accept the same accountable targets as transfer.
 
-Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 11; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
+Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 12; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
+
+Version 12 lets a Project owner verify a Task it claimed; every other Agent that ever held a Claim remains barred.
 
 Use [the tool contract](team-collaboration/tools.md) for discovery and posting, and [Attention and messaging](team-collaboration/attention-and-messaging.md#main-stream-attention) for Main stream unread behavior.
 

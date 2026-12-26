@@ -284,6 +284,7 @@ describe('The handover prompt under rules version 3', () => {
     expect(notice.text).toContain(`You are the accountable for Task ${finished.task.taskRef} now`)
     expect(notice.text).toContain('accept it when the work stands')
     expect(notice.text).toContain('another Project owner or the Human verifies it')
+    expect(notice.text).toContain('and do not own the Project')
     adapter.enqueue(textResponse('Reviewing the Task I now own.'))
     await agent.whenIdle()
     expect(JSON.stringify(adapter.requests[0]!.messages)).toContain('You are the accountable for Task')

@@ -301,9 +301,11 @@ export const TASK_BOARD_FINISHED_PER_PROJECT = 5
  * in a second write, and a promotion that names one records it instead of the promoter. Version 11 gives a Task Thread one
  * follower, its accountable: creating, promoting, transferring, closing, reopening and explicitly following a Task Thread
  * all keep Attention on the accountable alone, a Claim never establishes Attention and releases a non-accountable owner's
- * Attention when it ends, and adopting version 11 prunes non-accountable Attention rows from Task Threads.
+ * Attention when it ends, and adopting version 11 prunes non-accountable Attention rows from Task Threads. Version 12 lets
+ * a Project owner verify a Task after claiming it; a non-owner who ever held a Claim remains barred. Adopting version 12
+ * records only the marker and needs no data migration.
  */
-export const AGENT_TEAM_RULES_VERSION = 11
+export const AGENT_TEAM_RULES_VERSION = 12
 
 /**
  * The bounded, single-line reason a finished run gives its Thread. It is derived
@@ -3738,10 +3740,12 @@ export class AgentTeamLedger {
         if (member.state !== 'enabled') throw new Error(`Agent Member '${member.handle}' is ${member.state}`)
         if (request.action === 'accept') {
           // A Task handed to a plain member is verified by that member; everybody else still needs the
-          // owner grant, and nobody who ever held a Claim may verify. The order keeps the two refusals distinct.
-          if (this.heldTaskClaimFrom(this.state, task.taskRef, request.actor.memberId)) throw new Error(`An Agent who held any Claim cannot accept this Task (self_acceptance_forbidden) — ${recoveryFor('self_acceptance_forbidden').sentence({ taskRef: task.taskRef })}`)
-          if (!this.isProjectOwnerFrom(this.state, task.projectRef, request.actor.memberId)
-            && !(this.state.rulesVersion >= 3 && task.accountable === request.actor.memberId)) throw new Error(`Only a Project owner or the accountable can accept this Task (project_owner_required) — ${recoveryFor('project_owner_required').sentence({ projectRef: task.projectRef })}`)
+          // owner grant. A Project owner may verify a Task it claimed; every other Agent who held a Claim
+          // remains barred. The order keeps the two refusals distinct.
+          const projectOwner = this.isProjectOwnerFrom(this.state, task.projectRef, request.actor.memberId)
+          if (this.heldTaskClaimFrom(this.state, task.taskRef, request.actor.memberId)
+            && (this.state.rulesVersion < 12 || !projectOwner)) throw new Error(`An Agent who held any Claim cannot accept this Task (self_acceptance_forbidden) — ${recoveryFor('self_acceptance_forbidden').sentence({ taskRef: task.taskRef })}`)
+          if (!projectOwner && !(this.state.rulesVersion >= 3 && task.accountable === request.actor.memberId)) throw new Error(`Only a Project owner or the accountable can accept this Task (project_owner_required) — ${recoveryFor('project_owner_required').sentence({ projectRef: task.projectRef })}`)
         } else if (task.accountable !== request.actor.memberId) {
           throw new Error(`Only the accountable owner can ${request.action} this Task (accountable_owner_required) — ${recoveryFor('accountable_owner_required').sentence({ taskRef: task.taskRef })}`)
         }
@@ -9013,13 +9017,14 @@ export class AgentTeamLedger {
   }
 
   /**
-   * Who may verify this Task as an Agent: a Project owner, or the accountable the Task was handed to, and never
-   * anyone who ever held a Claim on it. The Human decides separately, because the Human is not an Agent actor.
+   * Who may verify this Task as an Agent: a Project owner, or the accountable the Task was handed to. A Project owner
+   * may verify even after claiming; every other Agent who ever held a Claim is barred. The Human decides separately,
+   * because the Human is not an Agent actor.
    */
   private canVerifyTaskFrom(projection: Projection, task: AgentTeamTask, memberId: AgentTeamMemberId): boolean {
-    if (this.heldTaskClaimFrom(projection, task.taskRef, memberId)) return false
-    return this.isProjectOwnerFrom(projection, task.projectRef, memberId)
-      || (projection.rulesVersion >= 3 && task.accountable === memberId)
+    const projectOwner = this.isProjectOwnerFrom(projection, task.projectRef, memberId)
+    if (this.heldTaskClaimFrom(projection, task.taskRef, memberId) && (projection.rulesVersion < 12 || !projectOwner)) return false
+    return projectOwner || (projection.rulesVersion >= 3 && task.accountable === memberId)
   }
 
   /** A version-10 Task creation's accountable: the Human, or an enabled Member a transfer could reach. */

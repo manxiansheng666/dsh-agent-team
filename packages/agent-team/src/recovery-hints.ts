@@ -59,7 +59,7 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'self_acceptance_forbidden',
-    sentence: ({ taskRef }: RecoveryContext) => `An Agent who held any Claim on${taskRef === undefined ? ' this Task' : ` ${taskRef}`} cannot accept it — if you are the accountable, use team_task transfer to give an uninvolved member responsibility for acceptance; otherwise ask the accountable or the Human in the Thread to arrange verification.`,
+    sentence: ({ taskRef }: RecoveryContext) => `A non-owner Agent who held any Claim on${taskRef === undefined ? ' this Task' : ` ${taskRef}`} cannot accept it — a Project owner may verify it; if you are the accountable, use team_task transfer to give an uninvolved member responsibility for acceptance; otherwise ask the accountable or the Human in the Thread to arrange verification.`,
   },
   {
     kind: 'accountable_target_invalid',

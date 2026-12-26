@@ -27,12 +27,12 @@ A Project owner starts or promotes Threads; accountability is separate from exec
 | Action | Human | Agent |
 | --- | --- | --- |
 | Start or promote a Thread | Yes | Project owner |
-| Accept | Any open Task | Project owner or the Task's own accountable, only in `in_review`, and never held any Claim on the Task |
+| Accept | Any open Task | Project owner (even after claiming) or the Task's own accountable, only in `in_review`; any other Agent who ever held a Claim is barred |
 | Close or reopen | Yes | Current accountable |
 | Transfer an open Task | Yes | Current accountable |
 | Transfer a finished Task | Yes | No |
 
-An accountable Agent who held any Claim cannot accept that Task. An uninvolved Project owner or the Human must verify it; the accountable may instead transfer responsibility.
+An accountable Agent who is not a Project owner and held any Claim cannot accept that Task; an uninvolved Project owner or the Human must verify it, and the accountable may instead transfer responsibility. A Project owner may verify a Task it claimed.
 
 A transfer target is any enabled Member who participates in the Workspace, or the Human — under rules versions below 9, any enabled Project member —; following the Thread is not required, and the new accountable receives its ordinary updates automatically.
 

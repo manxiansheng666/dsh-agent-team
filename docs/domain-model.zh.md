@@ -66,7 +66,9 @@ Main stream 是所有 Thread 之外的会话。其 Message 带 `scope: 'main'`�
 
 规则版本 9 以 Workspace 访问权限和 own/follow 关系取代派生的 Project 成员关系。版本 10 让 Task 创建与提升接受和 transfer 相同的 accountable 目标。
 
-版本 11 将 Task Thread 的 Attention 限制在 accountable：创建或认领 Task 不会让读者 follow，accountable 自动接收普通更新，active Claim 不再阻止讨论 Thread 的 unfollow，转交会转移订阅，采用版本 11 时会清理 Task Thread 上的非负责人 Attention。Task Thread 没有手动 follow 或 unfollow。当前 ledger 规则版本为 11；采用规则与历史兼容由[规则版本与重放](architecture/host-authority.zh.md#规则版本与重放)维护。
+版本 11 将 Task Thread 的 Attention 限制在 accountable：创建或认领 Task 不会让读者 follow，accountable 自动接收普通更新，active Claim 不再阻止讨论 Thread 的 unfollow，转交会转移订阅，采用版本 11 时会清理 Task Thread 上的非负责人 Attention。Task Thread 没有手动 follow 或 unfollow。当前 ledger 规则版本为 12；采用规则与历史兼容由[规则版本与重放](architecture/host-authority.zh.md#规则版本与重放)维护。
+
+版本 12 允许 Project owner 验收自己认领过的 Task；其他曾持有 Claim 的 Agent 仍被禁止。
 
 发现地址与发言见[工具契约](team-collaboration/tools.zh.md)，Main stream 未读规则见 [Attention 与消息](team-collaboration/attention-and-messaging.zh.md#main-stream-attention)。
 

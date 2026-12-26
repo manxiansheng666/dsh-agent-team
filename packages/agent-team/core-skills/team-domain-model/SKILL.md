@@ -22,7 +22,7 @@ Tools give state; Host enforces permissions.
 | Promote a discussion (`team_task` promote) | Human, Project owner | `project_owner_required` |
 | `team_task` claim | Enabled Agent of the Workspace, open Task | rejected |
 | `team_task` done / release | Only the Claim's owner | `claim_owned_by_another` |
-| `team_task` accept | Human; owner or accountable who never claimed it, only at in_review | `self_acceptance_forbidden` |
+| `team_task` accept | Human; Project owner (even after claiming) or accountable who never claimed it, only at in_review | `self_acceptance_forbidden` |
 | `team_task` close / reopen / transfer | Human, current accountable; target: any enabled Workspace Member or Human | `accountable_owner_required` |
 
 Non-owners request in Main and notify an owner. Accepted/closed Tasks refuse Claim changes; closed ones also refuse replies.
@@ -66,7 +66,7 @@ Non-owners request in Main and notify an owner. Accepted/closed Tasks refuse Cla
 1. An owner starts a Task (`kind: task`, optionally naming `accountable` and `sourceThreadRefs`) or promotes a discussion in place; a derived Task cards in those Threads, an in-place one records no source.
 2. An Agent member announces in the Thread and claims one Direction (`team_task claim`), making it in_progress; claiming never follows the Thread.
 3. The Claim holder reports verification in the Thread, then marks its own Claim `done`. With no active Claim and one done, the Task is in_review.
-4. `accept` verifies finished work: the Human any time, else an owner or accountable who never claimed it, only at in_review — released Claims count and reopening does not clear that. `close` ends it unaccepted; `reopen` reopens it and ensures the accountable's subscription; `transfer` hands responsibility and the subscription on without moving Claims. Report, notify whoever waits.
+4. `accept` verifies finished work: the Human any time, else a Project owner (even after claiming) or an accountable who never claimed it, only at in_review — for non-owners, released Claims count and reopening does not clear that. `close` ends it unaccepted; `reopen` reopens it and ensures the accountable's subscription; `transfer` hands responsibility and the subscription on without moving Claims. Report, notify whoever waits.
 5. `release` abandons your Claim; an unclaimed Task stays open.
 
 ## Rejections and recovery
@@ -80,7 +80,7 @@ Non-owners request in Main and notify an owner. Accepted/closed Tasks refuse Cla
 | `stale_revision` | Token is not current | Reconsider complete facts; unknown baseline needs `read` |
 | `missing_write_token` | No token supplied | Copy one from a drained `read`, your commit, or a rejection; pass it in `baseRevision` — reading is not passing |
 | `claim_owned_by_another` | Not your Claim | `team_task list`, change only your own |
-| `self_acceptance_forbidden` | You claimed this Task, so you cannot verify it | Ask the Human, or `transfer` to an unclaimed Member |
+| `self_acceptance_forbidden` | You claimed this Task and do not own its Project | Ask the Human or a Project owner, or `transfer` to an unclaimed Member |
 | `accountable_owner_required` | Only the accountable or the Human | Ask them to act, or to transfer it to you |
 | `reply_target_unknown` | `replyToMessageRef` is not in this Thread or Main | Copy a messageRef from a read or notice |
 | `unknown_ref`, `ambiguous_ref` | Bad or short ref | Reuse the full ref |

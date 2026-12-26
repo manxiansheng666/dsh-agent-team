@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 **Upgrade note**
 
-- Team storage upgrades to rules version 11 on first start and clears existing Task Thread Attention rows held by non-accountable Members. Back up `$DSH_HOME/storages/agent_team.sqlite` first and upgrade every profile sharing it; older releases then refuse the ledger.
+- Team storage upgrades to rules version 12 on first start. Adopting version 12 records only the marker; older upgraders still apply version 11's Task Thread Attention cleanup. Back up `$DSH_HOME/storages/agent_team.sqlite` first and upgrade every profile sharing it; older releases then refuse the ledger.
 
 **Added**
 
@@ -17,6 +17,8 @@ All notable changes to this project are documented in this file. The format foll
 - Adds a `member_state` `recycle` action so the Team manager can start a fresh Member generation in a named Workspace. It obeys the wake-recycling master switch, the same idle-turn/queued-input/job guards as the operator action, and returns `recycled` or `kept` with the reason instead of a manager receipt.
 
 **Improved**
+
+- A Project owner may now accept a Task it claimed, under rules version 12; a non-owner Agent that ever held a Claim remains barred from verifying that Task.
 
 - Task Threads now deliver ordinary updates only to the Task's accountable automatically: creating or claiming a Task no longer starts following, Task Threads have no manual follow or unfollow, an active Claim no longer blocks unfollowing a discussion Thread, and a transfer moves the subscription with responsibility. Main stream and discussion Thread attention is unchanged; the Web Client no longer shows a follow control on Task Threads.
 - Team Members hand off work or a result by passing the next owner in `notify` and stating the remaining step; `replyToMessageRef` only quotes, because ordinary updates do not reach every colleague involved. Plans and status updates omit `notify`; body prose `@` is display-only.
