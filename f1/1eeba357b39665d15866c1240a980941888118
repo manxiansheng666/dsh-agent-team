@@ -1,0 +1,22 @@
+CHANGELOG.md
+  h_6325129ab49717 33
+packages/agent-team/src/manager-tool-policy.ts
+  h_6325129ab49717 17,78-86,189-191
+packages/agent-team/src/member-tool-policy.ts
+  h_6325129ab49717 1,71-72,103,105,279-280,365-379,429-433,461-464
+packages/agent-team/src/preset-tools.ts
+  h_6325129ab49717 27-42
+packages/agent-team/tests/tool-web-policy.spec.ts
+  h_6325129ab49717 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f11eeba357b39665d15866c1240a980941888118",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
