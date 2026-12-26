@@ -1,0 +1,50 @@
+CHANGELOG.md
+  h_6325129ab49717 9,21-22
+cordis.patch.yml
+  h_6325129ab49717 111
+docs/architecture/host-authority.md
+  h_6325129ab49717 15-16
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 15-16
+docs/development/environments-and-install.md
+  h_6325129ab49717 74
+docs/development/environments-and-install.zh.md
+  h_6325129ab49717 74
+docs/domain-model.md
+  h_6325129ab49717 69-71
+docs/domain-model.zh.md
+  h_6325129ab49717 69-71
+docs/team-collaboration/boundaries.md
+  h_6325129ab49717 30,35
+docs/team-collaboration/boundaries.zh.md
+  h_6325129ab49717 30,35
+docs/team-collaboration/tools.md
+  h_6325129ab49717 67
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 66
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 25,69,83
+packages/agent-team/src/inbox-notice.ts
+  h_6325129ab49717 482
+packages/agent-team/src/ledger.ts
+  h_6325129ab49717 304-306,308,3743-3748,9020-9022,9025-9027
+packages/agent-team/src/recovery-hints.ts
+  h_6325129ab49717 62
+packages/agent-team/tests/task-accountability.spec.ts
+  h_6325129ab49717 6,15,17,417-469
+packages/agent-team/tests/task-transfer-v3.spec.ts
+  h_6325129ab49717 287
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 474
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cbf197e3801e028e59726cf3141cf0d5240caffc",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
