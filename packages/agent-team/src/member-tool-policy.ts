@@ -1,4 +1,4 @@
-import { presetDefinitions } from './preset-tools.ts'
+import { presetDefinitions, presetDynamicToolNames } from './preset-tools.ts'
 import { isDeepStrictEqual } from 'node:util'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -68,6 +68,8 @@ export function isExtraToolGrantCandidate(name: string): boolean {
 
 interface MemberToolState {
   bindings?: ReadonlyMap<string, ToolDefinition>
+  /** Preset-owned names whose definitions live in a per-Agent inclusion and are absent from static bindings. */
+  dynamicToolNames?: ReadonlySet<string>
   disposeRestriction?: () => void
   enforcedAllow?: ReadonlySet<string>
   turnGrants?: ReadonlySet<string>
@@ -98,8 +100,9 @@ export class MemberToolPolicy {
   /** Tool names supplied by activated Member presets, rather than discovered foreign registrations. */
   baselineToolNames(): ReadonlySet<string> {
     const names = new Set<string>()
-    for (const { bindings } of this.members.values()) {
+    for (const { bindings, dynamicToolNames } of this.members.values()) {
       if (bindings !== undefined) for (const name of bindings.keys()) names.add(name)
+      if (dynamicToolNames !== undefined) for (const name of dynamicToolNames) names.add(name)
     }
     return names
   }
@@ -273,7 +276,8 @@ export class MemberToolPolicy {
   ): void {
     const configured = member.capabilities?.tools?.allow
     // Drop unknown names instead of failing activation: a Harness upgrade renaming a tool must not make the Member unavailable. The warning carries the known-name digest for diagnosing drift.
-    const known = [...bindings.keys()]
+    const dynamicNames = this.members.get(member.memberId)?.dynamicToolNames ?? new Set<string>()
+    const known = [...new Set([...bindings.keys(), ...dynamicNames])]
     const knownSet = new Set(known)
     const dropped = (configured ?? []).filter(name => !knownSet.has(name))
     const state = this.stateFor(member.memberId)
@@ -358,8 +362,21 @@ export class MemberToolPolicy {
     if (scope === undefined) throw new Error('Member tool policy requires a mounted Agent scope')
     const presetScope = scopeParentOf(scope)
     if (presetScope === undefined) throw new Error('Member tool policy requires a mounted preset scope')
-    const bindings = presetDefinitions(this.deps.ctx, presetScope)
-    this.stateFor(memberId).bindings = bindings
+    const presetBindings = presetDefinitions(this.deps.ctx, presetScope)
+    const bindings = new Map(presetBindings)
+    const dynamicToolNames = new Set(presetDynamicToolNames(this.deps.ctx, presetScope, presetBindings.keys()))
+    // Pin a dynamic definition that is already visible to this Agent, so the
+    // guard keeps the same exact-definition check as static baseline tools;
+    // the names left in the dynamic set may appear later when their provider is ready.
+    for (const name of dynamicToolNames) {
+      const definition = this.deps.ctx.tools.get(name, scope)
+      if (definition === undefined) continue
+      bindings.set(name, definition)
+      dynamicToolNames.delete(name)
+    }
+    const state = this.stateFor(memberId)
+    state.bindings = bindings
+    state.dynamicToolNames = dynamicToolNames
     // DSH pins definition identity. Removing and re-registering the very
     // same object must still retire its declaration for the current step.
     let current: ToolStep | undefined
@@ -409,7 +426,11 @@ export class MemberToolPolicy {
     name: string,
     bindings: ReadonlyMap<string, ToolDefinition>,
   ): 'not-declared' | 'replaced' | undefined {
-    if (!this.members.get(memberId)?.enforcedAllow?.has(name)) return 'not-declared'
+    const state = this.members.get(memberId)
+    if (!state?.enforcedAllow?.has(name)) return 'not-declared'
+    // A dynamic preset tool has no definition at the preset scope to pin; its
+    // inclusion remains the authority for whether the Agent sees it at all.
+    if (state.dynamicToolNames?.has(name)) return undefined
     const binding = bindings.get(name)
     return binding === undefined || this.deps.ctx.tools.get(name, scope) !== binding ? 'replaced' : undefined
   }
@@ -437,7 +458,10 @@ export class MemberToolPolicy {
     delete state.disposeRestriction
     dispose?.()
     // The captured bindings belong to the Agent and survive a failed turn.
-    this.members.set(memberId, state.bindings === undefined ? {} : { bindings: state.bindings })
+    this.members.set(memberId, state.bindings === undefined ? {} : {
+      bindings: state.bindings,
+      ...(state.dynamicToolNames === undefined ? {} : { dynamicToolNames: state.dynamicToolNames }),
+    })
   }
 
   memberIds(): Iterable<AgentTeamMemberId> {

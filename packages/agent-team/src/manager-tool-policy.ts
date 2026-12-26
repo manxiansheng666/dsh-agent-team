@@ -14,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import { scopeOf, scopeParentOf } from '@deepseek-ai/dsh-scope'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import { presetDefinitions } from './preset-tools.ts'
+import { presetDefinitions, presetDynamicToolNames } from './preset-tools.ts'
 import {
   isManagerToolGrantCandidate,
   matchesManagerToolGrant,
@@ -75,8 +75,15 @@ export function installManagerToolPolicy(
   if (scope === undefined) throw new Error('Manager tool policy requires a scoped Agent context')
   const presetScope = scopeParentOf(scope)
   if (presetScope === undefined) throw new Error('Manager tool policy requires a mounted preset scope')
-  const baseline = presetDefinitions(deps.ctx, presetScope)
-  const baselineNames = [...baseline.keys()]
+  const baseline = new Map(presetDefinitions(deps.ctx, presetScope))
+  const dynamicNames = new Set(presetDynamicToolNames(deps.ctx, presetScope, baseline.keys()))
+  for (const name of dynamicNames) {
+    const definition = deps.ctx.tools.get(name, scope)
+    if (definition === undefined) continue
+    baseline.set(name, definition)
+    dynamicNames.delete(name)
+  }
+  const baselineNames = [...baseline.keys(), ...dynamicNames]
 
   const authorize = (subject: Agent): boolean => {
     if (subject !== agent || !deps.isCurrentAgent(agent)) return false
@@ -179,6 +186,9 @@ export function installManagerToolPolicy(
       if (deps.ctx.tools.get(name, scope) !== captured) return `Team manager tool replaced: ${name}`
       return undefined
     }
+    // A preset-owned dynamic tool (for example tool-web's per-Agent tools) has
+    // no static definition at the preset scope; its inclusion gates visibility.
+    if (dynamicNames.has(name)) return undefined
     const grantedDefinition = granted.get(name)
     if (grantedDefinition !== undefined) {
       if (deps.ctx.tools.get(name, scope) !== grantedDefinition) return `Team manager tool replaced: ${name}`

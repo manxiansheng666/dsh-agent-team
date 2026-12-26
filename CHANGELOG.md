@@ -30,6 +30,7 @@ All notable changes to this project are documented in this file. The format foll
 
 **Fixed**
 
+- Keeps preset-owned dynamic tools such as `tool-web`'s `web_search` and `web_fetch` in Team Member and manager tool baselines instead of filtering them out; dynamic tools still need a ready route, and later registrations remain allow-listed by name.
 - Clarifies missing-write-token errors and Team guidance: name the `baseRevision` parameter, state that reading a token is not passing it, and remind Members to use `team_message reply` with `threadRef` for Thread replies rather than `post`.
 
 **Other**

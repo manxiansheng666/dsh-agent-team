@@ -24,3 +24,19 @@ export function presetDefinitions(ctx: Context, scope: ScopeKey): ReadonlyMap<st
     .filter(tool => tool !== view.get(tool.name))
     .map(tool => [tool.name, tool]))
 }
+
+/**
+ * Names an inherited preset scope contributes itself, beyond the static
+ * definitions visible at that scope. Dynamic registries such as tool-web's
+ * AgentToolRegistry keep their definitions per Agent, so they are absent from
+ * `getAll(presetScope)` even though `names(presetScope)` knows they are offered
+ * to Agents. The tool registry's public type omits this probe method; the host
+ * has no other public query for names an inclusion may add to Agents later.
+ */
+export function presetDynamicToolNames(ctx: Context, scope: ScopeKey, staticNames: Iterable<string> = []): ReadonlySet<string> {
+  const probe = ctx.tools as unknown as { names?: (scope: ScopeKey) => { known: ReadonlySet<string>; restrictable: ReadonlySet<string> } }
+  if (typeof probe.names !== 'function') return new Set()
+  const { known, restrictable } = probe.names(scope)
+  const fixed = new Set(staticNames)
+  return new Set([...known].filter(name => !restrictable.has(name) && !fixed.has(name)))
+}
