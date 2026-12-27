@@ -218,8 +218,12 @@ describe('Agent Team Member lifecycle', () => {
       const executor = await ctx.agentTeam.addMember({ requestId: requestId('reminder-executor-add'), workspaceId, handle: 'executor', description: '', presetId: 'team-member', projectRefs: [projectRef], model: { provider: 'mock', model: 'mock' }})
       const executorAgent = ctx.agents.get(executor.status.member.sessionId)!
       await ctx.agentTeam.addProjectOwner({ requestId: requestId('reminder-owner'), workspaceId, projectRef, memberId })
-      const started = await ctx.agentTeam.startThread({ requestId: requestId('reminder-task'), workspaceId, projectRef, kind: 'task', body: 'Review this work', accountable: memberId })
+      const started = await ctx.agentTeam.startThread({ requestId: requestId('reminder-task'), workspaceId, projectRef, kind: 'task', body: 'Review this work' })
       if (started.kind !== 'committed' || started.task === undefined) throw new Error('Task did not start')
+      const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('reminder-task-read'), workspaceId, taskRef: started.task.taskRef })
+      const handed = await ctx.agentTeam.transferTask({ requestId: requestId('reminder-task-handover'), workspaceId,
+        taskRef: started.task.taskRef, target: memberId, baseRevision: humanRead.thread.revision })
+      if (handed.kind !== 'committed') throw new Error('Task handover did not commit')
       const read = await ctx.agentTeam.readThreadForAgent(executorAgent, { requestId: requestId('reminder-claim-read'), workspaceId, taskRef: started.task.taskRef })
       const claimed = await ctx.agentTeam.changeClaimForAgent(executorAgent, { requestId: requestId('reminder-claim'), workspaceId, taskRef: started.task.taskRef,
         action: 'claim', direction: 'implementation', baseRevision: read.thread.revision })

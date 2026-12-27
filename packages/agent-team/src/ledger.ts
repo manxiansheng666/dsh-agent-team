@@ -302,10 +302,11 @@ export const TASK_BOARD_FINISHED_PER_PROJECT = 5
  * follower, its accountable: creating, promoting, transferring, closing, reopening and explicitly following a Task Thread
  * all keep Attention on the accountable alone, a Claim never establishes Attention and releases a non-accountable owner's
  * Attention when it ends, and adopting version 11 prunes non-accountable Attention rows from Task Threads. Version 12 lets
- * a Project owner verify a Task after claiming it; a non-owner who ever held a Claim remains barred. Adopting version 12
- * records only the marker and needs no data migration.
+ * a Project owner verify a Task after claiming it; a non-owner who ever held a Claim remains barred. Version 13 makes
+ * every new Task accountable to its creator and reserves transfers to the Human; existing Tasks are not rewritten.
+ * Adopting version 13 records only the marker and needs no data migration.
  */
-export const AGENT_TEAM_RULES_VERSION = 12
+export const AGENT_TEAM_RULES_VERSION = 13
 
 /**
  * The bounded, single-line reason a finished run gives its Thread. It is derived
@@ -3702,9 +3703,14 @@ export class AgentTeamLedger {
       }
       const actor = this.assertActorForWorkspace(request.actor, request.workspaceId)
       const { task, thread } = this.threadForActor(actor, request.workspaceId, request.taskRef)
-      if (actor.kind === 'member' && (this.requireMember(actor.memberId).state !== 'enabled'
-        || (task.resolution !== 'open' || task.accountable !== actor.memberId))) {
-        throw new Error(`Only the current accountable can transfer an open Task (accountable_owner_required) — ${recoveryFor('accountable_owner_required').sentence({ taskRef: task.taskRef })}`)
+      if (actor.kind === 'member') {
+        if (this.state.rulesVersion >= 13) {
+          throw new Error(`Only the Human may transfer Task accountability (human_transfer_only) — ${recoveryFor('human_transfer_only').sentence({ taskRef: task.taskRef })}`)
+        }
+        if (this.requireMember(actor.memberId).state !== 'enabled'
+          || (task.resolution !== 'open' || task.accountable !== actor.memberId)) {
+          throw new Error(`Only the current accountable can transfer an open Task (accountable_owner_required) — ${recoveryFor('accountable_owner_required').sentence({ taskRef: task.taskRef })}`)
+        }
       }
       const target = this.state.rulesVersion >= 3 && request.target !== AGENT_TEAM_HUMAN_MEMBER_ID
         ? this.resolveTransferTarget(task.projectRef, request.target)
@@ -6162,6 +6168,7 @@ export class AgentTeamLedger {
         || activity.taskRef !== task.taskRef || activity.threadRef !== thread.threadRef) throw new Error('invalid Thread promotion')
       if (promoter !== undefined && !this.isProjectOwnerFrom(projection, projectRef, actorMemberId())) throw new Error('invalid Thread promotion: not a Project owner')
       const expectedAccountable = promoter?.memberId ?? AGENT_TEAM_HUMAN_MEMBER_ID
+      if (projection.rulesVersion >= 13 && task.accountable !== expectedAccountable) throw new Error('invalid Task accountability on promotion')
       if (projection.rulesVersion >= 10 && (!this.startAccountableIsValidFrom(projection, projectRef, task.accountable) || task.sourceThreadRefs.length !== 0)) throw new Error('invalid Task accountability on promotion')
       if (projection.rulesVersion >= 2 && projection.rulesVersion < 10 && (task.accountable !== expectedAccountable || task.sourceThreadRefs.length !== 0)) throw new Error('invalid Task accountability on promotion')
       if (projection.rulesVersion < 2 && (task.accountable !== AGENT_TEAM_HUMAN_MEMBER_ID || task.sourceThreadRefs.length !== 0)) throw new Error('invalid legacy Task defaults')
@@ -6198,8 +6205,12 @@ export class AgentTeamLedger {
       // without an activity is exactly that shape, replayed as it was written.
       const legacyTaskStart = task !== undefined && storedActivity === undefined
       // From version 10 a start names any accountable a transfer could reach. Before it, an Agent Task creator is the
-      // accountable and the Human may name an enabled Project owner or itself.
-      if (task !== undefined && !legacyTaskStart && projection.rulesVersion >= 10) {
+      // accountable and the Human may name an enabled Project owner or itself. From version 13 the creator is always
+      // accountable; only a later Human transfer can move it.
+      if (task !== undefined && !legacyTaskStart && projection.rulesVersion >= 13) {
+        const creator = actor === undefined ? AGENT_TEAM_HUMAN_MEMBER_ID : actor.memberId
+        if (task.accountable !== creator) throw new Error('invalid Task accountable')
+      } else if (task !== undefined && !legacyTaskStart && projection.rulesVersion >= 10) {
         if (!this.startAccountableIsValidFrom(projection, projectRef, task.accountable)) throw new Error('invalid Task accountable')
       } else if (task !== undefined && !legacyTaskStart) {
         const validAccountable = actor !== undefined
@@ -6387,6 +6398,7 @@ export class AgentTeamLedger {
     assertMember: () => AgentTeamAgentMember,
   ): void {
     if (operation.kind === 'team/task-accountable-changed') {
+      if (projection.rulesVersion >= 13 && operation.actor.kind === 'member') throw new Error('invalid Task accountable transfer: only the Human may transfer')
       const actor = operation.actor.kind === 'member' ? assertMember() : (assertHuman(), undefined)
       const { task, thread, activity } = operation.data
       const priorTask = projection.tasks.get(task.taskRef)
@@ -8947,15 +8959,20 @@ export class AgentTeamLedger {
   }
 
   /**
-   * Who a new Task — started or promoted — is accountable to. Version 10 accepts exactly the targets a transfer
-   * reaches, so naming the accountable at creation is the same move as creating and transferring. Earlier segments
-   * keep their rule: an Agent names only itself, a Human start names an enabled Project owner or itself, and a
-   * promotion records its promoter, which is the one shape their replay accepts.
+   * Who a new Task — started or promoted — is accountable to. Version 13 fixes it to the creator; earlier version-10
+   * through version-12 segments may still name any target a transfer reaches. Before version 10 an Agent names only
+   * itself, a Human start names an enabled Project owner or itself, and a promotion records its promoter.
    */
   private resolveStartAccountable(projectRef: AgentTeamProjectRef, actor: AgentTeamHumanActor | AgentTeamMemberActor,
     requested: AgentTeamMemberId | undefined, verb: 'starting' | 'promoting'): AgentTeamMemberId {
     const creator = actor.kind === 'member' ? actor.memberId : AGENT_TEAM_HUMAN_MEMBER_ID
     if (requested === undefined) return creator
+    if (this.state.rulesVersion >= 13) {
+      if (requested !== creator) {
+        throw new Error(`A Task is accountable to its creator (accountable_creator_only) — ${recoveryFor('accountable_creator_only').sentence({})}`)
+      }
+      return creator
+    }
     if (this.state.rulesVersion >= 10) {
       return requested === AGENT_TEAM_HUMAN_MEMBER_ID ? requested : this.resolveTransferTarget(projectRef, requested)
     }
@@ -8977,8 +8994,8 @@ export class AgentTeamLedger {
   }
 
   /**
-   * Who a transfer may hand a Task to — and, from version 10, who a new Task may name. It asks whether the target
-   * still takes part in the Project, not whether it owns it; following the Thread is never part of it.
+   * Who a transfer may hand a Task to — and, in version 10 through 12, who a new Task could name. It asks whether the
+   * target still takes part in the Project, not whether it owns it; following the Thread is never part of it.
    */
   private resolveTransferTarget(projectRef: AgentTeamProjectRef, requested: AgentTeamMemberId): AgentTeamMemberId {
     const member = this.requireMember(requested)

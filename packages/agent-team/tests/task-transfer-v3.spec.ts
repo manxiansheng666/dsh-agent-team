@@ -156,14 +156,13 @@ describe('Task responsibility under rules version 3', () => {
     const team = await seed()
     const member = await team.add('member', { owner: true })
     const heir = await team.add('heir')
-    const kept = await startTask(team, human, member.memberId)
+    const kept = await startTask(team, member.actor)
     await team.ledger.removeProjectOwner({ requestId: requestId('drop-grant'), actor: human, workspaceId: alpha, projectRef: team.projectRef, memberId: member.memberId })
-    // Being made accountable named and followed this Member, so the Project participation outlives the
-    // grant: the Task stays where it is, and the former owner still drives it to acceptance.
+    // The creator is accountable, so the Project participation outlives the grant: the Task stays where it is.
     expect(team.ledger.getTask(kept.task.taskRef)?.accountable).toBe(member.memberId)
     expect(team.ledger.taskBoard(member.actor, { workspaceId: alpha }).open[0]).toMatchObject({ relation: 'accountable' })
-    // Handing it on is still the accountable's move once the grant is gone, and the heir can then close it.
-    const moved = await handOver(team, kept.task, member.actor, heir.memberId)
+    // Only the Human can hand it on once the grant is gone, and the heir can then close it.
+    const moved = await handOver(team, kept.task, human, heir.memberId)
     expect(moved.kind === 'committed' && moved.task.accountable).toBe(heir.memberId)
     const heirRead = await readTask(team, kept.task, heir.actor)
     const closed = await team.ledger.changeTask({ requestId: requestId('close-kept'), actor: heir.actor, workspaceId: alpha,
@@ -178,10 +177,9 @@ describe('Task responsibility under rules version 3', () => {
     // names it. Version 2 answered this removal with a sweep over owner grants and put the Task back on the
     // Human; version 3 asks what participation the Member has left instead.
     const member = await team.add('member', { owner: true, projectRefs: [] })
-    const kept = await startTask(team, human, member.memberId)
+    const kept = await startTask(team, member.actor)
     await team.ledger.removeProjectOwner({ requestId: requestId('drop-grant'), actor: human, workspaceId: alpha, projectRef: team.projectRef, memberId: member.memberId })
-    // The removal itself records the Member as named in the Project — version 2's membership rule — so the
-    // Task stays, and the Member keeps driving it.
+    // The Member created the Task, so it stays with the creator while they still take part in the Project.
     expect(team.ledger.getTask(kept.task.taskRef)?.accountable).toBe(member.memberId)
     expect(team.ledger.taskBoard(member.actor, { workspaceId: alpha }).open[0]).toMatchObject({ relation: 'accountable' })
     // Participation is what the retention hangs on: taking the Member out of the Workspace leaves no Project

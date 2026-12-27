@@ -51,7 +51,7 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'accountable_owner_required',
-    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable or the Human does this${taskRef === undefined ? '' : ` (${taskRef})`} — ask them in the Thread, or, when you are the accountable, use team_task transfer first.`,
+    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable or the Human does this${taskRef === undefined ? '' : ` (${taskRef})`} — ask them in the Thread; only the Human can transfer accountability.`,
   },
   {
     kind: 'accountable_follow_required',
@@ -59,11 +59,19 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'self_acceptance_forbidden',
-    sentence: ({ taskRef }: RecoveryContext) => `A non-owner Agent who held any Claim on${taskRef === undefined ? ' this Task' : ` ${taskRef}`} cannot accept it — a Project owner may verify it; if you are the accountable, use team_task transfer to give an uninvolved member responsibility for acceptance; otherwise ask the accountable or the Human in the Thread to arrange verification.`,
+    sentence: ({ taskRef }: RecoveryContext) => `A non-owner Agent who held any Claim on${taskRef === undefined ? ' this Task' : ` ${taskRef}`} cannot accept it — a Project owner may verify it; ask the Human to transfer responsibility to an uninvolved member or to arrange verification.`,
   },
   {
     kind: 'accountable_target_invalid',
-    sentence: ({ taskRef }: RecoveryContext) => `The accountable must be the Human or an enabled Member who participates in this Workspace${taskRef === undefined ? '' : ` (${taskRef})`} — starting or promoting a Task and team_task transfer accept the same targets; pick one from team_view and retry, and only the Human may transfer a finished Task.`,
+    sentence: ({ taskRef }: RecoveryContext) => `The accountable must be the Human or an enabled Member who participates in this Workspace${taskRef === undefined ? '' : ` (${taskRef})`} — choose a target from team_view; only the Human may transfer a Task.`,
+  },
+  {
+    kind: 'accountable_creator_only',
+    sentence: () => 'A Task is accountable to its creator — use the creator as its accountable; omit `accountable`, and ask the Human to transfer it later if needed.',
+  },
+  {
+    kind: 'human_transfer_only',
+    sentence: ({ taskRef }: RecoveryContext) => `Only the Human may transfer Task accountability${taskRef === undefined ? '' : ` (${taskRef})`} — ask the Human in the Thread to transfer it.`,
   },
   {
     kind: 'accept_requires_in_review',

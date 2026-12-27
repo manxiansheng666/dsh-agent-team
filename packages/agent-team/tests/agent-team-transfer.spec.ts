@@ -94,10 +94,14 @@ describe('AgentTeam Human Task transfer Remote', () => {
       handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     await test.ctx.agentTeam.addProjectOwner({ requestId: requestId('finish-owner'), workspaceId: alpha,
       projectRef: project.project.projectRef, memberId: added.status.member.memberId })
-    // The Task is accountable to the second owner, who then finishes it: the grant that made them accountable ends afterwards.
-    const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('finish-start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Finish then mend', accountable: added.status.member.memberId })))
-    expect(started.task.accountable).toBe(added.status.member.memberId)
+    // The Task is created by the Human, accepted, then handed to the second owner; their owner grant ends afterwards.
+    const started = withTask(committed(await test.ctx.agentTeam.startThread({ kind: 'task', requestId: requestId('finish-start'), workspaceId: alpha, projectRef: project.project.projectRef, body: 'Finish then mend' })))
     await test.ctx.agentTeam.changeTask({ requestId: requestId('accept'), workspaceId: alpha, taskRef: started.task.taskRef, action: 'accept', baseRevision: started.thread.revision })
+    const handoverRead = await test.ctx.agentTeam.readThread({ requestId: requestId('finish-handover-read'), workspaceId: alpha, taskRef: started.task.taskRef })
+    const handed = await test.ctx.agentTeam.transferTask({ requestId: requestId('finish-handover'), workspaceId: alpha,
+      taskRef: started.task.taskRef, target: added.status.member.memberId, baseRevision: handoverRead.thread.revision })
+    if (handed.kind !== 'committed') throw new Error('handover did not commit')
+    expect(handed.task.accountable).toBe(added.status.member.memberId)
     await test.ctx.agentTeam.removeProjectOwner({ requestId: requestId('remove-owner'), workspaceId: alpha,
       projectRef: project.project.projectRef, memberId: added.status.member.memberId })
     // The finished Task keeps its accountable across the grant ending, so the removed owner stays named until the Human mends it.

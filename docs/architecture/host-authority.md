@@ -12,8 +12,9 @@ Team is one collaboration domain per DSH home. Its append-only SQLite ledger (`l
 
 - Mutations commit one durable operation through Host authority; projections, Inbox, tools, Remote responses, and UI derive strictly from committed operations (never parallel authority).
 - Explicit reads alone commit read-state changes. Current Session visibility can satisfy [mutation fences](../team-collaboration/boundaries.md#mutation-fences) and guide [context-aware presentation](../team-collaboration/tools.md#team_thread) (`selectedThroughSequence`), but replay never depends on a Session.
-- Replay re-derives every record's expected Inbox delta exactly. Validation rules evolve via ascending `team/rules-version-adopted` markers (currently version 12 in `ledger.ts`/`spec.ts`); each segment validates under its own preceding marker, and adopting version 11 deterministically clears Task Thread Attention held by non-accountable Members and records the unfollow observations. Builds refuse ledgers adopted above their version.
+- Replay re-derives every record's expected Inbox delta exactly. Validation rules evolve via ascending `team/rules-version-adopted` markers (currently version 13 in `ledger.ts`/`spec.ts`); each segment validates under its own preceding marker, and adopting version 11 deterministically clears Task Thread Attention held by non-accountable Members and records the unfollow observations. Builds refuse ledgers adopted above their version.
 - Version 12 lets a Project owner accept a Task it claimed; no data migration is needed.
+- Version 13 makes every new Task accountable to its creator and reserves transfer to the Human; no data migration is needed and existing Tasks are unchanged.
 
 ### Inbox deltas and reply references
 

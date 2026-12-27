@@ -346,13 +346,17 @@ describe('ordinary unread digests', () => {
     const ledger = ctx.agentTeam['ledger']!
     const actor = { kind: 'member', memberId, handle: 'builder' } as const
     const started = await ledger.startThread({ requestId: requestId('task'), actor: agentTeamHumanActor(), workspaceId,
-      projectRef, kind: 'task', body: 'Check the release', accountable: memberId })
+      projectRef, kind: 'task', body: 'Check the release' })
     if (started.value.kind !== 'committed' || started.value.task === undefined) throw new Error('expected a Task')
-    const threadRef = started.value.thread.threadRef
-    const taskRef = started.value.task.taskRef
+    const humanRead = await ledger.readThread({ requestId: requestId('human-read-task'), actor: agentTeamHumanActor(), workspaceId, taskRef: started.value.task.taskRef })
+    const handed = await ledger.transferTask({ requestId: requestId('handover-task'), actor: agentTeamHumanActor(), workspaceId,
+      taskRef: started.value.task.taskRef, target: memberId, baseRevision: humanRead.value.thread.revision })
+    if (handed.value.kind !== 'committed') throw new Error('expected a committed handover')
+    const threadRef = handed.value.thread.threadRef
+    const taskRef = handed.value.task.taskRef
     await ledger.readThread({ requestId: requestId('read-own-task'), actor, workspaceId, taskRef })
     await ledger.changeClaim({ requestId: requestId('claim'), actor: { kind: 'member', memberId: worker.status.member.memberId, handle: 'worker' },
-      workspaceId, taskRef, baseRevision: started.value.thread.revision, action: 'claim', direction: 'Check the package' })
+      workspaceId, taskRef, baseRevision: handed.value.thread.revision, action: 'claim', direction: 'Check the package' })
 
     const notifications = ledger.notificationFacts(memberId)
     const notice = ctx.agentTeam['notificationText'](agent, notifications, memberId)

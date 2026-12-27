@@ -22,9 +22,13 @@ describe('bounded notices retain a route to live Task reminders', () => {
     await adapter.started.promise
     await ctx.agentTeam.addProjectOwner({ requestId: requestId('owner'), workspaceId, projectRef, memberId: added.status.member.memberId })
     const task = await ctx.agentTeam.startThread({ requestId: requestId('task'), workspaceId, projectRef,
-      kind: 'task', accountable: added.status.member.memberId, body: 'Check the stalled package.' })
+      kind: 'task', body: 'Check the stalled package.' })
     if (task.kind !== 'committed' || task.task === undefined) throw new Error('Task failed')
-    const threadRef = task.thread.threadRef
+    const humanRead = await ctx.agentTeam.readThread({ requestId: requestId('task-read'), workspaceId, taskRef: task.task.taskRef })
+    const handed = await ctx.agentTeam.transferTask({ requestId: requestId('task-handover'), workspaceId,
+      taskRef: task.task.taskRef, target: added.status.member.memberId, baseRevision: humanRead.thread.revision })
+    if (handed.kind !== 'committed') throw new Error('Task handover failed')
+    const threadRef = handed.thread.threadRef
     const initial = await ctx.agentTeam.readThreadForAgent(agent, { requestId: requestId('read-task'), workspaceId, threadRef })
     const claim = await ctx.agentTeam.changeClaimForAgent(agent, { requestId: requestId('claim'), workspaceId,
       taskRef: task.task.taskRef, action: 'claim', direction: 'Package checks', baseRevision: initial.thread.revision })

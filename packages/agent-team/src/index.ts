@@ -3158,7 +3158,10 @@ export default class AgentTeam extends TypertRemoteService {
     return result.value
   }
 
-  /** Agent-only accountability transfer to another enabled Member of the Project's Workspace or the Human. */
+  /**
+   * Historical Agent transfer entry point. From rules version 13 the ledger refuses every Agent transfer; the Human
+   * moves accountability through the Human Remote instead. Kept so callers and replay share one request contract.
+   */
   async transferTaskForAgent(agent: Agent, request: AgentTeamTransferTaskRequest): Promise<AgentTeamTransferTaskResult> {
     const actor = this.memberCall(agent, request.workspaceId)
     return this.transferTaskAs(actor, request)

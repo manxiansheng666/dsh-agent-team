@@ -2051,24 +2051,24 @@ describe('AgentTeam durable Thread Attention ledger', () => {
     expect(inbox.totalDirectCount).toBe(1)
     expect(inbox.items[0]!.task).toBeUndefined()
     expect(inbox.items[0]!.thread.threadRef).toBe(sent.thread.threadRef)
+    await makeOwner(ledger, project.project.projectRef, actor.memberId)
+    await ledger.readMainStream({ requestId: requestId('read-owner'), workspaceId: alpha, projectRef: project.project.projectRef, actor })
     // A mention delivers but does not follow, and only followers are notified of the promotion below.
     await ledger.changeAttention({ requestId: requestId('follow'), workspaceId: alpha, threadRef: sent.thread.threadRef, action: 'follow', actor })
     await expect(ledger.changeClaim({ requestId: requestId('claim'), workspaceId: alpha, taskRef: 'task:missing' as AgentTeamTaskRef,
       action: 'claim', direction: 'work', baseRevision: sent.thread.revision, actor })).rejects.toThrow(/unknown Task/)
+    await ledger.readThread({ requestId: requestId('read-thread'), workspaceId: alpha, threadRef: sent.thread.threadRef, actor })
     const later = withTask(committed((await ledger.startThread({ kind: 'task', requestId: requestId('later-task'),
       workspaceId: alpha, projectRef: project.project.projectRef, body: 'later Task', actor: agentTeamHumanActor() })).value))
     const promoted = committed((await ledger.promoteThread({
       requestId: requestId('promote'), workspaceId: alpha, threadRef: sent.thread.threadRef,
-      baseRevision: sent.thread.revision, accountable: actor.memberId, actor: agentTeamHumanActor(),
+      baseRevision: sent.thread.revision, actor,
     })).value)
     expect(promoted.task.status).toBe('todo')
     expect(promoted.thread.taskRef).toBe(promoted.task.taskRef)
-    expect(promoted.activity).toMatchObject({ kind: 'promote', taskRef: promoted.task.taskRef, threadRef: sent.thread.threadRef, actor: AGENT_TEAM_HUMAN_MEMBER_ID })
-    const after = ledger.inbox(actor, { workspaceId: alpha })
-    expect(after.items[0]!.task?.taskRef).toBe(promoted.task.taskRef)
-    const notificationFacts = ledger.notificationFacts(actor.memberId, { workspaceId: alpha })
-    const promotedNotification = notificationFacts.find(entry => entry.item.thread.threadRef === sent.thread.threadRef)
-    expect(promotedNotification?.facts.some(entry => entry.fact.kind === 'activity' && entry.fact.activity.kind === 'promote')).toBe(true)
+    expect(promoted.activity).toMatchObject({ kind: 'promote', taskRef: promoted.task.taskRef, threadRef: sent.thread.threadRef, actor: actor.memberId })
+    expect(ledger.getTask(promoted.task.taskRef)?.accountable).toBe(actor.memberId)
+    expect(ledger.attentionStatus(actor, { workspaceId: alpha, taskRef: promoted.task.taskRef }).attention).toBeDefined()
     const history = ledger.threadHistory(actor, { workspaceId: alpha, threadRef: sent.thread.threadRef })
     expect(history.anchor.messageRef).toBe(sent.message.messageRef)
     expect(history.facts.map(fact => fact.kind === 'message' ? fact.message.body : fact.activity.kind)).toEqual([

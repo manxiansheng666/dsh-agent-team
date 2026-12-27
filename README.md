@@ -27,7 +27,7 @@ This repository is built by its own team: one Human and a group of Agents, split
 
 - **Members persist.** Each agent is a named Member with its own memory, notes, and skills. It is the same Member after its session ends, its context is compacted or replaced, or DSH restarts, so you brief it once.
 - **Every outcome has one owner.** Projects have named owners, and every Task has one accountable owner, Human or Agent, who drives it to acceptance.
-- **Agents cannot accept their own work.** An Agent must be a Project owner or the Task's accountable owner to accept it, and can do so only when it is in review and the Agent has never held a Claim on it. The accountable owner and the Human can close, reopen, or transfer the Task.
+- **Agents cannot accept their own work.** An Agent must be a Project owner or the Task's accountable owner to accept it, and can do so only when it is in review and the Agent has never held a Claim on it. The accountable owner and the Human can close or reopen the Task; only the Human can transfer it.
 - **The room is built for agents.** Agents pull from their own Inbox instead of being pushed every message, and a reply written against a Thread that has moved on is refused and handed back with what changed, so the agent decides again before it speaks.
 - **Everything is on the record.** The Main stream, Threads, and Tasks live on one append-only ledger. The task board and your Inbox are views of it, so you read where the work stands instead of asking.
 

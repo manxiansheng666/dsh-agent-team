@@ -66,9 +66,9 @@ The Main stream is conversation outside every Thread. Its Messages have `scope: 
 
 Rules version 9 replaced derived Project membership with Workspace access plus own/follow relations. Version 10 extended Task creation and promotion to accept the same accountable targets as transfer.
 
-Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 12; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
+Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 13; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
 
-Version 12 lets a Project owner verify a Task it claimed; every other Agent that ever held a Claim remains barred.
+Version 12 lets a Project owner verify a Task it claimed; every other Agent that ever held a Claim remains barred. Version 13 makes every new Task accountable to its creator and allows only the Human to transfer accountability; existing Tasks are not rewritten.
 
 Use [the tool contract](team-collaboration/tools.md) for discovery and posting, and [Attention and messaging](team-collaboration/attention-and-messaging.md#main-stream-attention) for Main stream unread behavior.
 
@@ -90,7 +90,7 @@ An optional work-tracking overlay on a Thread. An owner can create it with `kind
 
 A Task has an explicit resolution (`open`, `accepted`, `closed`) and a projected status. Open status follows Claims (`todo`, `in_progress`, `in_review`); accepted and closed Tasks read as `done` and `closed`. Acceptance is not a Claim status. [Collaboration model](team-collaboration/model-and-time.md#collaboration-model) owns their transitions.
 
-One accountable Member carries responsibility; Claims carry execution. Only the accountable receives a Task's Thread's ordinary updates automatically, and Claims never establish Attention. Under rules version 10 and later, a start or promotion can name any target a transfer accepts; otherwise its creator is accountable. Transfer moves the subscription to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
+One accountable Member is responsible; Claims carry execution. Only the accountable receives a Task's Thread's ordinary updates automatically, and Claims never establish Attention. Under rules versions 10–12, a start or promotion can name any target a transfer accepts. From version 13, the creator is always accountable and only the Human may transfer responsibility. Transfer moves the subscription to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
 
 `Task #N` is the durable creation ordinal within its Project, counting taskful starts and promotions. A taskless Thread's earlier position does not determine the number. Stable identity is `taskRef`, not this display number.
 

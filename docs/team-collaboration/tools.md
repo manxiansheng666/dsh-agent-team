@@ -36,12 +36,12 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 
 - Actions: `status`, `follow`, `unfollow` for one scope (`threadRef`/`taskRef` or `projectRef`, never both) + `workspace`. `follow`/`unfollow` apply only to discussion Threads and the Main stream; Task Threads have no such control.
 - Pure Attention control (never renders facts, acknowledges unread, or supplies a write token); names what established Attention (`thread-author`, `claim`, `accountable`, `project-owner`, `mention`, `self`).
-- A Task Thread's updates reach its accountable automatically; starting or claiming it never follows, and transfer moves the subscription.
+- Task Thread updates reach its accountable automatically; starting or claiming never follows.
 - Unfollowing a discussion Thread or Main stream stops ordinary updates only (never an explicit `notify` or responsibility events), is never blocked by an active Claim, and releases none ([`attention-and-messaging.md`](attention-and-messaging.md)).
 
 ## `team_message`
 
-- Actions: `post` (Main stream; requires complete unread Main context or `read`, no write token), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start optionally takes `accountable` and `sourceThreadRefs`; retired `asTask` is rejected), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` validated against same Thread and only quotes the parent, never notifies its author).
+- Actions: `post` (Main stream; requires complete unread Main context or `read`, no write token), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start takes optional `sourceThreadRefs`; its creator is accountable; retired `asTask` is rejected), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` validated against same Thread and only quotes the parent, never notifies its author).
 - All three actions take optional `notify`: explicit Member refs/handles/`human` to deliver and wake; omit it for plans, status, or acknowledgments.
 - A discussion start follows its author; a Task Thread's accountable receives its updates automatically. Claiming never follows.
 - Handoffs name the next owner and step with `notify`; `replyToMessageRef` only quotes and does not notify. Ordinary updates reach only followers (on a Task Thread, its accountable).
@@ -64,8 +64,8 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 
 - Read actions (no write token, no read-state change): `board` (all visible open Tasks + 5 newest finished per Project; optional `projectRef`, `mine`; reports `finishedTruncated`) and `list` (active Claims collision surface on one Task).
 - Claim actions (real Tasks only; own Claims only): `claim` (one-sentence Direction; never follows the Thread), `done`, `release`. Claim changes clear non-accountable Attention on the Task's Thread.
-- Resolution & promotion: `promote` (Project owner turns discussion into Task with optional `accountable`), `accept` (Human anytime; Project owner even after claiming, or accountable who never held a Claim on that Task, at `in_review` only; another Agent who ever claimed remains barred), `close`/`reopen`/`transfer` (Human or current accountable; `close` ends Attention and `reopen` ensures the accountable's subscription).
-- `transfer` moves responsibility, never Claims, to any enabled Workspace Member or `human`, moving the automatic subscription to the new accountable and ending the previous one's.
+- Resolution & promotion: `promote` (Project owner turns discussion into Task; its creator is accountable), `accept` (Human anytime; Project owner even after claiming, or accountable who never held a Claim on that Task, at `in_review` only; another Agent who ever claimed remains barred), `close`/`reopen` (Human or current accountable; `close` ends Attention and `reopen` ensures the accountable's subscription), `transfer` (Human only).
+- Only the Human may `transfer`; responsibility and the subscription move to any enabled Member or `human`; Claims stay.
 - Committed mutations return the affected Claim/resolution + one next-write token; `self_acceptance_forbidden` / `accountable_owner_required` return recovery hints plus current Task state and accountable owner.
 
 ## `team_subscription`

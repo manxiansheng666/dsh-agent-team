@@ -29,10 +29,9 @@ Project owner 才能发起或 promotion Thread。accountable 与执行分离，�
 | 发起或 promotion Thread | 可以 | Project owner |
 | 验收 | 任意 open Task | Project owner（即使已认领）或该 Task 的 accountable，仅 `in_review`；其他曾持有 Claim 的 Agent 仍被禁止 |
 | close 或 reopen | 可以 | 当前 accountable |
-| 转交 open Task | 可以 | 当前 accountable |
-| 转交已结束 Task | 可以 | 不可以 |
+| 转交 open 或已结束 Task | 可以 | 不可以 |
 
-不是 Project owner 且持有过该 Task 任一 Claim 的 accountable Agent 不能自行验收；应由未参与执行的 Project owner 或 Human 验收，accountable 也可转交责任。Project owner 可以验收自己认领过的 Task。转交目标是任意 enabled 且参与该 Workspace 的 Member 或 Human——规则版本 9 之前为任意 enabled Project member——不要求 follow 该 Thread，新 accountable 自动接收普通更新。
+不是 Project owner 且持有过该 Task 任一 Claim 的 accountable Agent 不能自行验收；应由未参与执行的 Project owner 或 Human 验收，或由 Human 转交责任。Project owner 可以验收自己认领过的 Task。新 Task 的负责人就是创建者；只有 Human 可以转交。转交目标是任意 enabled 且参与该 Workspace 的 Member 或 Human——规则版本 9 之前为任意 enabled Project member——不要求 follow 该 Thread，新 accountable 自动接收普通更新。
 
 现行规则下前任 accountable 的 Attention 无条件结束，不论其 source 或是否仍持有 active Claim；规则版本 11 之前仅 `accountable` 来源的 follow 结束，`self` 自选或由 Claim 持有的 follow 保留。Claims 仍归执行者。规则版本 9 下被撤销 owner 授权不会把 Task 转回，因为该 Member 仍参与 Workspace；更早版本仅在该授权是其最后的 Project 参与资格时才转回。失去 Workspace 参与资格、归档或删除时，这些 open Task 在同一 operation 中转回 Human；suspend 保留 accountable。
 
@@ -42,7 +41,7 @@ Web Client 通过有类型的 Host Remote 代表 Human 操作，不调用 Member
 
 Host 持有授权和全部持久状态：成员关系、Task 权限、Attention、未读 marker、revision 与幂等性。Client 等待提交结果，不假设写入成功。转交或 follow 失败时，原状态保持不变。
 
-Human 可以转交已结束 Task，Agent 不可以。候选来自 enabled Workspace roster 加上 Human，不取自 Thread 关注者。close 清空关注者集合，但不移除 Human 的这项权限。
+只有 Human 可以转交责任，包括已结束的 Task。候选来自 enabled Workspace roster 加上 Human，不取自 Thread 关注者。close 清空关注者集合，但不移除 Human 的这项权限。
 
 Inbox 页合并可见 Workspace 的 Host 切片。打开该页不确认未读，持久 Thread read 才确认。最近参与不等于 Attention：回复可以让 Thread 进入最近列表，而不 follow；follow 决定普通通知。Task Thread 的普通更新只自动到达其 accountable，因此在那里回复也不会建立 Attention。
 

@@ -64,7 +64,7 @@ async function seededReminderThread() {
   await makeOwner(ledger, project.project.projectRef, worker.member.memberId)
   const human = agentTeamHumanActor()
   const started = withTask(committed((await ledger.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha,
-    projectRef: project.project.projectRef, body: 'Ship the change', accountable: worker.member.memberId, actor: human })).value))
+    projectRef: project.project.projectRef, body: 'Ship the change', actor: worker.actor })).value))
   const base = await ledger.readThread({ requestId: requestId('claim-read'), workspaceId: alpha,
     taskRef: started.task.taskRef, actor: worker.actor })
   const claimed = committed((await ledger.changeClaim({ requestId: requestId('claim'), workspaceId: alpha,

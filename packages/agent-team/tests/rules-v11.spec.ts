@@ -54,7 +54,7 @@ async function addAgent(ledger: AgentTeamLedger, handle: string, projectRef: Age
   return { memberId, member, actor: { kind: 'member', memberId, handle } }
 }
 
-async function seed(rulesVersion = AGENT_TEAM_RULES_VERSION): Promise<Seeded> {
+async function seed(rulesVersion = 11): Promise<Seeded> {
   const pool = new MemoryMediaPool()
   const table = (await openTestTable({ pool })).table
   const ledger = new AgentTeamLedger(table, { rulesVersion })

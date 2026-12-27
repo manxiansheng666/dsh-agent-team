@@ -158,7 +158,7 @@ describe('rules version 10: a new Task names the accountable a transfer could re
     expect(reopened.status().rulesVersion).toBe(10)
   })
 
-  it('wakes the named accountable with what the new Task asks of it, and goes quiet once the Task is handed on', async () => {
+  it('wakes the transferred accountable with what the new Task asks of it, and goes quiet once the Task is handed on', async () => {
     const adapter = new ScriptedAdapter()
     const { ctx, workspaceId } = await realHarness(adapter)
     const projectRef = (await ctx.agentTeam.createProject({ requestId: harnessRequestId('v10-project'), workspaceId, name: 'Packaging', description: '' })).project.projectRef
@@ -167,18 +167,19 @@ describe('rules version 10: a new Task names the accountable a transfer could re
     const reviewer = await add('reviewer')
     const other = await add('other')
     const started = await ctx.agentTeam.startThread({ kind: 'task', requestId: harnessRequestId('v10-task'), workspaceId, projectRef,
-      body: 'Cut the release', accountable: reviewer.memberId })
+      body: 'Cut the release' })
     if (started.kind !== 'committed' || started.task === undefined) throw new Error('Task did not commit')
     const ledger = ctx.agentTeam['ledger']!
     const noticeFor = (member: typeof reviewer) =>
       ctx.agentTeam['notificationText'](ctx.agents.get(member.sessionId)!, ledger.notificationFacts(member.memberId), member.memberId).text
-    expect(noticeFor(reviewer)).toContain(`You are the accountable for Task ${started.task.taskRef}: `)
-    expect(noticeFor(reviewer)).toContain('named you to drive it to acceptance')
-    const humanRead = await ctx.agentTeam.readThread({ requestId: harnessRequestId('v10-read'), workspaceId, taskRef: started.task.taskRef })
-    await ctx.agentTeam.transferTask({ requestId: harnessRequestId('v10-transfer'), workspaceId,
-      taskRef: started.task.taskRef, target: other.memberId, baseRevision: humanRead.thread.revision })
-    // The creation is judged against the current accountable, so the earlier name no longer prompts a review.
-    expect(noticeFor(reviewer)).not.toContain('named you to drive it to acceptance')
+    const firstRead = await ctx.agentTeam.readThread({ requestId: harnessRequestId('v10-read'), workspaceId, taskRef: started.task.taskRef })
+    const firstTransfer = await ctx.agentTeam.transferTask({ requestId: harnessRequestId('v10-transfer'), workspaceId,
+      taskRef: started.task.taskRef, target: reviewer.memberId, baseRevision: firstRead.thread.revision })
+    if (firstTransfer.kind !== 'committed') throw new Error('first transfer did not commit')
+    expect(noticeFor(reviewer)).toContain(`You are the accountable for Task ${started.task.taskRef} now`)
+    const secondRead = await ctx.agentTeam.readThread({ requestId: harnessRequestId('v10-read-2'), workspaceId, taskRef: started.task.taskRef })
+    await ctx.agentTeam.transferTask({ requestId: harnessRequestId('v10-transfer-2'), workspaceId,
+      taskRef: started.task.taskRef, target: other.memberId, baseRevision: secondRead.thread.revision })
     expect(noticeFor(other)).toContain(`You are the accountable for Task ${started.task.taskRef} now`)
   })
 

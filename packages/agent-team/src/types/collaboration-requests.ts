@@ -291,7 +291,7 @@ export type AgentTeamTaskResult =
   | AgentTeamUnreadRequired
   | AgentTeamStaleRevision
 
-/** Human or current-accountable Task responsibility transfer. */
+/** Human-only Task responsibility transfer. */
 export interface AgentTeamTransferTaskRequest {
   readonly requestId: AgentTeamRequestId
   readonly workspaceId: WorkspaceId

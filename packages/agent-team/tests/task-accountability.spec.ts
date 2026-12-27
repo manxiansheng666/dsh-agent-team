@@ -449,8 +449,12 @@ describe('Project owner self-acceptance under rules version 12', () => {
         description: '', presetId: 'team-member', model: { provider: 'mock', model: 'mock' }, privateMemoryPath: '/tmp/executor', state: 'enabled' },
       handle: 'executor', description: '', presetId: 'team-member', projectRefs: [team.projectRef], model: { provider: 'mock', model: 'mock' } })
     const executor = { kind: 'member', memberId: executorId, handle: 'executor' } as AgentTeamMemberActor
-    const started = await startTask(team, human, executorId)
-    const done = await claim(team, started.task, executor, 'done')
+    const started = await startTask(team, human)
+    const handoverRead = await readTask(team, started.task, human)
+    const handed = await team.ledger.transferTask({ requestId: requestId('non-owner-handover'), actor: human, workspaceId: alpha,
+      taskRef: started.task.taskRef, target: executorId, baseRevision: handoverRead.thread.revision })
+    if (handed.value.kind !== 'committed') throw new Error('handover did not commit')
+    const done = await claim(team, handed.value.task, executor, 'done')
     expect(done.task.status).toBe('in_review')
     await expect(team.ledger.changeTask({ requestId: requestId('non-owner-self-accept'), actor: executor,
       workspaceId: alpha, taskRef: started.task.taskRef, action: 'accept', baseRevision: done.thread.revision }))
