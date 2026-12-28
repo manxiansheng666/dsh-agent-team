@@ -1,0 +1,88 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  h_6325129ab49717 19
+.github/workflows/ci.yml
+  h_6325129ab49717 33
+CHANGELOG.md
+  h_6325129ab49717 39-40
+README.md
+  h_6325129ab49717 65,70,73,88,91
+README.zh.md
+  h_6325129ab49717 63,68,71,86,89
+docs/architecture/host-authority.md
+  h_6325129ab49717 63
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 63
+docs/development/environments-and-install.md
+  h_6325129ab49717 13,78
+docs/development/environments-and-install.zh.md
+  h_6325129ab49717 13,78
+docs/dsh-release-compatibility.md
+  h_6325129ab49717 188,190,196,198
+docs/dsh-release-compatibility.zh.md
+  h_6325129ab49717 249,251,257,259
+package.json
+  h_6325129ab49717 15,87,203-258
+packages/agent-team/src/context-source.ts
+  h_6325129ab49717 10,30
+packages/agent-team/src/index.ts
+  h_6325129ab49717 40,43,1956,3496,3541,4441-4442,5055-5064,5068,7108
+packages/agent-team/src/manager-context.ts
+  h_6325129ab49717 16,37
+packages/agent-team/src/manager-session.ts
+  h_6325129ab49717 25,449-450,464,514-521,539,553-554,556,562
+packages/agent-team/src/member-compaction-engine.ts
+  h_6325129ab49717 5,21,23,106-123,125,146,152-153,188,190,198-208
+packages/agent-team/src/member-compaction.ts
+  h_6325129ab49717 330-332
+packages/agent-team/src/member-context.ts
+  h_6325129ab49717 23,44
+packages/agent-team/src/member-time-context.ts
+  h_6325129ab49717 17,28
+packages/agent-team/src/worker-runtime.ts
+  h_6325129ab49717 935
+packages/agent-team/src/workspace-environment.ts
+  h_6325129ab49717 1-41
+packages/agent-team/src/workspace-rules-context.ts
+  h_6325129ab49717 24,64
+packages/agent-team/tests/attachments.spec.ts
+  h_6325129ab49717 606-609,613-616,619,621,623,625,629,631,633
+packages/agent-team/tests/member-compaction-flow.spec.ts
+  h_6325129ab49717 114,148,205,208,210,262-263,361-362,364,366-371,373,382,428-429,554,557,648,654
+packages/agent-team/tests/member-context-integration.spec.ts
+  h_6325129ab49717 49,72
+packages/agent-team/tests/member-lifecycle-core.spec.ts
+  h_6325129ab49717 768-772
+packages/agent-team/tests/member-time-context-integration.spec.ts
+  h_6325129ab49717 21
+packages/agent-team/tests/project-owner-guidance.spec.ts
+  h_6325129ab49717 140-144
+packages/agent-team/tests/shipping.spec.ts
+  h_6325129ab49717 326-330,335
+packages/agent-team/tests/worker-composition.spec.ts
+  h_6325129ab49717 24
+packages/agent-team/tests/workspace-rules-context.spec.ts
+  h_6325129ab49717 125
+pnpm-lock.yaml
+  h_6325129ab49717 26-27,269-270,272-273,275-276,278-279,1879,1881,1883,1885,1887
+pnpm-workspace.yaml
+  h_6325129ab49717 24
+scripts/generate-typert.mjs
+  h_6325129ab49717 9-10
+tsconfig.build-deps.json
+  h_6325129ab49717 273,276,279,287-289,509-517,528,531,534,537,540,543,546-549,552,555,561,564,695-697,710-712,716-718,812-817,884-889,947-949,959-961,1073-1081,1271-1272,1280-1282,1332,1338,1454-1456,1508-1516,1520-1522,1559-1561,1574-1579,1634-1636,1638-1641,1677,1691-1693,1752,1755,1784-1786,1964-1966,2039-2041,2090-2095
+tsconfig.json
+  h_6325129ab49717 291,294,297,305-307,527-535,546,549,552,555,558,561,564-567,570,573,579,582,713-715,728-730,734-736,830-835,902-907,965-967,977-979,1091-1099,1289-1290,1298-1300,1350,1356,1472-1474,1526-1534,1538-1540,1577-1579,1592-1597,1652-1654,1656-1659,1695,1709-1711,1770,1773,1802-1804,1982-1984,2057-2059,2108-2113
+tsconfig.types.json
+  h_6325129ab49717 291,294,297,305-307,527-535,546,549,552,555,558,561,564-567,570,573,579,582,713-715,728-730,734-736,830-835,902-907,965-967,977-979,1091-1099,1289-1290,1298-1300,1350,1356,1472-1474,1526-1534,1538-1540,1577-1579,1592-1597,1652-1654,1656-1659,1695,1709-1711,1770,1773,1802-1804,1982-1984,2057-2059,2108-2113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "53c3feb8346b95dd15b75ea854262bc9214108a4",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
