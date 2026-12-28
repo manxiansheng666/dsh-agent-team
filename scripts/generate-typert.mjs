@@ -6,8 +6,8 @@ import { harnessDir } from './harness-dir.mjs'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const harnessRoot = harnessDir
-const { WorkspaceAnalyzer } = await import(pathToFileURL(join(harnessRoot, 'packages/typert/generator/src/analyzer.ts')).href)
-const { FaceModelEmitter } = await import(pathToFileURL(join(harnessRoot, 'packages/typert/generator/src/emitter.ts')).href)
+const { WorkspaceAnalyzer } = await import(pathToFileURL(join(harnessRoot, 'packages/typert/generator/src/compiler/analyzer.ts')).href)
+const { FaceModelEmitter } = await import(pathToFileURL(join(harnessRoot, 'packages/typert/generator/src/emit/emitter.ts')).href)
 const { default: ts } = await import(pathToFileURL(join(harnessRoot, 'node_modules/typescript/lib/typescript.js')).href)
 const packageRoot = resolve(projectRoot, 'packages/agent-team')
 const tempPackage = await mkdtemp(join(harnessRoot, 'packages/external-agent-team-'))

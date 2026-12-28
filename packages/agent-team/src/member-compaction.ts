@@ -327,7 +327,9 @@ export function installMemberCompaction(
   // write a checkpoint. A route the circuit no longer names — a switch, a cleared
   // failure — starts over, matching the circuit's own reset. This observes only;
   // the waterfall's action stays with the compaction engine.
-  ctx.on('agent/request-error', ({ failure }, next) => {
+  ctx.on('agent/request-finish', ({ reason }, next) => {
+    if (reason.kind !== 'error' && reason.kind !== 'aborted') return next()
+    const failure = reason.failure
     if (failure.code !== CONTEXT_WINDOW_EXCEEDED_CODE) return next()
     const route = agent.session.requestHeader()?.config
     const member = memberEngineFor(engineFor)

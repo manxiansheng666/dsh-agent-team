@@ -246,17 +246,17 @@ Member 工具策略测试在 Member 激活前或激活后挂载真实的官方 T
 
 ## 6. 当前基线
 
-当前 Team bundle 的已认证基线是 DSH `0.3.0-rc.1`；以下几段保留产生前几条基线的历史。
+当前 Team bundle 的已认证基线是 DSH `0.4.0-rc.1`；以下几段保留产生前几条基线的历史。
 
-DSH peers 正好声明这条已认证线：`>=0.3.0-rc.1 <0.3.1`。`engines.dsh` 与之相同。后续版本需要单独验证。
+DSH peers 正好声明这条已认证线：`>=0.4.0-rc.1 <0.4.1`。`engines.dsh` 与之相同。后续版本需要单独验证。
 
 被移除的 `@deepseek-ai/dsh-invariants` peer 同样随它指名的 registry row 一并删除：invariant companion 此后自持校验。
 
 Team 的直接运行时依赖是 `@botiverse/oar`、`yaml` 和 `zod`，与 Harness peers 分列。Worker 运行时通过 OAR 启动引擎并读取其运行记录。
 
-`zod` 用精确锁（`4.6.6`），不是区间。Typert 生成会把本 bundle 的包放进宿主工作区做类型分析，而 DSH `0.3.0-rc.1` 的 bundle 声明的正是这个精确版本；此处用 caret 会解析出第二份拷贝，把 `ZodType` 劈成两个互不兼容的声明。所以 zod 的每次补丁都由认证那一轮有意识地移动这个钉，而不是靠 caret 漂移进来。
+`zod` 用精确锁（`4.6.6`），不是区间。Typert 生成会把本 bundle 的包放进宿主工作区做类型分析，而 DSH `0.4.0-rc.1` 的 bundle 声明的正是这个精确版本；此处用 caret 会解析出第二份拷贝，把 `ZodType` 劈成两个互不兼容的声明。所以 zod 的每次补丁都由认证那一轮有意识地移动这个钉，而不是靠 caret 漂移进来。
 
-Team 的 SQLite 后端源自 `0.2.2-rc.1`，随源码维护。测试使用 `0.3.0-rc.1` 的 `@deepseek-ai/dsh-storage-sqlite` 作为字节兼容性参照。
+Team 的 SQLite 后端源自 `0.2.2-rc.1`，随源码维护。测试使用 `0.4.0-rc.1` 的 `@deepseek-ai/dsh-storage-sqlite` 作为字节兼容性参照。
 
 本基线取代的 `0.1.5-rc.1` 认证覆盖 Typert 生成、完整类型检查、499 个测试（1 个跳过）、构建、打包检查、lint，以及真实 browser composition（外部发布布局安装、Remote mount、Team mode 进入与退出、普通 DSH 恢复），peers 为 `>=0.1.5-rc.1 <0.1.6`。
 

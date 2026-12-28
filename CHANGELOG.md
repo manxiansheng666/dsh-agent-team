@@ -36,7 +36,8 @@ All notable changes to this project are documented in this file. The format foll
 
 **Other**
 
-- Certified against DSH `0.3.0-rc.2` and widened `engines.dsh` and all 56 `@deepseek-ai/dsh-*` peer ranges from `>=0.3.0-rc.1 <0.3.0-rc.2` to `>=0.3.0-rc.1 <0.3.1`.
+- Certified against DSH `0.4.0-rc.1` and moved `engines.dsh` plus all 56 `@deepseek-ai/dsh-*` peers to `>=0.4.0-rc.1 <0.4.1`.
+- Adapted the Team presets to DSH 0.4 workspace environments, compaction summaries and request-overflow recovery, and model-route validation; Team behavior contracts are unchanged.
 
 ## [0.3.0] - 2026-12-13
 

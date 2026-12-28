@@ -21,6 +21,7 @@ import { createUserMessage, type ContextFormed, type UserMessage } from '@deepse
 import { SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { matchesAnyProducerKind } from './context-source.ts'
 import { utf8HeadOnLineBoundary } from './text.ts'
+import type {} from '@deepseek-ai/dsh-llm/types'
 
 export const name = 'contexera-agent-team-workspace-rules-context'
 
@@ -60,7 +61,7 @@ export interface WorkspaceRulesTag {
   readonly textDigest: string
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'contexera-agent-team-workspace-rules-context': {
       kind: 'contexera-agent-team-workspace-rules-context'

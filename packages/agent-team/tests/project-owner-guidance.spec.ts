@@ -137,7 +137,11 @@ describe('Project-owner guidance section', () => {
         const tokens = index === session.surface.nodes.length - 1 ? 40_000 : 100
         return { seq, tokens, heuristicTokens: tokens }
       })
-      return { totalTokens: nodes.reduce((sum, node) => sum + node.tokens, 0), nodes }
+      return {
+        totalTokens: nodes.reduce((sum, node) => sum + node.tokens, 0),
+        surfaceTokens: nodes.reduce((sum, node) => sum + node.tokens, 0),
+        nodes,
+      }
     }
     const engine = ctx.agentPresets.serviceFor(agent, 'compaction') as unknown as {
       compactNow(agent: Agent, signal: AbortSignal): Promise<unknown>

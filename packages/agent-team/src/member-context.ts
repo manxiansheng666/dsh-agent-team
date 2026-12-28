@@ -20,6 +20,7 @@ import {
 } from './private-memory.ts'
 import type { AgentTeamAgentMember, AgentTeamOwnedProject } from './types.ts'
 import { memberMemoryDirectoryPath } from './private-assets.ts'
+import type {} from '@deepseek-ai/dsh-llm/types'
 
 export const name = 'contexera-agent-team-member-context'
 
@@ -40,7 +41,7 @@ export type MemberContextTag =
   | PrivateMemoryTag
 
 /** This producer's attribution; `kind` must be producer-owned (Session format V4). The `plugin:` member of each pair is the read-side rename of that producer's released V3 history. */
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'contexera-agent-team-member-context': {
       kind: 'contexera-agent-team-member-context'

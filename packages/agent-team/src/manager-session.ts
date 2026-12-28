@@ -22,6 +22,7 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
+import { workspaceDirectoryStatus, workspaceMainDirectory } from './workspace-environment.ts'
 import type { MemberSkillProviderMount } from './member-skills.ts'
 import {
   mountManagerHostSkills,
@@ -445,6 +446,8 @@ export class ManagerSessionRuntime {
       }
     }
 
+    const workspacePath = this.workspacePath(input.workspace)
+    if (workspacePath === undefined) throw new ManagerSetupError('the manager Workspace directory is unavailable')
     let handle: AgentHandle
     try {
       handle = input.persisted
@@ -458,7 +461,7 @@ export class ManagerSessionRuntime {
           sessionId: input.sessionId,
           meta: {
             // Creation and attach share this exact Workspace path.
-            cwd: input.workspace.path,
+            cwd: workspacePath,
             agentPreset: MANAGER_SESSION_PRESET_ID,
           },
           agentOptions: this.deps.defaultAgentOptions(),
@@ -508,6 +511,14 @@ export class ManagerSessionRuntime {
     }
   }
 
+  private workspacePath(workspace: Workspace | undefined): string | undefined {
+    return workspaceMainDirectory(this.deps.ctx.workspaceRegistry.environments, workspace)
+  }
+
+  private async workspaceUsable(workspace: Workspace | undefined): Promise<boolean> {
+    return await workspaceDirectoryStatus(this.deps.ctx.workspaceRegistry.environments, workspace) === 'ok'
+  }
+
   private async workspaceForCreation(): Promise<Workspace | undefined> {
     let preferred: ManagerWorkspaceValue | undefined
     try {
@@ -525,7 +536,7 @@ export class ManagerSessionRuntime {
       seen.add(candidate.workspaceId)
       const workspace = this.deps.ctx.workspaceRegistry.get(candidate.workspaceId)
       if (workspace === undefined) continue
-      if (await workspace.status() !== 'ok') continue
+      if (!await this.workspaceUsable(workspace)) continue
       return workspace
     }
     return undefined
@@ -539,16 +550,16 @@ export class ManagerSessionRuntime {
     const cwd = inspection.header.cwd
     if (cwd === undefined) return undefined
     const list = this.deps.ctx.workspaceRegistry.list()
-    const matching = list.find(workspace => workspace.path === cwd)
-    if (matching !== undefined && await matching.status() === 'ok') return matching
+    const matching = list.find(workspace => this.workspacePath(workspace) === cwd)
+    if (matching !== undefined && await this.workspaceUsable(matching)) return matching
     const recorded = this.deps.ctx.workspaceRegistry.get(pointer.workspaceId)
-    if (recorded !== undefined && recorded.path === cwd && await recorded.status() === 'ok') return recorded
+    if (recorded !== undefined && this.workspacePath(recorded) === cwd && await this.workspaceUsable(recorded)) return recorded
     return undefined
   }
 
   private async anyUsableWorkspace(): Promise<boolean> {
     for (const workspace of this.deps.ctx.workspaceRegistry.list()) {
-      if (await workspace.status() === 'ok') return true
+      if (await this.workspaceUsable(workspace)) return true
     }
     return false
   }

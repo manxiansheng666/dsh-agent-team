@@ -13,6 +13,7 @@ import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
 import { createUserMessage, type ContextFormed, type UserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { matchesAnyProducerKind } from './context-source.ts'
+import type {} from '@deepseek-ai/dsh-llm/types'
 import {
   escapePrivateMemoryFraming,
   observePrivateMemory,
@@ -33,7 +34,7 @@ export const name = 'contexera-agent-team-manager-context'
 /** Every producer name whose rows this module authored, current first. */
 export const PRODUCER_NAMES = [name] as const
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'contexera-agent-team-manager-context': {
       kind: 'contexera-agent-team-manager-context'

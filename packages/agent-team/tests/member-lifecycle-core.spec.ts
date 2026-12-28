@@ -765,10 +765,11 @@ describe('Agent Team Member lifecycle', () => {
     }
     engine.recordFailure(agent, route)
 
-    const requestError = () => agentEvents(ctx, agent).waterfall('agent/request-error', {
-      turn: 1, step: 1, provider: route.provider,
-      failure: { code: CONTEXT_WINDOW_EXCEEDED_CODE, message: 'upstream refused the oversized request' },
-      retryPolicy: undefined, signal: new AbortController().signal,
+    const requestError = () => agentEvents(ctx, agent).waterfall('agent/request-finish', {
+      turn: 1, step: 1, attemptId: 1 as never,
+      config: { provider: route.provider, model: route.model } as never,
+      reason: { kind: 'error', failure: { code: CONTEXT_WINDOW_EXCEEDED_CODE, message: 'upstream refused the oversized request' } },
+      startTime: 0, endTime: 0, retryPolicy: undefined, signal: new AbortController().signal,
     }, () => Promise.resolve(undefined))
 
     await requestError()

@@ -2,8 +2,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { CompactionResult, CompactionTrigger } from '@deepseek-ai/dsh-compaction'
 import BasicCompactionEngine from '@deepseek-ai/dsh-compaction-basic'
 import type { CommandId } from '@deepseek-ai/dsh-commands'
-import type { Message, ToolSchema } from '@deepseek-ai/dsh-llm'
-import { estimateToolsTokens } from '@deepseek-ai/dsh-token-meter/estimate'
+import type { RequestMessage, ToolSchema } from '@deepseek-ai/dsh-llm'
 import { MEMBER_SUMMARY_INSTRUCTION_TOKENS } from './member-compaction.ts'
 import type {} from './index.ts'
 
@@ -19,8 +18,9 @@ export interface MemberStepRoute extends MemberSummaryRoute {
 }
 
 type SummaryInput = {
-  readonly messages: readonly Message[]
+  readonly messages: readonly RequestMessage[]
   readonly tools?: readonly ToolSchema[]
+  readonly inputTokens: number
 }
 
 type SummaryDecision =
@@ -103,8 +103,26 @@ export default class MemberCompactionEngine extends BasicCompactionEngine {
       // One further route, once per step: no rotation, no second alternative.
       this.alternativeSpent = true
       if (route !== undefined) this.degradedRoutes.delete(agent)
+      // Pin the fallback to the committed route and name a summary provider so
+      // the upstream engine does not retry the failed selected route a second
+      // time. The Team boundary owns the one bounded alternative.
+      const committed = agent.session.requestHeader()?.config
+      if (committed === undefined) {
+        this.recordFailure(agent, route)
+        throw error
+      }
+      const committedPolicy = this.policyFor(committed)
+      const fallbackCap = this.summaryCap(committed)
+      const fallback = Object.create(this, { config: { value: {
+        ...this.config,
+        modelPolicies: [],
+        summarizationProvider: committedPolicy?.summarizationProvider || committed.provider,
+        summarizationModel: committedPolicy?.summarizationModel || committed.model,
+        maxTokens: fallbackCap,
+        minSummaryTokens: committedPolicy?.minSummaryTokens ?? Math.min(this.config.minSummaryTokens, fallbackCap),
+      } } })
       try {
-        return await super.summarize(input, agent, signal)
+        return await super.summarize.call(fallback, input, agent, signal)
       } catch (alternativeError) {
         if (signal?.aborted) throw alternativeError
         this.recordFailure(agent, route)
@@ -125,12 +143,14 @@ export default class MemberCompactionEngine extends BasicCompactionEngine {
     // only this call's summary policy, keeping the real Session and its history.
     const route = decision.route
     const policy = this.policyFor(route)
+    const cap = this.summaryCap(route)
     const config = {
       ...this.config,
       modelPolicies: [],
       summarizationProvider: policy?.summarizationProvider || route.provider,
       summarizationModel: policy?.summarizationModel || route.model,
-      maxTokens: this.summaryCap(route),
+      maxTokens: cap,
+      minSummaryTokens: policy?.minSummaryTokens ?? Math.min(this.config.minSummaryTokens, cap),
     }
     const engine = Object.create(this, { config: { value: config } })
     return super.summarize.call(engine, input, agent, signal)
@@ -165,10 +185,9 @@ export default class MemberCompactionEngine extends BasicCompactionEngine {
   }
 
   /** Whether `route` can hold this call's own input, instruction and cap inside its window; equality refuses. */
-  async canHoldSummary(agent: Agent, input: { readonly messages: readonly Message[] }, route: MemberSummaryRoute, signal?: AbortSignal): Promise<boolean> {
+  async canHoldSummary(agent: Agent, input: { readonly inputTokens: number }, route: MemberSummaryRoute, signal?: AbortSignal): Promise<boolean> {
     const llm = this.ctx.get('llm')
-    const meter = this.ctx.get('tokenMeter')
-    if (llm === undefined || meter === undefined) return false
+    if (llm === undefined) return false
     let window: number | undefined
     try {
       window = (await llm.resolveModelInfo(route.provider, route.model, signal)).context?.contextWindow
@@ -176,9 +195,17 @@ export default class MemberCompactionEngine extends BasicCompactionEngine {
       return false
     }
     if (window === undefined) return false
-    const transcript = input.messages.reduce((sum, message) => sum + meter.estimateMessage(message), 0)
-    return transcript + MEMBER_SUMMARY_INSTRUCTION_TOKENS + estimateToolsTokens(agent.session.requestHeader())
-      + this.summaryCap(route) < window
+    const cap = this.summaryCap(route)
+    const minSummary = this.policyFor(route)?.minSummaryTokens ?? Math.min(this.config.minSummaryTokens, cap)
+    if (cap < minSummary) return false
+    // DSH 0.4 reserves a quarter of the room left after the input, capped at
+    // 32K, as estimate margin. Require the whole configured cap to remain
+    // available after that margin so the summary call is not sent smaller
+    // than its policy (or rejected before it reaches the route).
+    const room = window - (input.inputTokens + MEMBER_SUMMARY_INSTRUCTION_TOKENS)
+    if (room <= 0) return false
+    const fitted = Math.floor(room - Math.min(32_768, room / 4))
+    return Math.min(cap, fitted) >= cap
   }
 
   /** A configured summary target outranks the step's route. */

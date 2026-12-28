@@ -185,17 +185,17 @@ Record candidate tag, symptom, affected interface, reproduction command, and nex
 
 ## 6. Current baseline
 
-The current certified baseline is DSH `0.3.0-rc.1`; the paragraphs below preserve the history that produced the preceding baselines.
+The current certified baseline is DSH `0.4.0-rc.1`; the paragraphs below preserve the history that produced the preceding baselines.
 
-The DSH peers state exactly that certified line, `>=0.3.0-rc.1 <0.3.1`. The same bounds apply to `engines.dsh`. Later builds require separate verification.
+The DSH peers state exactly that certified line, `>=0.4.0-rc.1 <0.4.1`. The same bounds apply to `engines.dsh`. Later builds require separate verification.
 
 The removed `@deepseek-ai/dsh-invariants` peer likewise left with the registry row it named when the invariant companion began validating on its own.
 
 Team's direct runtime dependencies are `@botiverse/oar`, `yaml`, and `zod`, listed separately from the Harness peers. The Worker runtime uses OAR for engine execution and observation.
 
-`zod` carries an exact pin (`4.6.6`), not a range. Typert generation puts this bundle's packages inside the host workspace for type analysis, and the DSH `0.3.0-rc.1` bundle declares that same exact version; a caret range there resolves a second copy and splits `ZodType` into two incompatible declarations. A zod patch therefore moves this pin deliberately, on the round that certifies the host carrying it, instead of drifting in through a caret.
+`zod` carries an exact pin (`4.6.6`), not a range. Typert generation puts this bundle's packages inside the host workspace for type analysis, and the DSH `0.4.0-rc.1` bundle declares that same exact version; a caret range there resolves a second copy and splits `ZodType` into two incompatible declarations. A zod patch therefore moves this pin deliberately, on the round that certifies the host carrying it, instead of drifting in through a caret.
 
-The vendored SQLite backend originated at `0.2.2-rc.1`. The byte-compatibility tests compare it with `@deepseek-ai/dsh-storage-sqlite` pinned to `0.3.0-rc.1` as a development dependency.
+The vendored SQLite backend originated at `0.2.2-rc.1`. The byte-compatibility tests compare it with `@deepseek-ai/dsh-storage-sqlite` pinned to `0.4.0-rc.1` as a development dependency.
 
 The `0.1.5-rc.1` baseline this replaced was certified over Typert generation, full typecheck, 499 tests (1 skipped), build, pack checks, lint, and real browser composition with published-layout installation, Remote mount, Team entry/exit, and ordinary DSH restoration, on peers `>=0.1.5-rc.1 <0.1.6`. `0.1.5-rc.2` was certified on those same peers with no manifest change.
 

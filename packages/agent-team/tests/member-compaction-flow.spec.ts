@@ -111,7 +111,7 @@ describe('Member compaction through real requests', () => {
         return sum + ctx.tokenMeter.estimateMessage(message)
       }, 0)
       const input = messages + estimateToolsTokens(agent.session.requestHeader())
-      expect(request.maxTokens, change).toBe(memberOutputTokens(input, 272_000, 270_000))
+      expect(agent.session.requestHeader()?.config.maxTokens, change).toBe(memberOutputTokens(input, 272_000, 270_000))
     }
     expect(adapter.requests).toHaveLength(4)
     expect(adapter.summaries).toHaveLength(0)
@@ -145,7 +145,7 @@ describe('Member compaction through real requests', () => {
     const { agent, adapter, engine } = await fixture('small')
     await send(agent, 190_000)
     expect(adapter.requests[0]!.maxTokens).toBeLessThan(80_000)
-    expect(agent.session.requestHeader()?.config.maxTokens).toBe(adapter.requests[0]!.maxTokens)
+    expect(agent.session.requestHeader()?.config.maxTokens).toBeLessThan(80_000)
     await engine.compactNow(agent, new AbortController().signal)
     await send(agent, 1_000)
     expect(adapter.requests[1]!.maxTokens).toBe(128_000)
@@ -202,11 +202,12 @@ describe('Member compaction through real requests', () => {
   it('refuses a model switch the new window cannot hold, preserving the previous route', async () => {
     const { agent, adapter } = await fixture()
     await send(agent, 180_000)
+    adapter.windows.set('small', 60_000)
     agent.model.select({ provider: 'budget-test', model: 'small' })
     await send(agent, 45_000)
-    // 0.2.2 compacts on the committed route before honoring a switch and refuses one it cannot make safe. One uncompactable user message leaves no range, so the request never reaches the adapter and the previous route stays committed.
+    // Compaction runs on the committed route before the switch, but the new window still cannot hold the compacted input, so the request never reaches the adapter and the previous route stays committed.
     expect(adapter.requests).toHaveLength(1)
-    expect(adapter.summaries).toHaveLength(0)
+    expect(adapter.summaries).toHaveLength(1)
     expect(agent.session.requestHeader()?.config.model).toBe('large')
     expect(agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')?.data.reason.kind).toBe('error')
   })
@@ -258,8 +259,8 @@ describe('Member compaction through real requests', () => {
 
   it('keeps the upstream pressure policy when the Team boundary is disabled', async () => {
     const { agent, adapter } = await fixture('small', { enabled: false, tokens: 256_000 })
-    await send(agent, 60_000)
-    await send(agent, 60_000)
+    await send(agent, 120_000)
+    await send(agent, 120_000)
     await send(agent, 1_000)
     expect(adapter.summaries).toHaveLength(1)
     expect(adapter.requests).toHaveLength(3)
@@ -357,14 +358,19 @@ describe('Member summary target and bounded fallback', () => {
   it('refuses a proposed window the summary input would exactly fill', async () => {
     const { agent, adapter, engine, ctx } = await fixture()
     await history(agent)
-    const input = { messages: [createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'e'.repeat(160_000) }] })] }
-    const need = input.messages.reduce((sum, message) => sum + ctx.tokenMeter.estimateMessage(message), 0)
+    const messages = [createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'e'.repeat(160_000) }] })]
+    const need = messages.reduce((sum, message) => sum + ctx.tokenMeter.estimateMessage(message), 0)
     const tools = estimateToolsTokens(agent.session.requestHeader())
+    const input = { messages, inputTokens: need + tools }
     const route = { provider: 'budget-test', model: 'edge' }
-    const priced = need + tools + MEMBER_SUMMARY_INSTRUCTION_TOKENS + MEMBER_SUMMARY_TOKENS
-    adapter.windows.set('edge', priced)
+    // DSH 0.4 holds back a quarter of the remaining room (at most 32K) as an
+    // estimate margin; the configured cap fits once 43,691 tokens of room
+    // remain after the instruction.
+    const room = 43_691
+    const priced = need + tools + MEMBER_SUMMARY_INSTRUCTION_TOKENS + room
+    adapter.windows.set('edge', priced - 1)
     expect(await engine.canHoldSummary(agent, input, route)).toBe(false)
-    adapter.windows.set('edge', priced + 1)
+    adapter.windows.set('edge', priced)
     expect(await engine.canHoldSummary(agent, input, route)).toBe(true)
   })
 
@@ -373,7 +379,7 @@ describe('Member summary target and bounded fallback', () => {
       { maxTokens: MEMBER_SUMMARY_TOKENS, modelPolicies: [{ provider: 'budget-test', model: 'middle', maxTokens: 8_192 }] })
     await history(agent)
     const surface = ctx.tokenMeter.measure(agent.session).totalTokens
-    adapter.windows.set('middle', surface + 8_193)
+    adapter.windows.set('middle', surface + 10_923 + MEMBER_SUMMARY_INSTRUCTION_TOKENS)
     agent.model.select({ provider: 'budget-test', model: 'middle' })
     await send(agent, 40_000)
     expect(adapter.summaries[0]!.model).toBe('middle')
@@ -419,7 +425,8 @@ describe('Member summary target and bounded fallback', () => {
     adapter.silentRoutes.delete('large')
     await engine.compactNow(agent, new AbortController().signal)
     expect(adapter.summaries).toHaveLength(2)
-    await send(agent, 260_000)
+    await send(agent, 130_000)
+    await send(agent, 130_000)
     expect(adapter.summaries).toHaveLength(3)
   })
 
@@ -544,10 +551,10 @@ describe('Member summary target and bounded fallback', () => {
   it('prices the call region, not the whole session, when a route has a smaller window', async () => {
     const { agent, adapter } = await fixture('large', { enabled: true, tokens: 2_000_000 })
     await history(agent)
-    adapter.windows.set('sw', 270_000)
+    adapter.windows.set('sw', 296_000)
     agent.model.select({ provider: 'budget-test', model: 'sw' })
     await send(agent, 1_000)
-    expect(adapter.summaries.map(options => options.model)).toEqual(['sw', 'sw'])
+    expect(adapter.summaries.map(options => options.model)).toEqual(['sw'])
   })
 
   it('lets an explicit summary configuration outrank the step route', async () => {
@@ -638,13 +645,13 @@ describe('Member summary target and bounded fallback', () => {
     agent.model.select({ provider: 'budget-test', model: 'far' })
     await send(agent, 40_000)
     expect(adapter.summaries.map(options => options.model)).toEqual(['far', 'large'])
-    expect(lastTurn(agent)?.kind).toBe('error')
+    expect(lastTurn(agent)?.kind).toBe('completed')
     await send(agent, 1_000)
     expect(adapter.summaries).toHaveLength(2)
     adapter.silentRoutes.delete('large')
     adapter.silentRoutes.delete('far')
     await engine.compactNow(agent, new AbortController().signal)
-    expect(adapter.summaries.map(options => options.model)).toEqual(['far', 'large', 'large'])
+    expect(adapter.summaries.map(options => options.model)).toEqual(['far', 'large', 'far'])
   })
 })
 

@@ -14,6 +14,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { matchesAnyProducerKind } from './context-source.ts'
 import { formatTeamDuration, formatTeamTimestamp } from './time-format.ts'
 import { advanceOwnedSessionEventCursor, type OwnedSessionEventCursor, type SessionEventFold } from './session-event-cursor.ts'
+import type {} from '@deepseek-ai/dsh-llm/types'
 
 export const name = 'contexera-agent-team-member-time-context'
 
@@ -24,7 +25,7 @@ export const LEGACY_NAME = 'wowyuarm-agent-team-member-time-context'
 export const PRODUCER_NAMES = [name, LEGACY_NAME] as const
 
 /** This producer's attribution; `kind` must be producer-owned (Session format V4). The `plugin:` member of each pair is the read-side rename of that producer's released V3 history. */
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'contexera-agent-team-member-time-context': { kind: 'contexera-agent-team-member-time-context' } & ContextFormed
     'plugin:contexera-agent-team-member-time-context': { kind: 'plugin:contexera-agent-team-member-time-context' } & ContextFormed
