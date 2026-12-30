@@ -8,7 +8,7 @@ The single shared collaboration domain in one DSH home. It stores cross-member c
 
 ## Team manager
 
-The Host-owned ordinary DSH Session that helps the Human understand and manage the Agent Team. It is not a Member: it has no Member ref, Workspace participation, Claims, or Member Inbox, and its conversation is not a Team fact.
+One Host-owned ordinary DSH Session per Workspace that helps the Human understand and manage that Workspace's Agent Team (while retaining cross-Workspace visibility when asked). It is not a Member: it has no Member ref, Workspace participation, Claims, or Member Inbox, and its conversation is not a Team fact.
 
 It uses the isolated `team-manager` preset. Its Session lifecycle and private resources belong to [Workspace and Session storage](architecture/workspace-session-storage.md#team-manager-session); its tools belong to [Tools and preset](architecture/tools-and-preset.md#team-manager-preset).
 
@@ -66,11 +66,13 @@ The Main stream is conversation outside every Thread. Its Messages have `scope: 
 
 Rules version 9 replaced derived Project membership with Workspace access plus own/follow relations. Version 10 extended Task creation and promotion to accept the same accountable targets as transfer.
 
-Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 15; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
+Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow.
 
 Version 12 lets a Project owner verify a Task it claimed; every other Agent that ever held a Claim remains barred. Version 13 makes every new Task accountable to its creator and allows only the Human to transfer accountability; existing Tasks are not rewritten.
 
 Version 14 restores naming another accountable at creation and lets a Task's creator Agent transfer it once, while the Human may always transfer it. Version 15 requires an Agent creator to name another accountable at creation; a Human creator may still name itself. Existing Tasks keep their accountable.
+
+Version 16 permits immutable links to Main messages and published subscription events on Task creation. Version 17 keeps the released Claims' status when the same departure returns responsibility to the Human. The current ledger rules version is 17; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
 
 Use [the tool contract](team-collaboration/tools.md) for discovery and posting, and [Attention and messaging](team-collaboration/attention-and-messaging.md#main-stream-attention) for Main stream unread behavior.
 
@@ -96,11 +98,13 @@ One accountable Member is responsible; Claims carry execution. Only the accounta
 
 Under rules versions 10–12 and 14, a start or promotion can name any target a transfer accepts. Version 13 fixed the creator as accountable and allowed only the Human to transfer; version 14 restores creation naming and lets a creator Agent transfer its Task once, while the Human may always transfer.
 
-Version 15 requires an Agent creator to name another accountable at creation; a Human creator may still name itself. Transfer moves the subscription to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
+Version 15 requires an Agent creator to name another accountable at creation; a Human creator may still name itself. Version 16 adds Task source links, and version 17 preserves released Claim status when responsibility returns to the Human on departure. Transfer moves the subscription to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
 
 `Task #N` is the durable creation ordinal within its Project, counting taskful starts and promotions. A taskless Thread's earlier position does not determine the number. Stable identity is `taskRef`, not this display number.
 
-`sourceThreadRefs` names immutable taskless source discussions in the same Project. The Task appears there as a read-only current-state card rather than as a Main stream card.
+A Task can name several sources in its Project at creation. `sourceThreadRefs` accepts discussions without a Task at that moment. Their linked cards survive later promotion. A Task derived from a discussion has no separate Main stream card.
+
+`sourceMainRefs` accepts Main stream Message refs and published event refs. Each source shows its linked Tasks and their current outcomes. The Task retains its source addresses across transfer, closure and reopening. Links are immutable and add no unread fact, mention or follow relationship.
 
 ## Thread
 

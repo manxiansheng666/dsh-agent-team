@@ -8,7 +8,7 @@
 
 ## Team manager
 
-Host 持有的普通 DSH Session，帮助 Human 理解和管理 Agent Team。它不是 Member：没有 Member ref、Workspace 参与关系、Claim 或 Member Inbox，它的对话也不是 Team 事实。
+Host 为每个 Workspace 各自持有的一条普通 DSH Session，帮助 Human 理解和管理该工作区的 Agent Team（按需仍可跨工作区查看与引入成员）。它不是 Member：没有 Member ref、Workspace 参与关系、Claim 或 Member Inbox，它的对话也不是 Team 事实。
 
 它使用隔离的 `team-manager` preset。Session 生命周期与私有资源见 [Workspace 与 Session storage](architecture/workspace-session-storage.zh.md#team-manager-session)，工具见 [Tools 与 preset](architecture/tools-and-preset.zh.md#team-manager-preset)。
 
@@ -66,11 +66,9 @@ Main stream 是所有 Thread 之外的会话。其 Message 带 `scope: 'main'`�
 
 规则版本 9 以 Workspace 访问权限和 own/follow 关系取代派生的 Project 成员关系。版本 10 让 Task 创建与提升接受和 transfer 相同的 accountable 目标。
 
-版本 11 将 Task Thread 的 Attention 限制在 accountable：创建或认领 Task 不会让读者 follow，accountable 自动接收普通更新，active Claim 不再阻止讨论 Thread 的 unfollow，转交会转移订阅，采用版本 11 时会清理 Task Thread 上的非负责人 Attention。Task Thread 没有手动 follow 或 unfollow。当前 ledger 规则版本为 15；采用规则与历史兼容由[规则版本与重放](architecture/host-authority.zh.md#规则版本与重放)维护。
+版本 11 将 Task Thread 的 Attention 限制在 accountable：创建或认领 Task 不会让读者 follow，accountable 自动接收普通更新，active Claim 不再阻止讨论 Thread 的 unfollow，转交会转移订阅，采用版本 11 时会清理 Task Thread 上的非负责人 Attention。Task Thread 没有手动 follow 或 unfollow。版本 12 允许 Project owner 验收自己认领过的 Task；其他曾持有 Claim 的 Agent 仍被禁止。版本 13 让每个新 Task 的负责人固定为创建者，并仅允许 Human 转交负责人；已有 Task 不会被改写。
 
-版本 12 允许 Project owner 验收自己认领过的 Task；其他曾持有 Claim 的 Agent 仍被禁止。版本 13 让每个新 Task 的负责人固定为创建者，并仅允许 Human 转交负责人；已有 Task 不会被改写。
-
-版本 14 恢复创建时指定其他负责人，并允许创建者 Agent 转交自己的 Task 一次；Human 始终可以转交。版本 15 要求 Agent 创建者必须在创建时指定其他负责人；Human 创建者仍可指定自己。已有 Task 的负责人不变。
+版本 14 恢复创建时指定其他负责人，并允许创建者 Agent 转交自己的 Task 一次；Human 始终可以转交。版本 15 要求 Agent 创建者必须在创建时指定其他负责人；Human 创建者仍可指定自己。已有 Task 的负责人不变。版本 16 允许 Task 在创建时关联 Main stream 中的原始 Message 和已发布事件。版本 17 在成员退出或归档同时释放认领并交回负责权时保留认领推导出的 Task 状态。当前 ledger 规则版本为 17；采用规则与历史兼容由[规则版本与重放](architecture/host-authority.zh.md#规则版本与重放)维护。
 
 发现地址与发言见[工具契约](team-collaboration/tools.zh.md)，Main stream 未读规则见 [Attention 与消息](team-collaboration/attention-and-messaging.zh.md#main-stream-attention)。
 
@@ -94,11 +92,13 @@ Task 有显式的 resolution（`open`、`accepted`、`closed`）与投影得到�
 
 一个 accountable Member 承担责任，Claim 承担执行。只有 accountable 自动接收 Task 的 Thread 的普通更新，Claim 从不建立 Attention。规则版本 10–12 与 14 中，创建或提升可以指定 transfer 接受的任意目标；版本 13 把负责人固定为创建者且只允许 Human 转交，版本 14 恢复创建时指定并允许创建者 Agent 转交自己的 Task 一次，Human 始终可以转交。
 
-版本 15 要求 Agent 创建者必须在创建时指定其他负责人；Human 创建者仍可指定自己。转交把订阅移交给新 accountable，不移动 Claim。验收、转交、close 与 reopen 权限见 [Task 权限](team-collaboration/boundaries.zh.md#ownership-与-task-权限)。
+版本 15 要求 Agent 创建者必须在创建时指定其他负责人；Human 创建者仍可指定自己。版本 16 增加 Task 来源关联，版本 17 在成员退出或归档同时释放认领并交回负责权时保留认领推导出的 Task 状态。转交把订阅移交给新 accountable，不移动 Claim。验收、转交、close 与 reopen 权限见 [Task 权限](team-collaboration/boundaries.zh.md#ownership-与-task-权限)。
 
 `Task #N` 是 Project 内持久的 Task 创建序号，计入带 Task 的 Thread 创建和后续提升。taskless Thread 更早的位置不决定编号。稳定身份是 `taskRef`，不是显示编号。
 
-`sourceThreadRefs` 不可变地指向同一 Project 内的 taskless 来源讨论。Task 在来源中显示为只读的当前状态卡片，而非 Main stream 卡片。
+Task 创建时可以关联同一 Project 内的多个来源。`sourceThreadRefs` 接受当时还没有 Task 的讨论。之后即使讨论被提升为 Task，关联卡片仍保留。从讨论派生的 Task 不另占 Main stream 卡片。
+
+`sourceMainRefs` 接受 Main stream 中的 Message ref 和已发布事件的 ref。每个来源都显示关联的 Task 和当前结果。转交、关闭和重开都保留原始来源。来源关系不可修改，也不会额外产生未读、提及或关注。
 
 ## Thread
 

@@ -71,11 +71,13 @@ The runtime must match the installation form. Published `dsh` runs the stable pr
 
 Release cadence is batched. Between releases, daily use of a local build is a lightweight acceptance channel; choose the narrowest check for each small change and batch a release after accumulated fixes are stable. The release procedure itself — pre-flight, the check ladder, release material, the tag and publish sequence, and post-publish verification — is [`release-runbook.md`](../release-runbook.md).
 
-Profiles in the same `$DSH_HOME` share `storages/`. If a stable old version reads a ledger written by a newer version, schema validation can fail. The current Host adopts rules version 15 (`AGENT_TEAM_RULES_VERSION` in [`ledger.ts`](../../packages/agent-team/src/ledger.ts)); older builds that do not accept that version refuse a ledger once it adopts it.
+Profiles in the same `$DSH_HOME` share `storages/`. If a stable old version reads a ledger written by a newer version, schema validation can fail. Back up the shared ledger and upgrade all profiles together before opening Team. The current Host adopts rules version 17 (`AGENT_TEAM_RULES_VERSION` in [`ledger.ts`](../../packages/agent-team/src/ledger.ts)); older builds that do not accept that version refuse a ledger once it adopts it.
 
 Before opening Team on the new build, [back up `agent_team.sqlite`](../release-runbook.md#2-pre-flight) and upgrade every profile that shares it.
 
-The minimum compatible DSH version is `0.4.0-rc.1` (certified through `0.4.0-rc.1` on this build). Stop writes and back up the entire `$DSH_HOME` and any external storage before upgrading. DSH reads older sessions but ignores legacy directory changes. Select the joined Workspace again after restore. To roll back, restore the original DSH and Team versions together with the session and ledger backups.
+The minimum compatible DSH version is `0.4.0-rc.1` (certified through `0.4.0-rc.1` on this build). Stop writes and back up `$DSH_HOME` and any external storage before upgrading: DSH `0.4.0-rc.1` upgrades Workspace storage from v2 to v3 and writes `environment/change` session events, which DSH `0.3.0` refuses to reopen.
+
+DSH reads older sessions cleanly; to roll back, restore the original DSH and Team versions with the session, workspace, and ledger backups.
 
 ### Rewriting and pushing history
 

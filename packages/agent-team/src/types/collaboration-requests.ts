@@ -26,6 +26,7 @@ import type {
   AgentTeamSubscriptionEventPublished,
   AgentTeamTask,
   AgentTeamTaskActivity,
+  AgentTeamTaskMainRef,
   AgentTeamTaskRef,
   AgentTeamThread,
   AgentTeamThreadAttention,
@@ -119,6 +120,7 @@ export interface AgentTeamMainThreadCard {
     readonly resolution: AgentTeamTask['resolution']
     readonly accountable: AgentTeamMemberId
     readonly liveClaimOwners: readonly AgentTeamInboxActor[]
+    readonly reviewRecipient?: AgentTeamInboxActor
   }
   /** Messages after the anchor. */
   readonly replyCount: number
@@ -130,6 +132,8 @@ export interface AgentTeamMainThreadCard {
 }
 
 interface AgentTeamMainTimelineBase {
+  /** Current Tasks linked to this message or event. Never an extra timeline or unread entry. */
+  readonly taskCards?: readonly AgentTeamThreadTaskCard[]
   /** Position in the ledger; a card sits where its Thread's anchor was written. */
   readonly sequence: number
   readonly occurredAt: string
@@ -234,6 +238,15 @@ export interface AgentTeamMainStreamHistory {
   readonly standing: AgentTeamMainStreamStanding
 }
 
+/** The original source retains its address even after a discussion becomes a Task. */
+export type AgentTeamTaskSource = {
+  readonly sequence: number
+  readonly preview: string
+} & (
+  | { readonly kind: 'thread'; readonly ref: AgentTeamThreadRef; readonly taskRef?: AgentTeamTaskRef }
+  | { readonly kind: 'message' | 'subscription-event'; readonly ref: AgentTeamTaskMainRef }
+)
+
 /** Intent to start one discussion or Task Thread; Project owners only. */
 export interface AgentTeamStartThreadRequest {
   readonly requestId: AgentTeamRequestId
@@ -244,7 +257,8 @@ export interface AgentTeamStartThreadRequest {
   readonly sourceThreadRefs?: readonly AgentTeamThreadRef[]
   /** Members to notify explicitly. Body `@Handle` text is display-only and never delivers or wakes anyone. */
   readonly notify?: readonly AgentTeamMemberId[] | undefined
-  /** Task accountable; absent means the Agent owner creator, or Human for a Human creator. */
+  readonly sourceMainRefs?: readonly AgentTeamTaskMainRef[]
+  /** Task accountable; an Agent creator must name another, a Human creator defaults to itself. */
   readonly accountable?: AgentTeamMemberId
   readonly attachments?: readonly AgentTeamAttachmentId[] | undefined
   readonly attachmentPaths?: readonly string[] | undefined
@@ -523,8 +537,18 @@ export interface AgentTeamInboxReminder {
   readonly occurredAt: string
 }
 
+/** Current obligations of this reader, independent of attention and unread markers. */
+export interface AgentTeamTaskResponsibility {
+  readonly nextAction?: 'organize' | 'execute' | 'accept'
+  /** Only present during review. Other eligible owners may still help. */
+  readonly reviewRecipient?: AgentTeamInboxActor
+  /** Includes the Human's early acceptance permission. */
+  readonly canAccept: boolean
+}
+
 /** One Thread summary containing no Message bodies. */
 export interface AgentTeamInboxItem {
+  readonly responsibility?: AgentTeamTaskResponsibility
   readonly workspaceId: WorkspaceId
   readonly projectRef: AgentTeamProjectRef
   /** The owning Project's display name, so a row renders without a per-row Project view. */
@@ -583,6 +607,11 @@ export interface AgentTeamThreadReadRequest {
 }
 
 export interface AgentTeamThreadReadResult {
+  /** The reader's current duties on the Task, independent of the read watermark. */
+  readonly responsibility?: AgentTeamTaskResponsibility | undefined
+  readonly sources?: readonly AgentTeamTaskSource[]
+  /** Included with the Agent read context. Cards do not enter the acknowledged fact list. */
+  readonly taskCards?: readonly AgentTeamThreadTaskCard[]
   /** Receipt of the durable read this response committed; absent when the read made no progress (watermark did not move), since no operation was appended. */
   readonly receipt?: AgentTeamOperationReceipt
   readonly task?: AgentTeamTask
@@ -634,6 +663,10 @@ export interface AgentTeamThreadTaskCard {
 }
 
 export interface AgentTeamThreadHistory {
+  /** Same current reader projection as a Thread read, including changes without a new fact. */
+  readonly responsibility?: AgentTeamTaskResponsibility | undefined
+  /** Same-Project origins, read without acknowledging them. */
+  readonly sources?: readonly AgentTeamTaskSource[]
   readonly task?: AgentTeamTask
   readonly thread: AgentTeamThread
   /** The same Message, with what it answers attached when it is a reply. */
@@ -642,7 +675,7 @@ export interface AgentTeamThreadHistory {
   readonly anchorMentions: readonly AgentTeamMemberId[]
   readonly claims: readonly AgentTeamClaim[]
   readonly facts: readonly AgentTeamThreadFact[]
-  /** Tasks whose immutable `sourceThreadRefs` name this discussion; absent for a Task Thread, which has no cards of its own. */
+  /** Tasks derived from this Thread, including after it has itself been promoted. */
   readonly taskCards?: readonly AgentTeamThreadTaskCard[]
   readonly cursor: number
   readonly hasMore: boolean

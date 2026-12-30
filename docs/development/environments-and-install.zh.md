@@ -71,11 +71,11 @@ corepack pnpm dsh --profile web-dev
 
 发布节奏是批量的。两次发布之间，操作者将本地构建日常自用，作为轻量验收渠道。日常使用反馈等同有效验证。agent 与贡献者按检查梯度选择最窄检查即可，不必为每个小改动要求完整验收。累积若干修复与优化、在日常使用中稳定后，再批量发新版。发布流程本身有五段：前置检查、检查阶梯、发布材料、打 tag 与发布、发布后核验。见 [`release-runbook.md`](../release-runbook.md)。
 
-使用同一 `$DSH_HOME` 的 profile 共享 `storages/`。新版写入后，旧版读取 ledger 时可能无法通过记录校验。当前 Host 采用规则版本 15（见 [`ledger.ts`](../../packages/agent-team/src/ledger.ts) 的 `AGENT_TEAM_RULES_VERSION`）；ledger 采用该版本后，不支持它的旧构建会拒绝打开。
+使用同一 `$DSH_HOME` 的 profile 共享 `storages/`。新版写入后，旧版读取 ledger 时可能无法通过记录校验。打开 Team 前请先备份共享 ledger，并一并升级使用它的所有 profile。当前 Host 采用规则版本 17（见 [`ledger.ts`](../../packages/agent-team/src/ledger.ts) 的 `AGENT_TEAM_RULES_VERSION`）；ledger 采用该版本后，不支持它的旧构建会拒绝打开。
 
 在新构建中打开 Team 之前，先按[发布手册](../release-runbook.zh.md)备份 `agent_team.sqlite`，再升级共享该数据库的每个 profile。
 
-本 bundle 的最低兼容版本是 DSH `0.4.0-rc.1`（当前构建已认证至 `0.4.0-rc.1`）。升级前停止写入，备份完整的 `$DSH_HOME` 和外置的存储目录。DSH 负责读取旧会话。旧版目录切换记录不再生效，恢复后需重新选择已加入的 Workspace。回退时同时恢复原版 DSH、Team、会话和账本备份。
+本 bundle 的最低兼容版本是 DSH `0.4.0-rc.1`（当前构建已认证至 `0.4.0-rc.1`）。升级前请停止写入，完整备份 `$DSH_HOME` 和外置存储目录：DSH `0.4.0-rc.1` 会将 Workspace 存储从 v2 升级为 v3（环境资源模型）并在会话中写入 `environment/change` 事件，DSH `0.3.0` 无法重新打开升级后的数据。DSH 可直接读取旧版会话；回退时需同时恢复原版 DSH、Team 及会话、Workspace 与账本备份。
 
 ### 重写与推送历史
 

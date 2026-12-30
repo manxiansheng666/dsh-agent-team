@@ -12,11 +12,14 @@ Team is one collaboration domain per DSH home. Its append-only SQLite ledger (`l
 
 - Mutations commit one durable operation through Host authority; projections, Inbox, tools, Remote responses, and UI derive strictly from committed operations (never parallel authority).
 - Explicit reads alone commit read-state changes. Current Session visibility can satisfy [mutation fences](../team-collaboration/boundaries.md#mutation-fences) and guide [context-aware presentation](../team-collaboration/tools.md#team_thread) (`selectedThroughSequence`), but replay never depends on a Session.
-- Replay re-derives every record's expected Inbox delta exactly. Validation rules evolve via ascending `team/rules-version-adopted` markers (currently version 15 in `ledger.ts`/`spec.ts`); each segment validates under its own preceding marker, and adopting version 11 deterministically clears Task Thread Attention held by non-accountable Members and records the unfollow observations. Builds refuse ledgers adopted above their version.
+- Replay re-derives every record's expected Inbox delta exactly. Validation rules evolve via ascending `team/rules-version-adopted` markers (currently version 17 in `ledger.ts`/`spec.ts`); each segment validates under its own preceding marker, and adopting version 11 deterministically clears Task Thread Attention held by non-accountable Members and records the unfollow observations. Builds refuse ledgers adopted above their version.
 - Version 12 lets a Project owner accept a Task it claimed; no data migration is needed.
 - Version 13 makes every new Task accountable to its creator and reserves transfer to the Human; no data migration is needed and existing Tasks are unchanged.
 - Version 14 restores naming another accountable at Task creation and lets a creator Agent transfer its Task once; the Human may always transfer. No data migration is needed and existing Tasks keep their accountable.
 - Version 15 requires an Agent Task creator to name another accountable at creation; a Human creator may still name itself. No data migration is needed.
+- Version 16 permits immutable links from Tasks to Main messages and published subscription events; no data migration is needed.
+- Version 17 preserves the status derived from remaining Claims when a departing Member also returns responsibility. At adoption, the Host recomputes open `in_progress` Tasks from their Claims once, so an earlier departure cannot hide work awaiting organization or review.
+- Replay checks that every Task source predates the Task, belongs to its Project and has the required kind. The Host rebuilds the reverse index from Task starts. Updates invalidate the affected views without appending facts or advancing revisions on source Threads.
 
 ### Inbox deltas and reply references
 

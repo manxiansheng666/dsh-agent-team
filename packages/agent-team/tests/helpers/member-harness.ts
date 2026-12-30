@@ -220,7 +220,7 @@ export async function realHarness(
   persistenceBackend: PersistenceBackend = 'jsonl',
   reopen?: { readonly root: string },
   realCompaction = false,
-  seed?: (ctx: Context, workspaceId: WorkspaceId) => Promise<void>,
+  seed?: (ctx: Context, workspaceId: WorkspaceId, workspaces: Map<WorkspaceId, { id: WorkspaceId; title?: string; path: string; attachSession: () => Promise<void> }>) => Promise<void>,
   ledgerBackend: LedgerBackend = 'memory',
   options?: RealHarnessOptions,
 ): Promise<{
@@ -228,7 +228,7 @@ export async function realHarness(
   readonly workspaceId: WorkspaceId
   readonly root: string
   readonly checkout: string
-  readonly workspaces: Map<WorkspaceId, { id: WorkspaceId; path: string; attachSession: () => Promise<void> }>
+  readonly workspaces: Map<WorkspaceId, { id: WorkspaceId; title?: string; path: string; attachSession: () => Promise<void> }>
   /** Per-Workspace usability override for the D26 default/fallback tests. */
   readonly workspaceStatus: Map<WorkspaceId, 'ok' | 'missing-dir'>
   readonly workspaceController: {
@@ -444,11 +444,14 @@ export async function realHarness(
     const workspaceId = WorkspaceId('workspace:member-test')
     const archived: SessionId[] = []
     const archiveFailures = { remaining: 0 }
-    const workspaces = new Map([[workspaceId, { id: workspaceId, path: checkout, attachSession: async () => {} }]])
+    const workspaces = new Map<WorkspaceId, { id: WorkspaceId; title?: string; path: string; attachSession: () => Promise<void> }>([[workspaceId, { id: workspaceId, path: checkout, attachSession: async () => {} }]])
     const workspaceStatus = new Map<WorkspaceId, 'ok' | 'missing-dir'>()
-    const exposeWorkspace = (workspace: { id: WorkspaceId; path: string; attachSession: () => Promise<void> }) => ({
-      ...workspace,
-      status: async () => workspaceStatus.get(workspace.id) ?? 'ok',
+    const envIdOf = (id: WorkspaceId) => `env:${id}`
+    const exposeWorkspace = (workspace: { id: WorkspaceId; title?: string; path: string; attachSession: () => Promise<void> }) => ({
+      id: workspace.id,
+      ...(workspace.title === undefined ? {} : { title: workspace.title }),
+      defaultEnvironmentId: envIdOf(workspace.id),
+      attachSession: workspace.attachSession,
     })
     ctx.provide('workspaceRegistry', {
       get: (id: WorkspaceId) => {
@@ -456,6 +459,22 @@ export async function realHarness(
         return workspace === undefined ? undefined : exposeWorkspace(workspace)
       },
       list: () => [...workspaces.values()].map(exposeWorkspace),
+      environments: {
+        get: (envId: string) => {
+          const workspace = [...workspaces.values()].find(item => envIdOf(item.id) === envId)
+          return workspace === undefined ? undefined : { id: envId, resources: [{ kind: 'dir' as const, path: workspace.path }] }
+        },
+        mainDirectory: (envId: string) => {
+          const workspace = [...workspaces.values()].find(item => envIdOf(item.id) === envId)
+          if (workspace === undefined) throw new Error(`unknown environment '${envId}'`)
+          return workspace.path
+        },
+        unavailable: async (resources: readonly { readonly kind: 'dir'; readonly path: string }[]) =>
+          resources.filter(resource => {
+            const match = [...workspaces.values()].find(item => item.path === resource.path)
+            return match !== undefined && workspaceStatus.get(match.id) === 'missing-dir'
+          }),
+      },
       get archivedSessionIds(): readonly SessionId[] { return archived },
       archiveSession: async (sessionId: SessionId) => {
         if (archived.includes(sessionId)) return
@@ -473,7 +492,7 @@ export async function realHarness(
     }
     ctx.provide('workspaceController', workspaceController)
     // A spec that replays a ledger an older build wrote seeds the domain here, before Team boots over it.
-    if (seed !== undefined) await seed(ctx, workspaceId)
+    if (seed !== undefined) await seed(ctx, workspaceId, workspaces)
     teamFiber = await ctx.plugin(AgentTeam, options?.wakeRecycle === undefined ? undefined : {
       wakeRecycle: { ...options.wakeRecycle },
     })

@@ -23,6 +23,7 @@ import type {
   AgentTeamGetAttachmentRequest,
   AgentTeamJoinWorkspaceRequest,
   AgentTeamLeaveWorkspaceRequest,
+  AgentTeamMemberImpactRequest,
   AgentTeamMembersRequest,
   AgentTeamOpenAttachmentRequest,
   AgentTeamPromoteThreadRequest,
@@ -48,6 +49,7 @@ import type {
   AgentTeamSubscriptionStateRequest,
   AgentTeamSubscriptionDeliveriesRequest,
   AgentTeamSubscriptionReplayRequest,
+  AgentTeamView,
   AgentTeamViewRequest,
   AgentTeamWorkerRunListRequest,
   AgentTeamWorkerInspectRequest,
@@ -97,8 +99,8 @@ export { TeamNavigation } from './navigation.ts'
 const NS = 'team'
 
 export const inject = [
-  'slots', 'workspaces', 'layout', 'locale', 'remote', 'remote.models', 'sessions', 'connection', 'conversation', 'uiWorkspace',
-  'configForms', 'remote.settings',
+  'slots', 'workspaces', 'layout', 'locale', 'remote', 'remote:models', 'sessions', 'connection', 'conversation', 'uiWorkspace',
+  'configForms', 'remote:settings',
 ]
 
 /** The rendered session is the one holding its `mainView` reference, so the selection is read through retention. */
@@ -108,11 +110,34 @@ function currentMainSessionId(ctx: ClientContext): AgentTeamClientMemberStatus['
     .find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
 }
 
+/** Wait until the Workspace follow stream's baseline arrives (or fails / manager mode closes) before reading its catalog. */
+async function waitForWorkspacesBaseline(ctx: ClientContext, navigation: TeamNavigation): Promise<void> {
+  const done = (): boolean => {
+    const workspaces = ctx.workspaces.list.getSnapshot()
+    return workspaces.phase !== 'pending' || workspaces.state === 'error' || navigation.getSnapshot().manager !== true
+  }
+  if (done()) return
+  await new Promise<void>(resolve => {
+    const check = (): void => {
+      if (!done()) return
+      unsubWorkspaces()
+      unsubNavigation()
+      resolve()
+    }
+    const unsubWorkspaces = ctx.workspaces.list.subscribe(check)
+    const unsubNavigation = navigation.subscribe(check)
+    check()
+  })
+}
+
 /** On cold manager restoration the shell no longer holds the ordinary selection; use its newest ordinary catalog sibling. */
 async function latestOrdinarySessionId(
   ctx: ClientContext,
+  navigation: TeamNavigation,
   managerWorkspaceId: WorkspaceId,
 ): Promise<AgentTeamClientMemberStatus['member']['sessionId'] | undefined> {
+  await waitForWorkspacesBaseline(ctx, navigation)
+  if (navigation.getSnapshot().manager !== true) return undefined
   const workspaces = ctx.workspaces.list.getSnapshot()
   const workspace = workspaces.items.find(item => item.workspaceId === managerWorkspaceId)
   if (workspace === undefined) return undefined
@@ -120,6 +145,7 @@ async function latestOrdinarySessionId(
   const sessions = (ctx.sessions as unknown as ISessions).list.getSnapshot()
   const candidates = sessions.ids.filter(id => workspace.sessionIds.includes(id)
     && sessions.byId[id] !== undefined && !archived.has(id))
+  if (candidates.length === 0) return undefined
   const response = await ctx.remote.agentTeam.sessionOwnership({ sessionIds: candidates })
   if (!response.ok) throw new Error(response.error.message)
   const owned = new Set(response.value.map(entry => entry.sessionId))
@@ -260,7 +286,26 @@ async function openResolvedManagerSessionImpl(
   const returnTo = snapshot.returnToSessionId === undefined && current !== undefined && current !== sessionId
     && !(openedMemberSessions.get(ctx)?.has(current) ?? false) && !(openedManagerSessions.get(ctx)?.has(current) ?? false)
     ? current : undefined
+  const sessions = ctx.sessions as unknown as ISessions
   const open = (): void => ctx.uiWorkspace.openSession(sessionId)
+  const isStale = (): boolean => {
+    const currentNav = navigation.getSnapshot()
+    return currentNav.manager !== true || (currentNav.workspaceId !== undefined && currentNav.workspaceId !== workspaceId)
+  }
+  let resolvedReturnTo = returnTo
+  const resolveFallbackReturnTo = async (): Promise<boolean> => {
+    if (resolvedReturnTo !== undefined || snapshot.returnToSessionId !== undefined) return true
+    try {
+      resolvedReturnTo = await latestOrdinarySessionId(ctx, navigation, workspaceId)
+    } catch {
+      // Ownership is only a best-effort return target; the manager session
+      // must still open and be recorded when the lookup is unavailable.
+    }
+    return !isStale()
+  }
+  // Resolve the return target before opening so `resolveManagerSession` runs
+  // immediately after `openSession` yields the seat with no network gap in between.
+  if (!(await resolveFallbackReturnTo())) return
   // Reload can leave the shell's first catalog pull failed or still in flight.
   // Joining that pull is not a fresh observation, so allow one additional pull
   // before surfacing an unknown Session in the manager gate.
@@ -272,21 +317,15 @@ async function openResolvedManagerSessionImpl(
     } catch (cause) {
       if (!isUnknownToCatalog(cause) || refreshes === 2) throw cause
       refreshes += 1
-      await (ctx.sessions as unknown as ISessions).refresh()
-      if (navigation.getSnapshot().manager !== true) return
+      await sessions.refresh()
+      if (isStale()) return
+      if (!(await resolveFallbackReturnTo())) return
     }
   }
   const managerSessions = openedManagerSessions.get(ctx) ?? new Set<string>()
   openedManagerSessions.set(ctx, managerSessions)
   managerSessions.add(sessionId)
-  if (returnTo !== undefined || snapshot.returnToSessionId !== undefined) return returnTo
-  try {
-    return await latestOrdinarySessionId(ctx, workspaceId)
-  } catch {
-    // Ownership is only a best-effort return target; the manager session is
-    // already open and must still be recorded when the lookup is unavailable.
-    return undefined
-  }
+  return resolvedReturnTo
 }
 
 /** No usable Workspace is not a manager error: hand the seat to the shipped choose/create-Workspace flow. */
@@ -310,6 +349,13 @@ function membersQuery(request: AgentTeamMembersRequest): TeamQueryIdentity<Remot
   }
 }
 
+function projectCatalogQuery(workspaceId: WorkspaceId): TeamQueryIdentity<RemoteResult<AgentTeamView>> {
+  return {
+    key: teamQueryKey<RemoteResult<AgentTeamView>>(`projects:${workspaceId}`),
+    rule: { kinds: ['workspace'], workspaceId },
+  }
+}
+
 /** Inbox data moves with any shared-projection commit (a mention can land in any Thread), so the scope-less stream is its home; presence wakes never reach it. */
 function inboxQuery(request: AgentTeamInboxRequest): TeamQueryIdentity<RemoteResult<AgentTeamInbox>> {
   return {
@@ -327,13 +373,18 @@ function teamSharedRemotes(
   humanIdentity: TeamHumanIdentity,
 ): Record<string, unknown> {
   return {
-    loadProjects: (request: AgentTeamViewRequest) => ctx.remote.agentTeam.view(request),
+    loadProjects: (request: AgentTeamViewRequest) =>
+      request.projectRef === undefined && request.threadRef === undefined && request.cursor === undefined && request.limit === 1
+        ? queries.read(projectCatalogQuery(request.workspaceId), () => ctx.remote.agentTeam.view(request))
+        : ctx.remote.agentTeam.view(request),
     loadInbox: (request: AgentTeamInboxRequest) => queries.read(inboxQuery(request), () => ctx.remote.agentTeam.inbox(request)),
     loadTaskBoard: (request: AgentTeamTaskBoardRequest) => ctx.remote.agentTeam.taskBoard(request),
     subscribeReads: (listener: () => void) => reads.subscribe(listener),
     subscribeChanges: (scope: TeamChangeScope, listener: TeamChangeListener) => queries.subscribeChanges(scope, listener),
     drafts,
     humanIdentity,
+    addMember: (request: AgentTeamAddMemberRequest) => ctx.remote.agentTeam.addMember(request),
+    createProject: (request: AgentTeamCreateProjectRequest) => ctx.remote.agentTeam.createProject(request),
     loadMembers: (request: AgentTeamMembersRequest) => queries.read(membersQuery(request), () => ctx.remote.agentTeam.members(request)),
     updateProject: (request: AgentTeamUpdateProjectRequest) => ctx.remote.agentTeam.updateProject(request),
     archiveProject: (request: AgentTeamArchiveProjectRequest) => ctx.remote.agentTeam.archiveProject(request),
@@ -356,6 +407,7 @@ function teamSharedRemotes(
     recycleMember: (request: AgentTeamRecycleMemberRequest) => ctx.remote.agentTeam.recycleMember(request),
     archiveMember: (request: AgentTeamArchiveMemberRequest) => ctx.remote.agentTeam.archiveMember(request),
     joinWorkspace: (request: AgentTeamJoinWorkspaceRequest) => ctx.remote.agentTeam.joinWorkspace(request),
+    loadMemberImpact: (request: AgentTeamMemberImpactRequest) => ctx.remote.agentTeam.memberImpact(request),
     leaveWorkspace: (request: AgentTeamLeaveWorkspaceRequest) => ctx.remote.agentTeam.leaveWorkspace(request),
     // The Host-scoped catalog needs no live Member, so suspended ones stay editable too.
     loadModels: () => ctx.remote.models.catalog(),
@@ -427,10 +479,6 @@ function teamSeatInject(
       resetSubscriptionWebhook: (request: AgentTeamSubscriptionStateRequest) => ctx.remote.agentTeam.resetSubscriptionWebhook(request),
       loadSubscriptionDeliveries: (request: AgentTeamSubscriptionDeliveriesRequest) => ctx.remote.agentTeam.subscriptionDeliveries(request),
       replaySubscriptionDelivery: (request: AgentTeamSubscriptionReplayRequest) => ctx.remote.agentTeam.replaySubscriptionDelivery(request),
-    } : {}),
-    ...(name === 'sidebar.workspaces' ? {
-      addMember: (request: AgentTeamAddMemberRequest) => ctx.remote.agentTeam.addMember(request),
-      createProject: (request: AgentTeamCreateProjectRequest) => ctx.remote.agentTeam.createProject(request),
     } : {}),
   }
 }
@@ -625,17 +673,26 @@ function registerSharedReads(ctx: ClientContext): TeamQueries {
 function registerManagerSessionControls(ctx: ClientContext, navigation: TeamNavigation): void {
   // Presentation-only replacements; composition and authorization stay Host-owned.
   ctx.effect(() => registerManagerChrome(ctx, navigation, async expectedSessionId => {
-    const response = await ctx.remote.agentTeam.newManagerSession({ expectedSessionId })
+    const workspaceId = navigation.getSnapshot().workspaceId
+    const response = await ctx.remote.agentTeam.newManagerSession({
+      expectedSessionId,
+      ...(workspaceId === undefined ? {} : { workspaceId }),
+    })
     if (!response.ok) throw new Error(response.error.message)
     if (response.value.status === 'no-workspace') {
       showManagerWorkspaceEmptyImpl(ctx, navigation)
       return
     }
     if (response.value.status === 'unavailable') throw new Error(response.value.diagnostic.detail)
-    if (navigation.getSnapshot().manager !== true) return
+    const after = navigation.getSnapshot()
+    if (after.manager !== true) return
+    if (workspaceId !== undefined && after.workspaceId !== undefined && after.workspaceId !== workspaceId) return
     const sessionId = response.value.sessionId
     const returnTo = await openResolvedManagerSessionImpl(ctx, navigation, sessionId, response.value.workspaceId)
-    if (navigation.getSnapshot().manager === true) navigation.actions().resolveManagerSession(sessionId, returnTo)
+    const afterOpen = navigation.getSnapshot()
+    if (afterOpen.manager === true && (afterOpen.workspaceId === undefined || afterOpen.workspaceId === response.value.workspaceId)) {
+      navigation.actions().resolveManagerSession(sessionId, returnTo, response.value.workspaceId)
+    }
   }), 'agent-team: manager chrome')
 }
 
@@ -729,5 +786,5 @@ function applyUi(ctx: ClientContext): void {
 export async function apply(ctx: ClientContext): Promise<void> {
   const disposeRemote = await ctx.remote.$mount(agentTeamRemote)
   ctx.effect(() => () => { void disposeRemote() }, 'agent-team: remote')
-  ctx.inject(['remote.agentTeam'], ready => { applyUi(ready as ClientContext) })
+  ctx.inject(['remote:agentTeam'], ready => { applyUi(ready as ClientContext) })
 }

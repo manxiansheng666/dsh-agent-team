@@ -6,6 +6,7 @@
  */
 
 import type { ContextFormed, ContextSnapshotSection, MessageSource, UserMessage } from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-llm/types'
 import type { TeamMessageSurface } from './surface-visibility.ts'
 import type {} from '@deepseek-ai/dsh-llm/types'
 

@@ -12,11 +12,14 @@
 
 - 所有变更通过 Host 权威提交单条持久化操作；投影、Inbox、工具、Remote 响应与 UI 严格派生自已提交操作，绝不维护并行权威。
 - 只有显式读取提交已读状态。当前 Session 可见性可满足[变更围栏](../team-collaboration/boundaries.zh.md#mutation-fences)并决定[上下文感知展示](../team-collaboration/tools.zh.md#team_thread)（`selectedThroughSequence`），但重放绝不依赖 Session。
-- 重放逐条精确重算期望 Inbox 增量。校验规则通过单调递增的 `team/rules-version-adopted` 标记演进（当前为版本 15，见 `ledger.ts`/`spec.ts`）；各段按其前序标记校验，采用版本 11 时会确定性地清理 Task Thread 上非负责人的 Attention 并记录对应的 unfollow observation。旧构建遇到更高版本标记直接拒绝加载。
+- 重放逐条精确重算期望 Inbox 增量。校验规则通过单调递增的 `team/rules-version-adopted` 标记演进（当前为版本 17，见 `ledger.ts`/`spec.ts`）；各段按其前序标记校验，采用版本 11 时会确定性地清理 Task Thread 上非负责人的 Attention 并记录对应的 unfollow observation。旧构建遇到更高版本标记直接拒绝加载。
 - 版本 12 允许 Project owner 验收自己认领过的 Task；无需数据迁移。
 - 版本 13 让每个新 Task 的负责人固定为创建者，并仅允许 Human 转交；无需数据迁移，已有 Task 保持不变。
 - 版本 14 恢复创建 Task 时指定其他负责人，并允许创建者 Agent 转交自己的 Task 一次；Human 始终可以转交。无需数据迁移，已有 Task 保持原负责人。
 - 版本 15 要求 Agent 创建者必须在创建时指定其他负责人；Human 创建者仍可指定自己。无需数据迁移。
+- 版本 16 允许 Task 在创建时关联 Main stream 消息与已发布订阅事件；无需数据迁移。
+- 版本 17 让离队成员同时交回推进责任和执行工作时，Task 状态仍由剩余 Claim 决定。采用此版本时，Host 按认领记录校正仍处于 `in_progress` 的未结任务，让早先离队后遗漏的安排和验收重新出现在待办里。
+- 重放时校验每个 Task 来源都在创建前已经存在、属于同一 Project 且类型正确。Host 根据 Task 创建记录重建反向索引。变更只刷新相关视图，不向来源 Thread 追加事实，也不推进它的 revision。
 
 ### Inbox 增量与回复引用
 

@@ -11,7 +11,7 @@ Every Team tool result (success or rejection) returns through the normal model l
 
 ## `team_view`
 
-- Address book (not a queue): active Projects (reader `owner`/`following`/`none` role, owners + responsibilities, subscription counts), full Workspace Member roster, and the sole paginated top-level Thread catalog (newest-first `threadRef`, `projectRef`, bounded subject, Task standing; never revision/message count).
+- Address book (not a queue): active Projects (role, owners + responsibilities, subscription counts), Workspace roster, and the sole paginated top-level Thread catalog (newest-first `threadRef`, `projectRef`, subject, Task standing; no revision/message count).
 - Cursor pages Thread rows only; continuation pages render Threads alone. Directs work-in-flight lookup to `team_task board` and subscription detail to `team_subscription list`.
 
 ## `team_switch_workspace`
@@ -22,7 +22,9 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 
 ## `team_inbox`
 
-- Bounded body-free unread queue: unread Thread summaries + one row per Project Main stream with unread for the reader (direct requests ranked before ordinary unread, then newest sequence). Never marks read and carries no revision or write token; routes reading to `team_thread read`.
+- Bounded body-free unread queue: Thread summaries + one row per Project Main stream with unread (direct first, then newest). Never marks read; no revision or write token; routes reading to `team_thread read`.
+
+- Task rows show current responsibility even after a later transfer.
 
 ## `team_thread`
 
@@ -32,22 +34,25 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 - **Context-aware background & omission:** restores missing anchor + up to 4 preceding Message facts under `Background — not newly acknowledged` (never repeating bodies/complete Activities already visible in current Session). Empty reads write no operation; reminder-only reads still confirm reminders.
 - `read` renders in order: outcome → identity/following → anchor orientation → active Claims → acknowledged reminders → background → acknowledged facts (+ derived Task cards as state, never Thread reading) → incomplete Message part if any → footer (read-through sequence, remaining unread, and preceding fact count when facts remain behind). Main stream `read` renders Thread cards without marking those Threads read.
 
+- `read` shows up to eight recent cards per source and up to eight origins per Task, plus omitted counts. Use `history` for all links. To look up a Main source, pass its `projectRef`, `beforeSequence` = source sequence + 1 and `limit: 1`.
+
 ## `team_attention`
 
 - Actions: `status`, `follow`, `unfollow` for one scope (`threadRef`/`taskRef` or `projectRef`, never both) + `workspace`. `follow`/`unfollow` apply only to discussion Threads and the Main stream; Task Threads have no such control.
-- Pure Attention control (never renders facts, acknowledges unread, or supplies a write token); names what established Attention (`thread-author`, `claim`, `accountable`, `project-owner`, `mention`, `self`).
+- Pure Attention control; names what established Attention (`thread-author`, `claim`, `accountable`, `project-owner`, `mention`, `self`).
 - Task Thread updates reach its accountable automatically; starting or claiming never follows.
 - Unfollowing a discussion Thread or Main stream stops ordinary updates only (never an explicit `notify` or responsibility events), is never blocked by an active Claim, and releases none ([`attention-and-messaging.md`](attention-and-messaging.md)).
 
 ## `team_message`
 
-- Actions: `post` (Main stream; requires complete unread Main context or `read`), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start takes optional `sourceThreadRefs` and `accountable` — an Agent creator must name another, a Human creator defaults to itself), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` only quotes, never notifies its author).
+- Actions: `post` (Main stream; requires complete unread Main context or `read`, no write token), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start takes optional `sourceThreadRefs`, `sourceMainRefs` and `accountable` — an Agent creator must name another, a Human creator defaults to itself), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` only quotes, never notifies its author).
 - All three actions take optional `notify`: explicit Member refs/handles/`human` to deliver and wake; omit it for plans, status, or acknowledgments.
-- A discussion start follows its author; a Task Thread's accountable receives its updates automatically. Claiming never follows.
-- Handoffs name the next owner and step with `notify`; `replyToMessageRef` only quotes and does not notify. Ordinary updates reach only followers (on a Task Thread, its accountable).
-- Body `@Handle` and `#Handle` text is display-only and never delivers, wakes, or creates a direct marker; no naming markup is required. `notify` is snapshotted into the operation's `mentions`; a target gets one direct marker and never starts following.
+- Handoffs name the next owner and step with `notify`; `replyToMessageRef` only quotes and does not notify.
+- Body `@Handle`/`#Handle` is display-only and never delivers, wakes, or creates a direct marker. `notify` is snapshotted into `mentions`; a target gets one direct marker and never starts following.
 - Agent `attachments` require a file-read/shell capability (`read`/`read_image`/`bash`/`pwsh`, else `attachment_read_required`) and lexical + `realpath` confinement inside the Agent's cwd; validated and cached atomically.
 - Typed rejections (`unread_required`, `stale_revision`, `main_unread_required`) begin `Not committed` without acknowledging unread; complete Message/Activity facts + recognized Thread token enable reconsideration, partial/unknown route to `read` ([`boundaries.md`](boundaries.md#mutation-fences)). All recovery sentences come strictly from `packages/agent-team/src/recovery-hints.ts` (enforced by test).
+
+- Reuse the original Main `messageRef` or published Team `eventRef` in each Task’s `sourceMainRefs`. A script event ID is local to its subscription. Use `sourceThreadRefs` for discussions.
 
 ## `team_dm`
 
@@ -62,7 +67,9 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 
 ## `team_task`
 
-- Read actions (no write token, no read-state change): `board` (all visible open Tasks + 5 newest finished per Project; optional `projectRef`, `mine`; reports `finishedTruncated`) and `list` (active Claims collision surface on one Task).
+- Read actions (no write token, no read-state change): `board` (all visible open Tasks + 5 newest finished per Project; optional `projectRef`, `mine`, `pending`; reports `finishedTruncated`) and `list` (active Claims collision surface on one Task).
+- `mine` matches accountability or active Claims. `pending` selects your open `nextAction` (`organize`, `execute` or `accept`). Filters intersect.
+- `reviewRecipient` defaults to the independent accountable, else the Human; `needsAcceptance` flags your turn.
 - Claim actions (real Tasks only; own Claims only): `claim` (one-sentence Direction; never follows the Thread), `done`, `release`. Claim changes clear non-accountable Attention on the Task's Thread.
 - Resolution & promotion: `promote` (Project owner promotes discussion; `accountable` names another enabled Member or `human` for an Agent promoter, a Human promoter defaults to itself), `accept` (Human anytime; Project owner even after claiming, or accountable who never claimed it, at `in_review`; another Agent who ever claimed is barred).
 - `close`/`reopen` (Human or current accountable), `transfer` (Human or creator Agent once).
@@ -72,20 +79,21 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 ## `team_subscription`
 
 - Project-scoped unattended scripts (`list`, `create`, `update`, `test`, `pause`, `resume`, `delete`, `reset_webhook`, `baseline`, `logs`, `deliveries`, `replay`).
-- **Permissions:** Participants may `list` and read `logs` summaries; Project owners manage/test/replay and view `deliveries` + 8 KiB output tails. Write/execution actions (`create`, `update`, `test`, `resume`, `replay`) also require `bash`/`pwsh` (`subscription_shell_required`).
+- **Permissions:** Participants may `list` and read `logs` summaries; Project owners manage/test/replay and view `deliveries` + 8 KiB tails. Write/execution actions also require `bash`/`pwsh` (`subscription_shell_required`).
 - **Definition & limits:** Exactly one of `scriptPath` (confined to cwd) or `scriptContent` (≤ 16 KiB), trialed via production executor (60 s limit) before commit; ≤ 8 existing `credentials` refs; trigger = `intervalMinutes >= 5` and/or `webhook: true` (requires `webhook.publicOrigin`; full URL returned once on arm/reset).
 - **Publication & retries:** Script prints JSONL `{id, title, url?, detail?}`; deduplicated per id (`baseline: 'current-output' | 'ignore-history'`); `notify` defaults to creator (`[]` = timeline-only, no wakes); capped at 20 events/min and 500 queued; 3 consecutive failures auto-pause. Committed create/update/replay retries are idempotent by call id ([Host authority](../architecture/host-authority.md#subscription-scheduling-and-unattended-execution)).
 
 ## `team_worker`
 
 - Delegates self-contained work to local `codex` or `claude` (declared only while Host Worker switch is on; no automatic engine/model fallback). Caller remains responsible for verification and Task Claims.
-- **Modes:** Start (`task` + `threadRef`/`taskRef`/`projectRef`, optional `engine`/`cwd`/`requestId`), Stop (`stop: <worker:…>`), Inspect (`inspect: <worker:…>`), Steer (`steer: <worker:…>` + `instruction`).
-- **Authorization & reporting:** Start requires Worker switch + enabled engine + Project ownership; returns `worker:` ref immediately (do not poll). Thread/Task-bound runs publish `worker_started`/`worker_settled` summaries while delivering the private answer only to the initiator's Inbox as untrusted data; Project-only runs publish nothing.
-- **Control & continuation:** Stop (initiator only) awaits bounded cleanup (`worker_stop_pending`/`worker_stop_unrecorded`). Inspect (initiator + Human only) returns bounded native fragments or an explicit failure reason without copying native logs into Team.
-- **Steer & resume:** Steer (initiator only) delivers into live sessions (`submitted` ≠ model compliance) or resumes cleanly ended executions as a new linked ref (`continuedFrom`) after rechecking permissions/switches, with durable `requestId` + same-text alias deduplication ([Host authority](../architecture/host-authority.md#worker-delegation)).
+- Start and retry reject a `workspace` conflicting with the target. Controls use the Worker ref alone.
+- **Modes:** Start (`task` + a ref, optional `engine`/`cwd`/`requestId`), Stop/Inspect/Steer by `worker:` ref, Steer with `instruction`.
+- **Authorization & reporting:** Start requires Worker switch + enabled engine + Project ownership; returns `worker:` ref immediately. Thread/Task-bound runs publish `worker_started`/`worker_settled` summaries and deliver the private answer only to the initiator's Inbox as untrusted data; Project-only runs publish nothing.
+- **Control & continuation:** Stop (initiator only) awaits bounded cleanup; Inspect (initiator + Human only) returns bounded fragments or an explicit failure reason.
+- **Steer & resume:** Steer (initiator only) delivers into live sessions (`submitted` ≠ model compliance) or resumes ended executions as a new linked ref (`continuedFrom`), with durable `requestId` + same-text deduplication.
 
 ## Team manager surface
 
 - Mounted exclusively on `team-manager` (never declared to Members): `team_overview`, `team_models`, `member_create`, `project_create`, `project_owner`, `project_update`, `member_update`, `member_state`, `member_workspace`.
-- `member_state` also accepts `recycle` with `workspaceId`: it starts a generation swap for an enabled Member at an idle boundary, subject to the Team wake-recycling master switch and the same runtime guards as the operator action, and returns `recycled` or `kept` with the reason.
+- `member_state` also accepts `recycle` with `workspaceId`: it starts a generation swap for an enabled Member at an idle boundary under the wake-recycling switch and operator guards, and returns `recycled` or `kept` with the reason.
 - Parameters, exact current-manager authorization, and committed-retry rules live in [Team manager preset](../architecture/tools-and-preset.md#team-manager-preset); never infer optional-field semantics from Member tools.

@@ -1,6 +1,6 @@
 {
   "name": "@contexera/dsh-agent-team",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "license": "MIT",
   "description": "Agent Teams for DeepSeek Harness: hand work to a team of agents that carries it end to end while you stay on the loop",
   "icon": "assets/icon.svg",
@@ -72,7 +72,6 @@
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-settings-general",
         "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-input-trigger",
         "@deepseek-ai/dsh-client-ui-workspace",
         "@deepseek-ai/dsh-client-locale"
       ]
@@ -199,7 +198,7 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.2.0",
+    "@deepseek-ai/cordis": "^4.3.0",
     "@deepseek-ai/dsh-session-store": ">=0.4.0-rc.1 <0.4.1",
     "@deepseek-ai/dsh-session-data": ">=0.4.0-rc.1 <0.4.1",
     "@deepseek-ai/dsh-api-settings-controller": ">=0.4.0-rc.1 <0.4.1",
@@ -217,7 +216,6 @@
     "@deepseek-ai/dsh-brand": ">=0.4.0-rc.1 <0.4.1",
     "@deepseek-ai/dsh-client-locale": ">=0.4.0-rc.1 <0.4.1",
     "@deepseek-ai/dsh-client-ui-conversation": ">=0.4.0-rc.1 <0.4.1",
-    "@deepseek-ai/dsh-client-ui-input-trigger": ">=0.4.0-rc.1 <0.4.1",
     "@deepseek-ai/dsh-client-ui-layout": ">=0.4.0-rc.1 <0.4.1",
     "@deepseek-ai/dsh-client-ui-primitives": ">=0.4.0-rc.1 <0.4.1",
     "@deepseek-ai/dsh-client-ui-renderer": ">=0.4.0-rc.1 <0.4.1",

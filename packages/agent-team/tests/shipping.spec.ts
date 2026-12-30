@@ -329,6 +329,7 @@ describe('Agent Team shipping contract', () => {
     expect(bundleManifest.peerDependencies['@deepseek-ai/dsh-agent-preset']).toBe('>=0.4.0-rc.1 <0.4.1')
     expect(bundleManifest.peerDependencies['@deepseek-ai/dsh-agent-preset-registry']).toBe('>=0.4.0-rc.1 <0.4.1')
     expect(bundleManifest.peerDependencies['@deepseek-ai/dsh-agent-presets']).toBeUndefined()
+    expect(bundleManifest.peerDependencies['@deepseek-ai/dsh-client-ui-input-trigger']).toBeUndefined()
     // The certified baseline moves as one cut: every DSH peer carries the same
     // range, or an install resolves two DSH generations at once. No host-scope
     // package may sit in `dependencies` (see the host-scope gate below).
@@ -445,6 +446,7 @@ describe('Agent Team shipping contract', () => {
     // the manifest and a hard install failure as a peer.
     expect(bundleManifest.dsh.client.inject).not.toContain('@deepseek-ai/dsh-client-runtime')
     expect(bundleManifest.peerDependencies['@deepseek-ai/dsh-client-runtime']).toBeUndefined()
+    expect(bundleManifest.dsh.client.inject).not.toContain('@deepseek-ai/dsh-client-ui-input-trigger')
     expect(bundleManifest.exports['./client']?.default).toBe('./packages/client-agent-team/lib/client.js')
 
     // Every declared subpath is also mirrored in the resolution facades, which
