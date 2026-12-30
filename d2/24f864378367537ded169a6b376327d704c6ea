@@ -1,0 +1,378 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  h_6325129ab49717 19
+.scratch/README.md
+  h_6325129ab49717 28-29
+.scratch/archive/2026-12/dsh-040-rc1-adaptation/README.md
+  h_6325129ab49717 1-15
+.scratch/archive/2026-12/dsh-040-rc1-adaptation/spec.md
+  h_6325129ab49717 1-38
+.scratch/archive/2026-12/team-collaboration-and-workspaces/README.md
+  h_6325129ab49717 1-20
+.scratch/archive/2026-12/team-collaboration-and-workspaces/materials/decisions.md
+  h_6325129ab49717 1-48
+.scratch/archive/2026-12/team-collaboration-and-workspaces/materials/files.md
+  h_6325129ab49717 1-237
+.scratch/archive/2026-12/team-collaboration-and-workspaces/materials/workspace-isolation-overhaul/spec.md
+  h_6325129ab49717 1-49
+.scratch/archive/2026-12/team-collaboration-and-workspaces/materials/workspace-isolation-overhaul/status-2026-12-26.md
+  h_6325129ab49717 1-27
+.scratch/archive/2026-12/team-collaboration-and-workspaces/spec.md
+  h_6325129ab49717 1-78
+.scratch/archive/2026-12/team-collaboration-and-workspaces/validation/README.md
+  h_6325129ab49717 1-60
+CHANGELOG.md
+  h_6325129ab49717 9,42-68
+README.md
+  h_6325129ab49717 79,89,93
+README.zh.md
+  h_6325129ab49717 77,87,91
+cordis.patch.yml
+  h_6325129ab49717 38-39,51,54,62,69,106-108,113-116,121,125,308,310-311,313,315,317,321,323,327,389-390
+docs/architecture/client-and-remote.md
+  h_6325129ab49717 21-23,58-60,62,64,74-76
+docs/architecture/client-and-remote.zh.md
+  h_6325129ab49717 21,61,63,67,69,81-83
+docs/architecture/host-authority.md
+  h_6325129ab49717 15,20-22
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 15,20-22
+docs/architecture/tools-and-preset.md
+  h_6325129ab49717 10-11,18-19,23,34-36,40,42-43,47-54,58-59,63-64,67
+docs/architecture/tools-and-preset.zh.md
+  h_6325129ab49717 10-11,18,23,34,36,40,42-43,47-50,57-58,62
+docs/architecture/workspace-session-storage.md
+  h_6325129ab49717 43,45,47-49,53,57-59,65,71,73
+docs/architecture/workspace-session-storage.zh.md
+  h_6325129ab49717 53,55,57,59,63,67-69,75,81,83-85
+docs/development/e2e-lanes.md
+  h_6325129ab49717 66,71,76,81,96
+docs/development/e2e-lanes.zh.md
+  h_6325129ab49717 66,71,76,81,96
+docs/development/environments-and-install.md
+  h_6325129ab49717 74,78-80
+docs/development/environments-and-install.zh.md
+  h_6325129ab49717 74,78
+docs/domain-model.md
+  h_6325129ab49717 11,69,75-76,101,105-107
+docs/domain-model.zh.md
+  h_6325129ab49717 11,69,71,95,99-101
+docs/dsh-release-compatibility.md
+  h_6325129ab49717 501-522
+docs/dsh-release-compatibility.zh.md
+  h_6325129ab49717 592-619
+docs/frontend-design/components.md
+  h_6325129ab49717 61,63
+docs/frontend-design/components.zh.md
+  h_6325129ab49717 61,63
+docs/frontend-design/refresh-copy-accessibility.md
+  h_6325129ab49717 10
+docs/frontend-design/refresh-copy-accessibility.zh.md
+  h_6325129ab49717 8
+docs/frontend-design/sidebar-browser.md
+  h_6325129ab49717 7,17,19,49,67,69-75,104,129-133,203-204
+docs/frontend-design/sidebar-browser.zh.md
+  h_6325129ab49717 7,17,19,71-73,77-83,85,111,133-137,197-198
+docs/frontend-design/thread-and-composer.md
+  h_6325129ab49717 77-84
+docs/frontend-design/thread-and-composer.zh.md
+  h_6325129ab49717 60-67
+docs/team-collaboration/memory-and-context.md
+  h_6325129ab49717 13,15-17,28,35
+docs/team-collaboration/memory-and-context.zh.md
+  h_6325129ab49717 11,13-15,26,33
+docs/team-collaboration/tools.md
+  h_6325129ab49717 14,25-27,37-38,42,48,50-51,55-56,70-72,82,89-93,98
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 14,25-27,37-38,42-43,48-51,55-56,70-72,82,88,90,92,97
+package.json
+  h_6325129ab49717 3,201
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 15,57,61-63,67,69-70
+packages/agent-team/manager-skills/manager-domain-model/SKILL.md
+  h_6325129ab49717 12,60
+packages/agent-team/manager-skills/manager-memory/SKILL.md
+  h_6325129ab49717 8
+packages/agent-team/manager-skills/team-management-guide/SKILL.md
+  h_6325129ab49717 3,10,14,16,18,20,24-26,29,33-36,44-46
+packages/agent-team/manager-skills/team-operations/SKILL.md
+  h_6325129ab49717 3,10-14,20-21,23-24,27-28,32,34,38,40,44-45,49-50,54-55,59-61
+packages/agent-team/src/context-source.ts
+  h_6325129ab49717 9
+packages/agent-team/src/inbox-notice.ts
+  h_6325129ab49717 316,379,471,473-483,485-494
+packages/agent-team/src/index.ts
+  h_6325129ab49717 13,64,125-126,1361,1371,1604-1607,1610-1619,1625,1635-1637,1644-1649,1653-1655,1658,1660,1664-1666,1671,1735,1739-1744,1976-1981,3305,3517-3523,3525-3548,3593,4032,4038,4052,4056,4497-4498,5111-5113,5116-5119,5125,5454-5456,5458-5473,7183,7724-7745
+packages/agent-team/src/ledger.ts
+  h_6325129ab49717 24,77-78,80,313-315,317,749,839-840,994,3550-3552,3555-3556,4147,4175-4197,4218-4220,4229-4230,4232,4239-4240,4248-4249,4357,4541-4542,4544,4552,4554-4555,5071-5107,5253-5286,5385,5448,5456,6291,6322,7090,7448-7451,7454,7459-7460,7470-7471,7483-7484,7493-7494,7498-7499,7503-7504,7507-7508,7514-7515,7525-7526,7531-7532,7703-7720,7722,7799-7803,8452,9269,9272-9277,9283-9288,9305-9306,9521-9553,9556-9557,9572,9591,9596-9597,9664,9761,10690-10691,10846
+packages/agent-team/src/manager-context.ts
+  h_6325129ab49717 2-6,14,16,38-42,47,54-55,57-64,67,69,89-99,101-116,119-120,128,130-135,140-155,171,183
+packages/agent-team/src/manager-session-store.ts
+  h_6325129ab49717 2-8,17-18,20-26,49,55-56,58-64,67,70,73-98,102-107,111-113,116,120-123,125-134
+packages/agent-team/src/manager-session.ts
+  h_6325129ab49717 3-7,31-34,76,78-79,91,103-106,108-111,114-119,127-129,132-147,151-157,159,161,163-176,187-190,192-196,198,200,202-207,210,215-219,224-252,256-260,264-268,277-301,315-330,333-334,336,339-341,351-355,362,375,384,393,397,416,444-445,451-455,458,461-467,473,494-498,509,516,520,523-524,540,549-550,566-569,582-583,610,633-634,637-640,643-649,666,672,680,685,690-694,774-805,808-811,813-816,822-830,832,846,848
+packages/agent-team/src/member-compaction-engine.ts
+  h_6325129ab49717 5-7,24,32-35,39-45,52,54,56,58-62,101-120,132-141,148,155,157,169-177,179-183,187,193-194,228-234,236-237,245-247,249-251,264-268
+packages/agent-team/src/member-compaction.ts
+  h_6325129ab49717 269-270,272-274,286
+packages/agent-team/src/member-context.ts
+  h_6325129ab49717 5,22,41,88-95,123-131,151,204-210,213-218,223
+packages/agent-team/src/member-time-context.ts
+  h_6325129ab49717 13
+packages/agent-team/src/private-assets.ts
+  h_6325129ab49717 1,25-45,67-115,212,216
+packages/agent-team/src/private-memory.ts
+  h_6325129ab49717 82-83
+packages/agent-team/src/spec.ts
+  h_6325129ab49717 49,199
+packages/agent-team/src/types/collaboration-requests.ts
+  h_6325129ab49717 29,123,135-136,241-249,260-261,540-548,551,610-614,666-669,678
+packages/agent-team/src/types/entities.ts
+  h_6325129ab49717 23,327-328
+packages/agent-team/src/types/manager-requests.ts
+  h_6325129ab49717 17,31-35,37,40-41,138-139,147-148,157,162-163
+packages/agent-team/src/types/membership-requests.ts
+  h_6325129ab49717 13,18-41
+packages/agent-team/src/types/view-requests.ts
+  h_6325129ab49717 17,63,80,89-90
+packages/agent-team/src/worker-service.ts
+  h_6325129ab49717 125,131-132,139
+packages/agent-team/src/workspace-rules-context.ts
+  h_6325129ab49717 21
+packages/agent-team/tests/agent-team-attention.spec.ts
+  h_6325129ab49717 116-119
+packages/agent-team/tests/helpers/host-harness.ts
+  h_6325129ab49717 126,128-138,204-212
+packages/agent-team/tests/helpers/member-harness.ts
+  h_6325129ab49717 223,231,447,449-454,462-477,495
+packages/agent-team/tests/helpers/team-host-fixture.ts
+  h_6325129ab49717 247-248,251-252,255-263
+packages/agent-team/tests/loader-composition.spec.ts
+  h_6325129ab49717 95,98-102
+packages/agent-team/tests/manager-context-integration.spec.ts
+  h_6325129ab49717 8-9,14,16-17,38-47,61,63,91,93,115,117,131,133,168,170,188,213-248
+packages/agent-team/tests/manager-context.spec.ts
+  h_6325129ab49717 4-5,28,73-81
+packages/agent-team/tests/manager-reads.spec.ts
+  h_6325129ab49717 76-79
+packages/agent-team/tests/manager-session.spec.ts
+  h_6325129ab49717 1,16-23,29,34-48,50-51,55-60,63-67,70-71,217-236,384,944-1160
+packages/agent-team/tests/manager-skills.spec.ts
+  h_6325129ab49717 8,16-18,20-25,27-33
+packages/agent-team/tests/manager-storage-failure.spec.ts
+  h_6325129ab49717 57-63
+packages/agent-team/tests/member-compaction-flow.spec.ts
+  h_6325129ab49717 11,109-111,141,145,202-204,206,258-260,355,358-359,362-365,367,376-377,423-425,548-551,553,635-636,641-643,649,655-670
+packages/agent-team/tests/member-compaction.spec.ts
+  h_6325129ab49717 2
+packages/agent-team/tests/member-context-integration.spec.ts
+  h_6325129ab49717 108-135,147,190,225,263,308,349,377,412,439,467,497,525,564,597,626,660
+packages/agent-team/tests/member-lifecycle-core.spec.ts
+  h_6325129ab49717 769,771
+packages/agent-team/tests/notification-context.spec.ts
+  h_6325129ab49717 6-7,323,371-444
+packages/agent-team/tests/project-owner-guidance.spec.ts
+  h_6325129ab49717 132,141-142
+packages/agent-team/tests/rules-v10.spec.ts
+  h_6325129ab49717 184-189
+packages/agent-team/tests/shipping.spec.ts
+  h_6325129ab49717 332,449
+packages/agent-team/tests/subscription-ledger.spec.ts
+  h_6325129ab49717 851-968
+packages/agent-team/tests/task-accountability.spec.ts
+  h_6325129ab49717 320-346
+packages/agent-team/tests/task-transfer-v3.spec.ts
+  h_6325129ab49717 77-205,335-393
+packages/agent-team/tests/typert-generation.spec.ts
+  h_6325129ab49717 41
+packages/agent-team/tests/worker-host-thread.spec.ts
+  h_6325129ab49717 20,210-287
+packages/agent-team/tests/workspace-rules-host.spec.ts
+  h_6325129ab49717 3-6,45,70,74-83
+packages/client-agent-team/src/client/BoardCardFoot.tsx
+  h_6325129ab49717 5,26,28,31-33
+packages/client-agent-team/src/client/MemberModelPicker.tsx
+  h_6325129ab49717 57-58,127,144
+packages/client-agent-team/src/client/TeamAgentImport.tsx
+  h_6325129ab49717 1,6-7,11-29,31-32,35,63-66,94-111
+packages/client-agent-team/src/client/TeamAgentsPanel.tsx
+  h_6325129ab49717 5,11,20,23,28-30,39,105,115-116,120,203-209,231-232,261,272-289,319-329,337,357,375,377-380,464-472,510-511,518-522
+packages/client-agent-team/src/client/TeamComposer.tsx
+  h_6325129ab49717 7,23,44-45,95-98,146-153
+packages/client-agent-team/src/client/TeamConversation.tsx
+  h_6325129ab49717 9,12,18,20,28,35-56,59-61
+packages/client-agent-team/src/client/TeamInboxPage.tsx
+  h_6325129ab49717 8,221,230
+packages/client-agent-team/src/client/TeamMainStream.tsx
+  h_6325129ab49717 10,13,88,103,115,145-157,161,194,200,220,225,227,259,266,272,315-316
+packages/client-agent-team/src/client/TeamManagerChrome.tsx
+  h_6325129ab49717 1,4-6,12-47,69-72,80
+packages/client-agent-team/src/client/TeamManagerGate.tsx
+  h_6325129ab49717 12,15,19-20,31-34,49-52,65
+packages/client-agent-team/src/client/TeamMemberEditor.tsx
+  h_6325129ab49717 1-3,6-7,12,84-95,97-303,365-376
+packages/client-agent-team/src/client/TeamMemberImpactNotice.tsx
+  h_6325129ab49717 1-55
+packages/client-agent-team/src/client/TeamMessage.tsx
+  h_6325129ab49717 42,132,309-312
+packages/client-agent-team/src/client/TeamOwnerSeat.tsx
+  h_6325129ab49717 11-12,18-19,22
+packages/client-agent-team/src/client/TeamPresenceDot.tsx
+  h_6325129ab49717 8-13,15
+packages/client-agent-team/src/client/TeamProjectPage.tsx
+  h_6325129ab49717 225
+packages/client-agent-team/src/client/TeamTaskBoardPage.tsx
+  h_6325129ab49717 1,3-4,13-14,18-23,25-37,39-64,68-71,74-114,118
+packages/client-agent-team/src/client/TeamTaskBoardView.tsx
+  h_6325129ab49717 5,10,22,53,56,64-65,67-72,79,85,88
+packages/client-agent-team/src/client/TeamTaskSources.tsx
+  h_6325129ab49717 1-121
+packages/client-agent-team/src/client/TeamTemplateDialog.tsx
+  h_6325129ab49717 1-249
+packages/client-agent-team/src/client/TeamThreadCard.tsx
+  h_6325129ab49717 1,6,8,12-51,71,76,81,83,103-104,106-108
+packages/client-agent-team/src/client/TeamThreadPage.tsx
+  h_6325129ab49717 21,27,52,84,484-486,499-511,516,554
+packages/client-agent-team/src/client/TeamWorkspaceBrowser.tsx
+  h_6325129ab49717 22,102
+packages/client-agent-team/src/client/TeamWorkspaceOverview.tsx
+  h_6325129ab49717 1-270
+packages/client-agent-team/src/client/TeamWorkspaceSidebarLayout.tsx
+  h_6325129ab49717 74,106,108,110-111
+packages/client-agent-team/src/client/composer-sends.ts
+  h_6325129ab49717 11,34-39,43
+packages/client-agent-team/src/client/conversation.module.css
+  h_6325129ab49717 93,143-144
+packages/client-agent-team/src/client/create.module.css
+  h_6325129ab49717 76,78,80,231-425,842-858
+packages/client-agent-team/src/client/index.ts
+  h_6325129ab49717 26,52,102-103,113-132,136,139-140,148,289,291-308,320-322,328,352-358,376-379,386-387,410,676-680,687-689,692-695,789
+packages/client-agent-team/src/client/locales.ts
+  h_6325129ab49717 4,32-55,57-71,92-154,188,192,217,245-255,475-477,484-485,488,613-621,708,736-759,761-775,796-858,892,896,921,949-959,1163-1165,1172-1173,1301-1309
+packages/client-agent-team/src/client/main-stream-entries.tsx
+  h_6325129ab49717 6,13,38,44,87-91,99-109,111,138,158,174,179-191,199-202
+packages/client-agent-team/src/client/main-stream.module.css
+  h_6325129ab49717 191-287
+packages/client-agent-team/src/client/navigation.ts
+  h_6325129ab49717 34,124-125,127,192-199,229-230,260-262,271,277-294,296-299,303,322-323
+packages/client-agent-team/src/client/project.module.css
+  h_6325129ab49717 13,20-26,88-96,176,214-218
+packages/client-agent-team/src/client/sidebar.module.css
+  h_6325129ab49717 287-303,696-707
+packages/client-agent-team/src/client/slots.ts
+  h_6325129ab49717 22-23,181,250-255
+packages/client-agent-team/src/client/team-formatters.ts
+  h_6325129ab49717 1,6-20,26,100-102,105-118
+packages/client-agent-team/src/client/team-templates.ts
+  h_6325129ab49717 1-120
+packages/client-agent-team/src/client/template-creation.ts
+  h_6325129ab49717 1-162
+packages/client-agent-team/src/client/thread-controller-read.ts
+  h_6325129ab49717 2,40-41,89-97,101,104,113-115,172,181
+packages/client-agent-team/src/client/thread-controller-write.ts
+  h_6325129ab49717 93
+packages/client-agent-team/src/client/thread.module.css
+  h_6325129ab49717 215-254
+packages/client-agent-team/src/client/workspace-overview.module.css
+  h_6325129ab49717 1-368
+packages/client-agent-team/tests/bench/projects-and-members.ts
+  h_6325129ab49717 47-50,53-56,58-61,64-76,79-95,236
+packages/client-agent-team/tests/bench/runtime-assembly.tsx
+  h_6325129ab49717 156-157,168,185
+packages/client-agent-team/tests/bench/threads-and-tasks.ts
+  h_6325129ab49717 373,383-386
+packages/client-agent-team/tests/board-card-foot.client.spec.tsx
+  h_6325129ab49717 37,76-83
+packages/client-agent-team/tests/harness.tsx
+  h_6325129ab49717 133-150,154,167
+packages/client-agent-team/tests/navigation.spec.ts
+  h_6325129ab49717 66-77,362-380
+packages/client-agent-team/tests/slots.client.spec.ts
+  h_6325129ab49717 30-31,63
+packages/client-agent-team/tests/team-human-attention.client.spec.tsx
+  h_6325129ab49717 97-132
+packages/client-agent-team/tests/team-inbox.client.spec.tsx
+  h_6325129ab49717 137-151,176-177,186
+packages/client-agent-team/tests/team-main-stream.client.spec.tsx
+  h_6325129ab49717 98,350-449,458,460-463
+packages/client-agent-team/tests/team-manager.client.spec.tsx
+  h_6325129ab49717 24-25,28-34,91,95,105,268-298
+packages/client-agent-team/tests/team-mode-agents.client.spec.tsx
+  h_6325129ab49717 14-22,32-34,52-63,65,72-138,167-203,207,212-218,244,268,321
+packages/client-agent-team/tests/team-mode-conversation.client.spec.tsx
+  h_6325129ab49717 844,863
+packages/client-agent-team/tests/team-project-board.client.spec.tsx
+  h_6325129ab49717 52,65,251,265-266,268,273,304,326,330,348,362
+packages/client-agent-team/tests/team-project-panel.client.spec.tsx
+  h_6325129ab49717 3,194-215
+packages/client-agent-team/tests/team-send-retry.client.spec.tsx
+  h_6325129ab49717 166,176
+packages/client-agent-team/tests/team-task-board-page.client.spec.tsx
+  h_6325129ab49717 3,10-37,105-200
+packages/client-agent-team/tests/team-workspace-overview.client.spec.tsx
+  h_6325129ab49717 1-276
+packages/tool-agent-team/src/main-stream.ts
+  h_6325129ab49717 3,40,42-44,62,75-76,93,101,115-122,145,149
+packages/tool-agent-team/src/manager-output.ts
+  h_6325129ab49717 47,52-57,63-67,89,100,120,127-138,296-304,317,328-329,335-337,340,344-364,526
+packages/tool-agent-team/src/manager-tools.ts
+  h_6325129ab49717 19,23,43,46-48,63,76,89-98,433,479
+packages/tool-agent-team/src/member-output.ts
+  h_6325129ab49717 5,126-143,149,165-167,174,177-183,187,220,243,307,336-341,378,390,469,505-514
+packages/tool-agent-team/src/member-target.ts
+  h_6325129ab49717 1,6,12-28,31-35
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 7,12-15,19,77,214-215,219,265,286,291,336,342,367-372,386,397-398,441,482,487,512-515,517,524-525,527,554,639,643-644
+packages/tool-agent-team/src/subscription.ts
+  h_6325129ab49717 4,22-23,118,131
+packages/tool-agent-team/src/task-card.ts
+  h_6325129ab49717 1-58
+packages/tool-agent-team/src/thread-output.ts
+  h_6325129ab49717 6-7,287-291,326-330,333,361-363,391
+packages/tool-agent-team/src/worker-tool.ts
+  h_6325129ab49717 1,26,28,42-44,126
+packages/tool-agent-team/tests/main-stream-view.spec.ts
+  h_6325129ab49717 50,61-69,73
+packages/tool-agent-team/tests/manager-tools-render.spec.ts
+  h_6325129ab49717 39,49-85,93,109,133,147-158,190,390
+packages/tool-agent-team/tests/member-target.spec.ts
+  h_6325129ab49717 1-62
+packages/tool-agent-team/tests/team-task-actions.spec.ts
+  h_6325129ab49717 32-45
+packages/tool-agent-team/tests/team-thread-task-cards.spec.ts
+  h_6325129ab49717 153,186,197-244,246
+packages/tool-agent-team/tests/team-tools-render.spec.ts
+  h_6325129ab49717 161-176,184-190
+packages/tool-agent-team/tests/team-worker-actions.spec.ts
+  h_6325129ab49717 5,36-50
+packages/tool-agent-team/tests/tool-test-host.ts
+  h_6325129ab49717 371
+scripts/e2e/support.ts
+  h_6325129ab49717 26-27
+scripts/e2e/team-journey-deep.e2e.ts
+  h_6325129ab49717 1294,2573,2579-2582
+scripts/e2e/team-main-stream-and-board.e2e.ts
+  h_6325129ab49717 41-42,218-220,270,274-275,277-278,306,409-445,480,541-619
+scripts/e2e/team-manager.e2e.ts
+  h_6325129ab49717 2,9,544-950
+scripts/e2e/team-subscriptions.e2e.ts
+  h_6325129ab49717 258-273
+scripts/e2e/team-worker-lifecycle.e2e.ts
+  h_6325129ab49717 178,428
+scripts/e2e/team-worker-settings-and-thread.e2e.ts
+  h_6325129ab49717 365
+scripts/generate-typert.mjs
+  h_6325129ab49717 9
+scripts/slim-browser-remote.mjs
+  h_6325129ab49717 63-66,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d224f864378367537ded169a6b376327d704c6ea",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
