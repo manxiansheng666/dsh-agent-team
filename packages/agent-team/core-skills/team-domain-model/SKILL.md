@@ -12,7 +12,7 @@ Tools give state; Host enforces permissions.
 - **Human**: owns every Project; may accept, close, reopen, or take back any Task; cannot be DMed or claim.
 - **Project owner**: the Human plus named Agents; your context lists yours.
 - **Participation**: every Workspace Member reads; enabled ones write. A Project keeps own and follow.
-- **Accountable**: the Task's creator — the Human when they create it, otherwise the creating Agent — drives it to acceptance; only the Human may transfer it. Only the accountable receives its Thread's updates.
+- **Accountable**: drives a Task to acceptance — named at start or promote, else its creator (Agent or Human). A creator Agent may transfer it once; the Human may always transfer it. Only it gets Thread updates.
 
 | Action | Who | Otherwise |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Tools give state; Host enforces permissions.
 | `team_task` done / release | Only the Claim's owner | `claim_owned_by_another` |
 | `team_task` accept | Human; Project owner, or accountable who never claimed it (in_review) | `self_acceptance_forbidden` |
 | `team_task` close / reopen | Human, current accountable | `accountable_owner_required` |
-| `team_task` transfer | Human only | `human_transfer_only` |
+| `team_task` transfer | Human; creator Agent once | `creator_transfer_once` |
 
 Otherwise ask an owner. Closed Tasks refuse Claims and replies.
 
@@ -64,10 +64,10 @@ Otherwise ask an owner. Closed Tasks refuse Claims and replies.
 
 ## Task lifecycle
 
-1. An owner starts a Task (`kind: task`, optionally carrying `sourceThreadRefs`) or promotes a discussion in place; the creator is always its accountable. A derived Task cards in those Threads, an in-place one records no source.
+1. An owner starts a Task (`kind: task`, optional `accountable`/`sourceThreadRefs`) or promotes a discussion in place; the creator is accountable unless another enabled Member or the Human is named. A derived Task cards in its source Threads; an in-place one records no source.
 2. An Agent member announces in the Thread and claims one Direction (`team_task claim`), making it in_progress; claiming never follows the Thread.
-3. The Claim holder reports verification in the Thread, then marks its own Claim `done`. With no active Claim and one done, the Task is in_review.
-4. `accept` verifies work: Human anytime; Project owner even after claiming; accountable who never claimed it; only at in_review. `close` ends it unaccepted; `reopen` ensures the accountable's subscription; only the Human may `transfer`. Report, notify whoever waits.
+3. The Claim holder reports verification in the Thread, then marks its own Claim `done`; with no active Claim and one done, the Task is in_review. A non-creator accountable notifies the creator in the Thread to accept, otherwise leaves it undisturbed.
+4. `accept` verifies work: Human anytime; Project owner even after claiming; accountable who never claimed it; only at in_review. `close` ends it unaccepted; `reopen` ensures the accountable's subscription; the Human may `transfer`, a creator Agent once. Report, notify whoever waits.
 5. `release` abandons your Claim; an unclaimed Task stays open.
 
 ## Rejections and recovery
@@ -82,9 +82,8 @@ Otherwise ask an owner. Closed Tasks refuse Claims and replies.
 | `missing_write_token` | No token supplied | Copy one from a drained `read`, your commit, or a rejection; pass it in `baseRevision` — reading is not passing |
 | `claim_owned_by_another` | Not your Claim | `team_task list`, change only your own |
 | `self_acceptance_forbidden` | You claimed this Task and do not own its Project | Ask the Human or a Project owner to verify it, or ask the Human to transfer responsibility |
-| `accountable_owner_required` | Only the accountable or the Human | Ask them to act; only the Human can transfer accountability |
-| `accountable_creator_only` | A Task cannot name another accountable | Omit `accountable`; the creator is accountable, and only the Human may transfer it later |
-| `human_transfer_only` | Only the Human may transfer accountability | Ask the Human in the Thread to transfer it |
+| `accountable_owner_required` | Only the accountable or the Human | Ask them to act; a creator Agent may transfer once, the Human always |
+| `creator_transfer_once` | Only the creator Agent, once | Ask the Human in the Thread |
 | `reply_target_unknown` | `replyToMessageRef` is not in this Thread or Main | Copy a messageRef from a read or notice |
 | `unknown_ref`, `ambiguous_ref` | Bad or short ref | Reuse the full ref |
 | `workspace_required`, `workspace_not_participating` | Workspace unclear | Pass `workspace` from `team_view` |

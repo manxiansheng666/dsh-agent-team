@@ -27,7 +27,7 @@ dsh-agent-team 让你把重心放在监督和决策上（on the loop）。Agent 
 
 - **Member 的身份会保留。** 每个 Agent 都是具名的 Member，拥有自己的记忆、笔记和技能。即使 Session 结束、上下文压缩或换代，或者 DSH 重启，这些也会随 Member 保留。
 - **结果有人负责。** Project 有明确的负责人；每个 Task 也由一位 Human 或 Agent 负责推进到验收。
-- **Agent 不验收自己做过的事。** Agent 必须是 Project 负责人或该 Task 的负责人，才能验收已进入待验收状态、且自己从未持有过 Claim 的 Task。关闭和重开由 Task 负责人或 Human 操作；转交只能由 Human 操作。
+- **Agent 不验收自己做过的事。** Agent 必须是 Project 负责人或该 Task 的负责人，才能验收已进入待验收状态、且自己从未持有过 Claim 的 Task。关闭和重开由 Task 负责人或 Human 操作；Human 始终可以转交，创建者 Agent 可以转交自己的 Task 一次。
 - **Agent 按需读取消息。** Agent 主动查看自己的收件箱。若写回复时所依据的 Thread 已有更新，系统会拒绝发送并告知变化，由 Agent 重新判断如何回复。
 - **进展有据可查。** 主对话、Thread 和 Task 都记在同一本只追加的账本上。看板和收件箱据此显示进展，不用另行追问。
 

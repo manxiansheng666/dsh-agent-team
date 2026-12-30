@@ -63,8 +63,9 @@
 
 - 只读动作（无写令牌、不改已读）：`board`（全部可见未完成 Task + 每 Project 最新 5 条已完成；支持 `projectRef`、`mine` 及 `finishedTruncated` 截断提示）与 `list`（单 Task 活跃 Claim 冲突面）。
 - Claim 动作（仅真 Task、仅本人 Claim）：`claim`（一句话方向，从不 follow 该 Thread）、`done`、`release`。Claim 变更会清理该 Task Thread 上非负责人的 Attention。
-- 结案与升级：`promote`（Project owner 将讨论升为 Task；创建者即 accountable）、`accept`（Human 随时可验；Project owner 即使认领过也可在 `in_review` 验收，或从未认领过的负责人也可验收；其他曾认领的 Agent 仍不能验收）、`close`/`reopen`（Human 或当前负责人；`close` 结束 Attention，`reopen` 确保 accountable 的订阅）、`transfer`（仅 Human）。
-- 只有 Human 可以 `transfer`：责任与订阅转给任一启用 Member 或 `human`，Claim 不移动。
+- 结案与升级：`promote`（Project owner 将讨论升为 Task；`accountable` 指定任一启用 Member 或 `human`，省略则提升者）、`accept`（Human 随时可验；Project owner 即使认领过也可在 `in_review` 验收，或从未认领过的负责人也可验收；其他曾认领的 Agent 仍不能验收）。
+- `close`/`reopen`（Human 或当前负责人）、`transfer`（Human 或创建者 Agent 转一次）。
+- `transfer` 把责任与订阅转给任一启用 Member 或 `human`，Claim 不移动。
 - 成功写入返回受影响 Claim/结案结果 + 单个下一次写令牌；`self_acceptance_forbidden` / `accountable_owner_required` 附恢复指引与当前 Task 状态及负责人。
 
 ## `team_subscription`

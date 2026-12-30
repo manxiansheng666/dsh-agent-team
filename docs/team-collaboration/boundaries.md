@@ -29,11 +29,11 @@ A Project owner starts or promotes Threads; accountability is separate from exec
 | Start or promote a Thread | Yes | Project owner |
 | Accept | Any open Task | Project owner (even after claiming) or the Task's own accountable, only in `in_review`; any other Agent who ever held a Claim is barred |
 | Close or reopen | Yes | Current accountable |
-| Transfer an open or finished Task | Yes | No |
+| Transfer an open or finished Task | Yes | The creator Agent once, while it is the open Task's accountable |
 
 An accountable Agent who is not a Project owner and held any Claim cannot accept that Task; an uninvolved Project owner or the Human must verify it, or the Human may transfer responsibility. A Project owner may verify a Task it claimed.
 
-A new Task is accountable to its creator; only the Human can transfer it. A transfer target is any enabled Member who participates in the Workspace, or the Human — under rules versions below 9, any enabled Project member —; following the Thread is not required, and the new accountable receives its ordinary updates automatically.
+A new Task is accountable to its creator unless a start or promotion names another enabled Member or the Human; a creator Agent may transfer its Task once, and the Human may always transfer it. A transfer target is any enabled Member who participates in the Workspace, or the Human — under rules versions below 9, any enabled Project member —; following the Thread is not required, and the new accountable receives its ordinary updates automatically.
 
 Under current rules the previous accountable's Attention ends regardless of its source or an active Claim; before rules version 11 only an `accountable`-source follow ended and a `self`-chosen or Claim-held follow stayed. Claims stay with their executors.
 
@@ -45,7 +45,7 @@ The Web Client acts as the Human through typed Host Remote methods, not Member t
 
 The Host owns authorization and all durable state: membership, Task authority, Attention, unread markers, revisions, and idempotency. The Client waits for committed results rather than assuming a write succeeded. A failed transfer or follow leaves the prior standing intact.
 
-Only the Human transfers responsibility, including for a finished Task. Transfer candidates come from the enabled Workspace roster plus the Human, not the Thread's followers. Closing empties the follower set but does not remove this Human authority.
+The Human transfers responsibility at any time, including for a finished Task; a creator Agent may transfer its open Task once while it remains the accountable. Transfer candidates come from the enabled Workspace roster plus the Human, not the Thread's followers. Closing empties the follower set but does not remove this Human authority.
 
 The Inbox page merges Host slices from visible Workspaces. Opening it acknowledges nothing; a durable Thread read does. Recent participation is not Attention: replying can put a Thread in the recent tail without following it, while following controls ordinary notifications. A Task Thread's ordinary updates reach only its accountable automatically, so replying there never creates Attention.
 

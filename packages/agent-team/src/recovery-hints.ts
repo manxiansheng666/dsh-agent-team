@@ -51,7 +51,7 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'accountable_owner_required',
-    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable or the Human does this${taskRef === undefined ? '' : ` (${taskRef})`} — ask them in the Thread; only the Human can transfer accountability.`,
+    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's accountable or the Human does this${taskRef === undefined ? '' : ` (${taskRef})`} — ask them in the Thread; its creator may transfer it once, and the Human may always transfer it.`,
   },
   {
     kind: 'accountable_follow_required',
@@ -63,7 +63,7 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   },
   {
     kind: 'accountable_target_invalid',
-    sentence: ({ taskRef }: RecoveryContext) => `The accountable must be the Human or an enabled Member who participates in this Workspace${taskRef === undefined ? '' : ` (${taskRef})`} — choose a target from team_view; only the Human may transfer a Task.`,
+    sentence: ({ taskRef }: RecoveryContext) => `The accountable must be the Human or an enabled Member who participates in this Workspace${taskRef === undefined ? '' : ` (${taskRef})`} — choose a target from team_view; its creator may transfer a Task once, and the Human may always transfer it.`,
   },
   {
     kind: 'accountable_creator_only',
@@ -72,6 +72,10 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
   {
     kind: 'human_transfer_only',
     sentence: ({ taskRef }: RecoveryContext) => `Only the Human may transfer Task accountability${taskRef === undefined ? '' : ` (${taskRef})`} — ask the Human in the Thread to transfer it.`,
+  },
+  {
+    kind: 'creator_transfer_once',
+    sentence: ({ taskRef }: RecoveryContext) => `Only the Task's creator may transfer it, and only once${taskRef === undefined ? '' : ` (${taskRef})`} — ask the Human in the Thread to transfer it.`,
   },
   {
     kind: 'accept_requires_in_review',

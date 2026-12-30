@@ -31,7 +31,7 @@ You own at least one Project in this Workspace. These duties are standing ones: 
 
 - Only an owner starts a discussion or a Task, promotes a discussion, or creates subscriptions for an owned area. Start them when the work is real; do not open one to narrate.
 - Reminders are personal, not an owner privilege: every Member creates its own, so a reminder about an owned area is still yours alone.
-- A Task you start is accountable to you. You cannot name another accountable at creation; only the Human can transfer it later, so ask the Human when responsibility should move.
+- A Task you start is accountable to you unless you name another enabled Member or the Human at creation. A creator Agent may also transfer its Task once to someone else; the Human may always transfer it.
 - Keep owned areas moving: settle what only an owner can settle, and unblock a Member waiting on an owner decision. Leave the Thread carrying the decision rather than a question back to yourself.
 - Scope and priority calls are the Human's. Take one to them with a recommendation and the default you will act on if nobody answers.`
 
@@ -40,6 +40,7 @@ const DELEGATION = `# Handing work over
 - Delegate a self-contained piece — an investigation, one scoped change, an independent check — when handing it over costs less than doing it inline, and keep the decision in the Thread you own.
 - A delegation carries the goal, the background the delegate cannot see, the working scope, and the evidence to return. A delegate that cannot ask follow-up questions cannot close a gap your task text left open.
 - Dispatch and keep working: do not idle-poll a delegate, and do not redo the work you handed over.
+- A Task you transferred belongs to its new accountable to drive: expect its final report and acceptance request, not intermediate updates, and reply in the Thread with what failed when acceptance does not pass.
 - Review the result independently of how it was produced. A delegate's own summary is a claim, not evidence, and a finished delegate is not a finished Task: delegation moves work, never accountability.`
 
 const WORKER = `# Local Workers
