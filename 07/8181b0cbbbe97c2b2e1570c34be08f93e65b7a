@@ -1,0 +1,62 @@
+CHANGELOG.md
+  h_6325129ab49717 9,21
+docs/architecture/host-authority.md
+  h_6325129ab49717 15,19
+docs/architecture/host-authority.zh.md
+  h_6325129ab49717 15,19
+docs/development/environments-and-install.md
+  h_6325129ab49717 74
+docs/development/environments-and-install.zh.md
+  h_6325129ab49717 74
+docs/domain-model.md
+  h_6325129ab49717 69,71-73,97-99
+docs/domain-model.zh.md
+  h_6325129ab49717 69,71-73,95-97
+docs/team-collaboration/boundaries.md
+  h_6325129ab49717 36
+docs/team-collaboration/boundaries.zh.md
+  h_6325129ab49717 34
+docs/team-collaboration/tools.md
+  h_6325129ab49717 44,67
+docs/team-collaboration/tools.zh.md
+  h_6325129ab49717 44,66
+packages/agent-team/core-skills/team-domain-model/SKILL.md
+  h_6325129ab49717 15,67,70
+packages/agent-team/src/ledger.ts
+  h_6325129ab49717 308-309,311,6180,6217-6218,8982-8988
+packages/agent-team/src/project-owner-guidance.ts
+  h_6325129ab49717 34
+packages/agent-team/src/recovery-hints.ts
+  h_6325129ab49717 72-75
+packages/agent-team/tests/agent-team-attention.spec.ts
+  h_6325129ab49717 100-103,105,988,1007,1012,1026,2019-2020,2068,2072,2119-2120
+packages/agent-team/tests/manager-project-adjust.spec.ts
+  h_6325129ab49717 476
+packages/agent-team/tests/member-lifecycle-core.spec.ts
+  h_6325129ab49717 171,1012,1041
+packages/agent-team/tests/recovery-hints.spec.ts
+  h_6325129ab49717 21
+packages/agent-team/tests/rules-v15.spec.ts
+  h_6325129ab49717 1-120
+packages/agent-team/tests/task-accountability.spec.ts
+  h_6325129ab49717 421,434,466
+packages/agent-team/tests/task-transfer-v3.spec.ts
+  h_6325129ab49717 159,161,180,182
+packages/agent-team/tests/thread-read-selection.spec.ts
+  h_6325129ab49717 9,13,26-28,39-41,68,172-174
+packages/tool-agent-team/src/member-tools.ts
+  h_6325129ab49717 339,474,484
+packages/tool-agent-team/tests/team-addressing.spec.ts
+  h_6325129ab49717 81-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "078181b0cbbbe97c2b2e1570c34be08f93e65b7a",
+  "prompts": {},
+  "humans": {
+    "h_6325129ab49717": {
+      "author": "qadir.song <qadir.song@nio.com>"
+    }
+  }
+}
