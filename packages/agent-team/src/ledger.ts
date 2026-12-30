@@ -305,9 +305,10 @@ export const TASK_BOARD_FINISHED_PER_PROJECT = 5
  * a Project owner verify a Task after claiming it; a non-owner who ever held a Claim remains barred. Version 13 makes
  * every new Task accountable to its creator and reserves transfers to the Human; existing Tasks are not rewritten.
  * Version 14 restores naming another accountable at creation and lets an Agent creator transfer its own Task once;
- * every later Agent transfer needs the Human. Adopting version 14 records only the marker and needs no data migration.
+ * every later Agent transfer needs the Human. Version 15 requires an Agent creator to name another accountable at
+ * creation; a Human creator may still name itself. Adopting version 15 records only the marker and needs no data migration.
  */
-export const AGENT_TEAM_RULES_VERSION = 14
+export const AGENT_TEAM_RULES_VERSION = 15
 
 /**
  * The bounded, single-line reason a finished run gives its Thread. It is derived
@@ -6176,6 +6177,7 @@ export class AgentTeamLedger {
         || activity.taskRef !== task.taskRef || activity.threadRef !== thread.threadRef) throw new Error('invalid Thread promotion')
       if (promoter !== undefined && !this.isProjectOwnerFrom(projection, projectRef, actorMemberId())) throw new Error('invalid Thread promotion: not a Project owner')
       const expectedAccountable = promoter?.memberId ?? AGENT_TEAM_HUMAN_MEMBER_ID
+      if (projection.rulesVersion >= 15 && promoter !== undefined && task.accountable === promoter.memberId) throw new Error('invalid Task accountability on promotion: an Agent creator must name another accountable')
       if (projection.rulesVersion === 13 && task.accountable !== expectedAccountable) throw new Error('invalid Task accountability on promotion')
       if (projection.rulesVersion >= 10 && (!this.startAccountableIsValidFrom(projection, projectRef, task.accountable) || task.sourceThreadRefs.length !== 0)) throw new Error('invalid Task accountability on promotion')
       if (projection.rulesVersion >= 2 && projection.rulesVersion < 10 && (task.accountable !== expectedAccountable || task.sourceThreadRefs.length !== 0)) throw new Error('invalid Task accountability on promotion')
@@ -6212,6 +6214,8 @@ export class AgentTeamLedger {
       // the creation activity and with the discussion's plain inbox; a Task
       // without an activity is exactly that shape, replayed as it was written.
       const legacyTaskStart = task !== undefined && storedActivity === undefined
+      if (task !== undefined && !legacyTaskStart && projection.rulesVersion >= 15 && actor !== undefined
+        && task.accountable === actorMemberId()) throw new Error('invalid Task accountable: an Agent creator must name another accountable')
       // From version 10 a start names any accountable a transfer could reach. Before it, an Agent Task creator is the
       // accountable and the Human may name an enabled Project owner or itself. Version 13 alone fixed the creator as
       // accountable; version 14 restores naming another target at creation.
@@ -8975,6 +8979,13 @@ export class AgentTeamLedger {
   private resolveStartAccountable(projectRef: AgentTeamProjectRef, actor: AgentTeamHumanActor | AgentTeamMemberActor,
     requested: AgentTeamMemberId | undefined, verb: 'starting' | 'promoting'): AgentTeamMemberId {
     const creator = actor.kind === 'member' ? actor.memberId : AGENT_TEAM_HUMAN_MEMBER_ID
+    if (this.state.rulesVersion >= 15) {
+      if (actor.kind === 'member' && (requested === undefined || requested === creator)) {
+        throw new Error(`An Agent-created Task must name another accountable at creation (accountable_other_required) — ${recoveryFor('accountable_other_required').sentence({})}`)
+      }
+      if (requested === undefined) return creator
+      return requested === AGENT_TEAM_HUMAN_MEMBER_ID ? requested : this.resolveTransferTarget(projectRef, requested)
+    }
     if (requested === undefined) return creator
     if (this.state.rulesVersion === 13) {
       if (requested !== creator) {

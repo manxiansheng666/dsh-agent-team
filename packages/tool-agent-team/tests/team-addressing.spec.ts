@@ -78,8 +78,8 @@ describe('Thread and Main addressing over the real Host', () => {
     const peerId = peerMember.memberId
     await team.ctx.agentTeam.addProjectOwner({ requestId: requestId('owned-task-owner'), workspaceId: team.workspaceId,
       projectRef: team.projectRef, memberId: peerId })
-    const owned = await team.ctx.agentTeam.startThreadForAgent(team.peer.agent, { requestId: requestId('owned-task'), workspaceId: team.workspaceId,
-      projectRef: team.projectRef, kind: 'task', body: 'Owned task' })
+    const owned = await team.ctx.agentTeam.startThread({ requestId: requestId('owned-task'), workspaceId: team.workspaceId,
+      projectRef: team.projectRef, kind: 'task', body: 'Owned task', accountable: peerId })
     if (owned.task === undefined) throw new Error('the owned Thread did not carry a Task')
     const ownedThread = owned.thread.threadRef
     expect(team.ctx.agentTeam.attentionStatusForAgent(team.peer.agent, { workspaceId: team.workspaceId, threadRef: ownedThread }).attention?.source).toBe('accountable')

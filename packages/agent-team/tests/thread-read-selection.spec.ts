@@ -6,11 +6,11 @@ import { STALLED_PUBLIC_MS } from '../src/task-reminders.ts'
 import type { AgentTeamOperation, AgentTeamThreadReadOperation, AgentTeamThreadReadReceipt } from '../src/types.ts'
 import { addLedgerMember, alpha, committed, harness, ledgerAtBoot, makeOwner, requestId, storedPool, withTask, type TeamHarness } from './helpers/host-harness.ts'
 
-/** Every durable Thread-read record in the harness's operation table, in ledger order. */
+/** Every durable Thread-read record under test, in ledger order (setup reads excluded). */
 function readOperations(test: TeamHarness): readonly AgentTeamThreadReadOperation[] {
   return [...test.facility.get('agent_team')!.table('operations').entries()]
     .map(([, operation]) => operation as AgentTeamOperation)
-    .filter((operation): operation is AgentTeamThreadReadOperation => operation.kind === 'team/thread-read')
+    .filter((operation): operation is AgentTeamThreadReadOperation => operation.kind === 'team/thread-read' && operation.requestId !== 'setup-read')
 }
 
 function receiptOf(operation: AgentTeamThreadReadOperation): AgentTeamThreadReadReceipt {
@@ -23,10 +23,9 @@ function operationTableSize(test: TeamHarness): number {
 }
 
 /**
- * One Task Thread opened by its Member reader, who is also a Project owner and
- * therefore its accountable, plus five replies: ordinary, mention, ordinary,
- * mention, ordinary. The two mentions give the reader two sparse direct markers
- * inside one batch.
+ * One Task Thread opened by the Human with its Member reader named accountable,
+ * plus five replies: ordinary, mention, ordinary, mention, ordinary. The two
+ * mentions give the reader two sparse direct markers inside one batch.
  */
 async function seededReaderThread() {
   const test = await harness()
@@ -37,7 +36,9 @@ async function seededReaderThread() {
   const human = agentTeamHumanActor()
   await makeOwner(ledger, project.project.projectRef, reader.member.memberId)
   const sent = withTask(committed((await ledger.startThread({ kind: 'task', requestId: requestId('start'),
-    workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression', actor: reader.actor })).value))
+    workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression', actor: human,
+    accountable: reader.member.memberId })).value))
+  await ledger.readThread({ requestId: requestId('setup-read'), workspaceId: alpha, taskRef: sent.task.taskRef, actor: reader.actor })
   let revision = sent.thread.revision
   const replies: Array<{ readonly sequence: number; readonly body: string }> = []
   for (const body of ['first update', '@reader second update', 'third update', '@reader fourth update', 'fifth update']) {
@@ -64,7 +65,7 @@ async function seededReminderThread() {
   await makeOwner(ledger, project.project.projectRef, worker.member.memberId)
   const human = agentTeamHumanActor()
   const started = withTask(committed((await ledger.startThread({ kind: 'task', requestId: requestId('start'), workspaceId: alpha,
-    projectRef: project.project.projectRef, body: 'Ship the change', actor: worker.actor })).value))
+    projectRef: project.project.projectRef, body: 'Ship the change', actor: human, accountable: worker.member.memberId })).value))
   const base = await ledger.readThread({ requestId: requestId('claim-read'), workspaceId: alpha,
     taskRef: started.task.taskRef, actor: worker.actor })
   const claimed = committed((await ledger.changeClaim({ requestId: requestId('claim'), workspaceId: alpha,
@@ -168,7 +169,9 @@ describe('AgentTeam Thread read selection', () => {
     const human = agentTeamHumanActor()
     await makeOwner(ledger, project.project.projectRef, reader.member.memberId)
     const sent = withTask(committed((await ledger.startThread({ kind: 'task', requestId: requestId('start'),
-      workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression', actor: reader.actor })).value))
+      workspaceId: alpha, projectRef: project.project.projectRef, body: 'Investigate the regression', actor: human,
+      accountable: reader.member.memberId })).value))
+    await ledger.readThread({ requestId: requestId('setup-read'), workspaceId: alpha, taskRef: sent.task.taskRef, actor: reader.actor })
     let revision = sent.thread.revision
     const sequences: number[] = []
     for (let index = 0; index < 25; index += 1) {

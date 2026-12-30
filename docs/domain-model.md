@@ -66,9 +66,11 @@ The Main stream is conversation outside every Thread. Its Messages have `scope: 
 
 Rules version 9 replaced derived Project membership with Workspace access plus own/follow relations. Version 10 extended Task creation and promotion to accept the same accountable targets as transfer.
 
-Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 14; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
+Version 11 restricts Task Thread Attention to the accountable: creating or claiming a Task does not follow it, the accountable receives ordinary updates automatically, an active Claim no longer blocks unfollowing a discussion Thread, a transfer moves the subscription, and adoption clears non-accountable Attention rows on Task Threads. Task Threads have no manual follow or unfollow. The current ledger rules version is 15; [rules versions and replay](architecture/host-authority.md#rules-versions-and-replay) owns adoption and historical compatibility.
 
-Version 12 lets a Project owner verify a Task it claimed; every other Agent that ever held a Claim remains barred. Version 13 makes every new Task accountable to its creator and allows only the Human to transfer accountability; existing Tasks are not rewritten. Version 14 restores naming another accountable at creation and lets a Task's creator Agent transfer it once, while the Human may always transfer it; existing Tasks keep their accountable.
+Version 12 lets a Project owner verify a Task it claimed; every other Agent that ever held a Claim remains barred. Version 13 makes every new Task accountable to its creator and allows only the Human to transfer accountability; existing Tasks are not rewritten.
+
+Version 14 restores naming another accountable at creation and lets a Task's creator Agent transfer it once, while the Human may always transfer it. Version 15 requires an Agent creator to name another accountable at creation; a Human creator may still name itself. Existing Tasks keep their accountable.
 
 Use [the tool contract](team-collaboration/tools.md) for discovery and posting, and [Attention and messaging](team-collaboration/attention-and-messaging.md#main-stream-attention) for Main stream unread behavior.
 
@@ -92,7 +94,9 @@ A Task has an explicit resolution (`open`, `accepted`, `closed`) and a projected
 
 One accountable Member is responsible; Claims carry execution. Only the accountable receives a Task's Thread's ordinary updates automatically, and Claims never establish Attention.
 
-Under rules versions 10–12 and 14, a start or promotion can name any target a transfer accepts. Version 13 fixed the creator as accountable and allowed only the Human to transfer; version 14 restores creation naming and lets a creator Agent transfer its Task once, while the Human may always transfer. Transfer moves the subscription to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
+Under rules versions 10–12 and 14, a start or promotion can name any target a transfer accepts. Version 13 fixed the creator as accountable and allowed only the Human to transfer; version 14 restores creation naming and lets a creator Agent transfer its Task once, while the Human may always transfer.
+
+Version 15 requires an Agent creator to name another accountable at creation; a Human creator may still name itself. Transfer moves the subscription to the new accountable and does not move Claims. [Task authority](team-collaboration/boundaries.md#ownership-and-task-authority) owns acceptance, transfer, close, and reopen permissions.
 
 `Task #N` is the durable creation ordinal within its Project, counting taskful starts and promotions. A taskless Thread's earlier position does not determine the number. Stable identity is `taskRef`, not this display number.
 

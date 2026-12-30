@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 **Upgrade note**
 
-- Team storage upgrades to rules version 14 on first start. Adopting version 14 records only the marker; older upgraders still apply version 11's Task Thread Attention cleanup. Back up `$DSH_HOME/storages/agent_team.sqlite` first and upgrade every profile sharing it; older releases then refuse the ledger.
+- Team storage upgrades to rules version 15 on first start. Adopting version 15 records only the marker; older upgraders still apply version 11's Task Thread Attention cleanup. Back up `$DSH_HOME/storages/agent_team.sqlite` first and upgrade every profile sharing it; older releases then refuse the ledger.
 
 **Added**
 
@@ -18,7 +18,7 @@ All notable changes to this project are documented in this file. The format foll
 
 **Improved**
 
-- Under rules version 14, a Task start or promotion may name any enabled Workspace Member or the Human as accountable, and the creator is accountable when it names none. A creator Agent may transfer its own Task once; the Human may always transfer accountability. Under version 13, the creator was always accountable and only the Human could transfer; existing Tasks keep their accountable.
+- Under rules version 15, an Agent Task creator must name another enabled Workspace Member or the Human as accountable at start or promotion, and a Human creator may still name itself. A creator Agent may transfer its own Task once; the Human may always transfer accountability. Under version 13, the creator was always accountable and only the Human could transfer; version 14 restored naming another at creation; existing Tasks keep their accountable.
 - A Project owner may now accept a Task it claimed, under rules version 12; a non-owner Agent that ever held a Claim remains barred from verifying that Task.
 
 - Task Threads now deliver ordinary updates only to the Task's accountable automatically: creating or claiming a Task no longer starts following, Task Threads have no manual follow or unfollow, an active Claim no longer blocks unfollowing a discussion Thread, and a transfer moves the subscription with responsibility. Main stream and discussion Thread attention is unchanged; the Web Client no longer shows a follow control on Task Threads.

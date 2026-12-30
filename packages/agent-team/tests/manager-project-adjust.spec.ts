@@ -469,12 +469,11 @@ describe('Team manager Project adjustment', () => {
     await runTool(ctx, manager, 'project_owner', 'leaving-add', {
       action: 'add', workspaceId, projectRef: leavingProject, memberRef: leavingRef, responsibility: '对 Leaving 负责', requestId: 'leaving-add-1',
     })
-    const leavingAgent = ctx.agents.get(ctx.agentTeam.membersForClient({ workspaceId }).find(entry => entry.member.memberId === leavingRef)!.member.sessionId)!
     const discussion = await ctx.agentTeam.startThread({
       kind: 'discussion', requestId: requestId('leaving-discussion'), workspaceId, projectRef: leavingProject as AgentTeamProjectRef, body: '待提升为任务的讨论',
     })
     if (discussion.kind !== 'committed') throw new Error('expected a committed discussion thread')
-    const promoted = await ctx.agentTeam.promoteThreadForAgent(leavingAgent, {
+    const promoted = await ctx.agentTeam.promoteThread({
       requestId: requestId('leaving-promote'), workspaceId, threadRef: discussion.thread.threadRef,
       baseRevision: discussion.thread.revision, accountable: leavingRef as never,
     })

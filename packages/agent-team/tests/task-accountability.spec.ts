@@ -418,7 +418,7 @@ describe('Task accountability in final rules version 2', () => {
 describe('Project owner self-acceptance under rules version 12', () => {
   it('lets a Project owner accept a Task it claimed and marked done', async () => {
     const team = await seed({ rulesVersion: AGENT_TEAM_RULES_VERSION })
-    const started = await startTask(team, team.owner.actor)
+    const started = await startTask(team, human, team.owner.memberId)
     const done = await claim(team, started.task, team.owner.actor, 'done')
     expect(done.task.status).toBe('in_review')
     expect(team.ledger.taskBoard(team.owner.actor, { workspaceId: alpha }).open
@@ -431,7 +431,7 @@ describe('Project owner self-acceptance under rules version 12', () => {
 
   it('lets a Project owner accept after a released Claim and another executor finished', async () => {
     const team = await seed({ rulesVersion: AGENT_TEAM_RULES_VERSION })
-    const started = await startTask(team, team.owner.actor)
+    const started = await startTask(team, human, team.owner.memberId)
     await claim(team, started.task, team.owner.actor, 'released')
     const done = await claim(team, started.task, team.reviewer.actor, 'done')
     expect(done.task.status).toBe('in_review')
@@ -463,7 +463,7 @@ describe('Project owner self-acceptance under rules version 12', () => {
 
   it('still requires a Project owner to wait for in_review before accepting', async () => {
     const team = await seed({ rulesVersion: AGENT_TEAM_RULES_VERSION })
-    const started = await startTask(team, team.owner.actor)
+    const started = await startTask(team, human, team.owner.memberId)
     const active = await claim(team, started.task, team.owner.actor, 'active')
     expect(active.task.status).toBe('in_progress')
     await expect(team.ledger.changeTask({ requestId: requestId('owner-early-accept'), actor: team.owner.actor,

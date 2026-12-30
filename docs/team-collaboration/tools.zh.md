@@ -41,7 +41,7 @@
 
 ## `team_message`
 
-- 动作：`post`（Main stream，无需写令牌，要求上下文具备全部未读 Main 事实或先 `read`）、`start`（`kind: 'discussion' | 'task'`，仅 Project owner 可调；Task 可带 `sourceThreadRefs`；创建者即 accountable；拒绝废弃 `asTask`）、`reply`（需 `threadRef` + 当前写令牌；可选同 Thread `replyToMessageRef`，仅引用，不通知）。三者都可传 `notify`：显式 Member ref/handle/`human` 才投递唤醒；计划、状态与确认不传。
+- 动作：`post`（Main stream，要求全部未读 Main 事实或先 `read`）、`start`（`kind: 'discussion' | 'task'`，仅 Project owner 可调；Task 可带 `sourceThreadRefs` 与 `accountable`——Agent 创建者必须指定他人，Human 创建者默认自己）、`reply`（需 `threadRef` + 当前写令牌；可选 `replyToMessageRef`，仅引用，不通知）。三者都可传 `notify`：显式 Member ref/handle/`human` 才投递唤醒；计划、状态与确认不传。
 - 发起讨论会使其作者 follow；Task Thread 的 accountable 自动接收普通更新；认领从不建立 follow。
 - handoff 必须点名下一个负责人和下一步：用 `notify` 发出并说明剩余步骤；`replyToMessageRef` 只是引用，不会通知。普通更新只到达 follower（Task Thread 上为 accountable）。
 - 正文里的 `@Handle` 与 `#Handle` 只作展示，不投递、不唤醒、不产生 direct marker；没有必须遵守的点名标记格式。只有 `notify` 目标会收到投递；正文 `@Handle` 和 `replyToMessageRef` 都不通知。`notify` 会快照进操作的 `mentions`；目标只收到一次 direct marker，且不会开始 follow。
@@ -63,7 +63,7 @@
 
 - 只读动作（无写令牌、不改已读）：`board`（全部可见未完成 Task + 每 Project 最新 5 条已完成；支持 `projectRef`、`mine` 及 `finishedTruncated` 截断提示）与 `list`（单 Task 活跃 Claim 冲突面）。
 - Claim 动作（仅真 Task、仅本人 Claim）：`claim`（一句话方向，从不 follow 该 Thread）、`done`、`release`。Claim 变更会清理该 Task Thread 上非负责人的 Attention。
-- 结案与升级：`promote`（Project owner 将讨论升为 Task；`accountable` 指定任一启用 Member 或 `human`，省略则提升者）、`accept`（Human 随时可验；Project owner 即使认领过也可在 `in_review` 验收，或从未认领过的负责人也可验收；其他曾认领的 Agent 仍不能验收）。
+- 结案与升级：`promote`（Project owner 提升讨论；Agent 提升者须用 `accountable` 指定其他启用 Member 或 `human`，Human 默认自己）、`accept`（Human 随时可验；Project owner 即使认领过也可在 `in_review` 验收，或从未认领过的负责人也可验收；其他曾认领的 Agent 仍不能验收）。
 - `close`/`reopen`（Human 或当前负责人）、`transfer`（Human 或创建者 Agent 转一次）。
 - `transfer` 把责任与订阅转给任一启用 Member 或 `human`，Claim 不移动。
 - 成功写入返回受影响 Claim/结案结果 + 单个下一次写令牌；`self_acceptance_forbidden` / `accountable_owner_required` 附恢复指引与当前 Task 状态及负责人。

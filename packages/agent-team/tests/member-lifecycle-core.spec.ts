@@ -168,7 +168,7 @@ describe('Agent Team Member lifecycle', () => {
     adapter.enqueue(textResponse('Noted my new ownership.'))
     await h.ctx.agentTeam.addProjectOwner({ requestId: requestId('main-owner'), workspaceId: h.workspaceId, projectRef, memberId: builder.memberId })
     await builder.waitForIdle()
-    expect(await run('team_message', { action: 'start', projectRef, kind: 'task', body: 'Build the importer' })).toMatchObject({ text: expect.stringContaining('Thread created') })
+    expect(await run('team_message', { action: 'start', projectRef, kind: 'task', accountable: 'human', body: 'Build the importer' })).toMatchObject({ text: expect.stringContaining('Thread created') })
     expect(h.ctx.agentTeam.mainStreamHistory({ workspaceId: h.workspaceId, projectRef }).entries.map(entry => entry.kind)).toEqual(['message', 'message', 'activity', 'thread-card'])
     h.ctx.agentTeam.validateLedger()
   })
@@ -1009,6 +1009,7 @@ describe('Agent Team Member lifecycle', () => {
     const project = await ctx.agentTeam.createProject({ requestId: requestId('protocol-project'), workspaceId, name: 'engineering', description: 'Engineering work' })
     const builder = await ctx.agentTeam.addMember({ requestId: requestId('protocol-builder'), workspaceId, handle: 'builder', description: 'Builds changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const reviewer = await ctx.agentTeam.addMember({ requestId: requestId('protocol-reviewer'), workspaceId, handle: 'reviewer', description: 'Reviews changes', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
+    await ctx.agentTeam.addMember({ requestId: requestId('protocol-task-owner'), workspaceId, handle: 'task-owner', description: 'Owns Agent-started Tasks', presetId: 'team-member', projectRefs: [project.project.projectRef], model: { provider: 'mock', model: 'mock' }})
     const agent = ctx.agents.get(builder.status.member.sessionId)!
     let callNumber = 0
     const call = async (name: string, args: unknown) => {
@@ -1037,7 +1038,7 @@ describe('Agent Team Member lifecycle', () => {
     await ctx.agentTeam.addProjectOwner({ requestId: requestId('protocol-owner'), workspaceId, projectRef: project.project.projectRef, memberId: builder.status.member.memberId })
     const plainStart = await call('team_message', { action: 'start', projectRef: project.project.projectRef, body: 'Agent-led taskless discussion' })
     expect(plainStart).toMatchObject({ kind: 'committed' })
-    const taskfulStart = await call('team_message', { action: 'start', kind: 'task', projectRef: project.project.projectRef, body: 'Agent-led task with work' })
+    const taskfulStart = await call('team_message', { action: 'start', kind: 'task', projectRef: project.project.projectRef, accountable: 'task-owner', body: 'Agent-led task with work' })
     expect(taskfulStart).toMatchObject({ kind: 'committed' })
     await call('team_message', { action: 'reply', threadRef: plainStart.threadRef, body: 'One follow-up reply', baseRevision: plainStart.revision })
     const threadDirectory = await call('team_view', {})

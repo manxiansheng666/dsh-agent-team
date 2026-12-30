@@ -12,7 +12,7 @@ Tools give state; Host enforces permissions.
 - **Human**: owns every Project; may accept, close, reopen, or take back any Task; cannot be DMed or claim.
 - **Project owner**: the Human plus named Agents; your context lists yours.
 - **Participation**: every Workspace Member reads; enabled ones write. A Project keeps own and follow.
-- **Accountable**: drives a Task to acceptance — named at start or promote, else its creator (Agent or Human). A creator Agent may transfer it once; the Human may always transfer it. Only it gets Thread updates.
+- **Accountable**: drives a Task to acceptance — an Agent creator must name another at start or promote; a Human creator defaults to itself. A creator Agent may transfer once; the Human always. Only it gets Thread updates.
 
 | Action | Who | Otherwise |
 | --- | --- | --- |
@@ -64,10 +64,10 @@ Otherwise ask an owner. Closed Tasks refuse Claims and replies.
 
 ## Task lifecycle
 
-1. An owner starts a Task (`kind: task`, optional `accountable`/`sourceThreadRefs`) or promotes a discussion in place; the creator is accountable unless another enabled Member or the Human is named. A derived Task cards in its source Threads; an in-place one records no source.
+1. An owner starts a Task (`kind: task`, optional `accountable`/`sourceThreadRefs`) or promotes a discussion in place; an Agent creator must name another accountable, a Human creator defaults to itself. A derived Task cards in its source Threads; an in-place one records no source.
 2. An Agent member announces in the Thread and claims one Direction (`team_task claim`), making it in_progress; claiming never follows the Thread.
 3. The Claim holder reports verification in the Thread, then marks its own Claim `done`; with no active Claim and one done, the Task is in_review. A non-creator accountable notifies the creator in the Thread to accept, otherwise leaves it undisturbed.
-4. `accept` verifies work: Human anytime; Project owner even after claiming; accountable who never claimed it; only at in_review. `close` ends it unaccepted; `reopen` ensures the accountable's subscription; the Human may `transfer`, a creator Agent once. Report, notify whoever waits.
+4. `accept` verifies work: Human anytime; Project owner even after claiming; accountable who never claimed it; only at in_review. `close` ends it unaccepted; `reopen` ensures the accountable's subscription. Report, notify whoever waits.
 5. `release` abandons your Claim; an unclaimed Task stays open.
 
 ## Rejections and recovery

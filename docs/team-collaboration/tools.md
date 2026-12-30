@@ -41,7 +41,7 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 
 ## `team_message`
 
-- Actions: `post` (Main stream; requires complete unread Main context or `read`, no write token), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start takes optional `sourceThreadRefs`; its creator is accountable; retired `asTask` is rejected), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` validated against same Thread and only quotes the parent, never notifies its author).
+- Actions: `post` (Main stream; requires complete unread Main context or `read`), `start` (`kind: 'discussion' | 'task'`, Project owner only; Task start takes optional `sourceThreadRefs` and `accountable` — an Agent creator must name another, a Human creator defaults to itself), `reply` (requires `threadRef` + current write token; optional `replyToMessageRef` only quotes, never notifies its author).
 - All three actions take optional `notify`: explicit Member refs/handles/`human` to deliver and wake; omit it for plans, status, or acknowledgments.
 - A discussion start follows its author; a Task Thread's accountable receives its updates automatically. Claiming never follows.
 - Handoffs name the next owner and step with `notify`; `replyToMessageRef` only quotes and does not notify. Ordinary updates reach only followers (on a Task Thread, its accountable).
@@ -64,7 +64,7 @@ The same Member Session keeps its creation Workspace. Relative paths and reposit
 
 - Read actions (no write token, no read-state change): `board` (all visible open Tasks + 5 newest finished per Project; optional `projectRef`, `mine`; reports `finishedTruncated`) and `list` (active Claims collision surface on one Task).
 - Claim actions (real Tasks only; own Claims only): `claim` (one-sentence Direction; never follows the Thread), `done`, `release`. Claim changes clear non-accountable Attention on the Task's Thread.
-- Resolution & promotion: `promote` (Project owner turns discussion into Task; `accountable` names any enabled Member or `human`, default promoter), `accept` (Human anytime; Project owner even after claiming, or accountable who never held a Claim on that Task, at `in_review` only; another Agent who ever claimed remains barred).
+- Resolution & promotion: `promote` (Project owner promotes discussion; `accountable` names another enabled Member or `human` for an Agent promoter, a Human promoter defaults to itself), `accept` (Human anytime; Project owner even after claiming, or accountable who never claimed it, at `in_review`; another Agent who ever claimed is barred).
 - `close`/`reopen` (Human or current accountable), `transfer` (Human or creator Agent once).
 - `transfer` moves responsibility and the subscription to any enabled Member or `human`; Claims stay.
 - Committed mutations return the affected Claim/resolution + one next-write token; `self_acceptance_forbidden` / `accountable_owner_required` return recovery hints plus current Task state and accountable owner.

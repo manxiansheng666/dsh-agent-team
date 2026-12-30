@@ -70,6 +70,10 @@ export const RECOVERY_REGISTRY: readonly RecoveryEntry[] = Object.freeze([
     sentence: () => 'A Task is accountable to its creator — use the creator as its accountable; omit `accountable`, and ask the Human to transfer it later if needed.',
   },
   {
+    kind: 'accountable_other_required',
+    sentence: () => 'An Agent-created Task must name another accountable at creation — pass an enabled Member of this Workspace or the Human in `accountable`; ask the Human if you need to keep it yourself.',
+  },
+  {
     kind: 'human_transfer_only',
     sentence: ({ taskRef }: RecoveryContext) => `Only the Human may transfer Task accountability${taskRef === undefined ? '' : ` (${taskRef})`} — ask the Human in the Thread to transfer it.`,
   },

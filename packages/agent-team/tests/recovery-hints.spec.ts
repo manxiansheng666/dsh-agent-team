@@ -18,6 +18,7 @@ const PRODUCED_KINDS: readonly string[] = Object.freeze([
   'self_acceptance_forbidden',
   'accountable_target_invalid',
   'accountable_creator_only',
+  'accountable_other_required',
   'human_transfer_only',
   'creator_transfer_once',
   'accept_requires_in_review',

@@ -33,7 +33,7 @@ A Project owner starts or promotes Threads; accountability is separate from exec
 
 An accountable Agent who is not a Project owner and held any Claim cannot accept that Task; an uninvolved Project owner or the Human must verify it, or the Human may transfer responsibility. A Project owner may verify a Task it claimed.
 
-A new Task is accountable to its creator unless a start or promotion names another enabled Member or the Human; a creator Agent may transfer its Task once, and the Human may always transfer it. A transfer target is any enabled Member who participates in the Workspace, or the Human — under rules versions below 9, any enabled Project member —; following the Thread is not required, and the new accountable receives its ordinary updates automatically.
+An Agent-created Task must name another enabled Member or the Human as accountable at creation; a Human-created Task defaults to the Human. A creator Agent may transfer its Task once, and the Human may always transfer it. A transfer target is any enabled Member who participates in the Workspace, or the Human — under rules versions below 9, any enabled Project member —; following the Thread is not required, and the new accountable receives its ordinary updates automatically.
 
 Under current rules the previous accountable's Attention ends regardless of its source or an active Claim; before rules version 11 only an `accountable`-source follow ended and a `self`-chosen or Claim-held follow stayed. Claims stay with their executors.
 
